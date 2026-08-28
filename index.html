@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AL Redações - Plataforma de Correção & Mentoria</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            orange: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+              950: '#431407',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ea580c;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-orange-500 selection:text-white">
+
+  <!-- ==================== TELA DE AUTENTICAÇÃO (LOGIN / CADASTRO) ==================== -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-zinc-950 flex items-center justify-center p-4">
+    <div class="relative w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
+      <div class="absolute -top-16 -right-16 w-44 h-44 bg-orange-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Logo Header -->
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-orange-600 to-orange-400 flex items-center justify-center font-extrabold text-2xl text-white mx-auto shadow-xl shadow-orange-500/25 mb-3">
+          AL
+        </div>
+        <h1 class="text-2xl font-black tracking-tight text-white">AL Redações</h1>
+        <p class="text-xs text-zinc-400 mt-1">Plataforma de Correção ENEM & Vestibulares</p>
+      </div>
+
+      <!-- Auth Tabs (Entrar vs Cadastrar) -->
+      <div class="flex p-1 bg-zinc-950 rounded-xl border border-zinc-800 mb-5">
+        <button id="btn-tab-login" onclick="toggleAuthTab('login')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-orange-600 text-white shadow transition">
+          Entrar
+        </button>
+        <button id="btn-tab-register" onclick="toggleAuthTab('register')" class="flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition">
+          Criar Conta
+        </button>
+      </div>
+
+      <!-- Formulário de Login -->
+      <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">E-mail</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-500 text-xs">
+              <i class="fa-regular fa-envelope"></i>
+            </span>
+            <input type="email" id="login-email" required placeholder="seu@email.com" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Senha</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-zinc-500 text-xs">
+              <i class="fa-solid fa-lock"></i>
+            </span>
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl pl-9 pr-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition cursor-pointer">
+          Acessar Plataforma
+        </button>
+
+        <div class="text-[11px] text-center text-zinc-500 pt-2">
+          Contas demo salvas: <span class="text-orange-400">aluno@al.com</span> (Aluno) ou <span class="text-orange-400">corretor@al.com</span> (Corretor) | Senha: <span class="text-zinc-300">123456</span>
+        </div>
+      </form>
+
+      <!-- Formulário de Cadastro -->
+      <form id="form-register" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Nome Completo</label>
+          <input type="text" id="reg-name" required placeholder="Ex: Lucas Medeiros" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">E-mail</label>
+          <input type="email" id="reg-email" required placeholder="Ex: lucas@email.com" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Senha</label>
+          <input type="password" id="reg-password" required placeholder="Crie uma senha" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Tipo de Perfil</label>
+          <select id="reg-role" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition">
+            <option value="student">Aluno(a) - Enviar e acompanhar redações</option>
+            <option value="reviewer">Corretor(a) - Avaliar redações e dar parecer</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition cursor-pointer mt-2">
+          Criar Minha Conta
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOP NAVIGATION ==================== -->
+  <header id="main-header" class="sticky top-0 z-40 bg-zinc-900/90 backdrop-blur-md border-b border-zinc-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-orange-400 flex items-center justify-center font-extrabold text-xl text-white shadow-lg shadow-orange-500/20">
+          AL
+        </div>
+        <div>
+          <div class="font-bold text-lg leading-none tracking-tight flex items-center gap-1.5 text-white">
+            AL Redações <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 font-bold uppercase tracking-wider">Oficial</span>
+          </div>
+          <p class="text-xs text-zinc-400 mt-0.5">ENEM & Vestibulares Tradicionais</p>
+        </div>
+      </div>
+
+      <!-- Navigation & Profile Actions -->
+      <div class="flex items-center gap-3">
+        <div class="flex flex-col text-right">
+          <span id="nav-user-name" class="text-xs font-bold text-zinc-200 truncate max-w-[140px] sm:max-w-xs">Nome do Usuário</span>
+          <span id="nav-user-role" class="text-[10px] font-bold text-orange-400 uppercase tracking-wider">Aluno</span>
+        </div>
+
+        <!-- Logout Button -->
+        <button onclick="handleLogout()" title="Sair da conta" class="w-9 h-9 rounded-xl bg-zinc-800 border border-zinc-700 hover:border-red-500/50 hover:bg-red-500/10 text-zinc-300 hover:text-red-400 flex items-center justify-center text-sm transition">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ÁREA DO ALUNO ==================== -->
+  <main id="student-view" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8 hidden">
+    <!-- Banner Estudante -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-orange-950/80 via-zinc-900 to-zinc-900 border border-orange-500/20 p-6 sm:p-8">
+      <div class="absolute -right-8 -bottom-8 w-56 h-56 bg-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="relative z-10 max-w-2xl">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-400 uppercase tracking-widest mb-2">
+          <i class="fa-solid fa-graduation-cap"></i> Painel do Aluno
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          Envie seus textos e impulsione sua nota
+        </h2>
+        <p class="text-sm text-zinc-400 mt-2 leading-relaxed">
+          Submeta seus textos nos critérios oficiais do <b>ENEM</b> ou <b>Vestibulares Tradicionais (Fuvest, Unicamp, etc.)</b> e receba correções comentadas e notas detalhadas.
+        </p>
+      </div>
+    </div>
+
+    <!-- Grid Envio + Histórico -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Formulário de Envio -->
+      <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-sm">
+        <div class="flex items-center justify-between pb-4 border-b border-zinc-800 mb-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center text-sm font-bold">
+              <i class="fa-solid fa-pen-fancy"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-base text-zinc-100">Submeter Nova Redação</h3>
+              <p class="text-xs text-zinc-400">Escolha o formato e preencha as informações</p>
+            </div>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-md bg-zinc-800 text-zinc-300 font-medium">Fila Ativa</span>
+        </div>
+
+        <form id="essay-form" onsubmit="submitStudentEssay(event)" class="space-y-4">
+          <!-- Modelo -->
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Modelo de Avaliação</label>
+            <select id="form-model" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition">
+              <option value="enem">ENEM (5 Competências - 0 a 1000 pontos)</option>
+              <option value="vestibular">Vestibular Próprio (Fuvest / Unicamp / UERJ)</option>
+            </select>
+          </div>
+
+          <!-- Tema -->
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Tema da Redação</label>
+            <input type="text" id="form-theme" required placeholder="Ex: Caminhos para a preservação ambiental no século XXI" class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+          </div>
+
+          <!-- Texto -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-semibold text-zinc-300">Texto da Redação</label>
+              <span id="form-char-count" class="text-[11px] text-zinc-500">0 caracteres</span>
+            </div>
+            <textarea id="form-content" rows="10" required placeholder="Digite ou cole sua redação completa aqui..." class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl p-3.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition leading-relaxed"></textarea>
+          </div>
+
+          <!-- Botão Envio -->
+          <button type="submit" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/25 transition cursor-pointer">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Enviar Redação para Avaliação</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Histórico do Aluno -->
+      <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 flex items-center justify-center text-xs font-bold">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <h3 class="font-bold text-base text-zinc-100">Minhas Redações</h3>
+          </div>
+        </div>
+
+        <div id="student-history-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== ÁREA DO CORRETOR ==================== -->
+  <main id="reviewer-view" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6 hidden">
+    
+    <!-- Métricas do Corretor -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center font-bold text-lg">
+          <i class="fa-solid fa-inbox"></i>
+        </div>
+        <div>
+          <span id="metric-pending" class="block text-xl font-extrabold text-white">0</span>
+          <span class="text-xs text-zinc-400 font-medium">Pendentes</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold text-lg">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <div>
+          <span id="metric-reviewed" class="block text-xl font-extrabold text-white">0</span>
+          <span class="text-xs text-zinc-400 font-medium">Corrigidas</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/20 flex items-center justify-center font-bold text-lg">
+          <i class="fa-solid fa-chart-simple"></i>
+        </div>
+        <div>
+          <span id="metric-avg" class="block text-xl font-extrabold text-white">--</span>
+          <span class="text-xs text-zinc-400 font-medium">Média Notas</span>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center font-bold text-lg">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div>
+          <span id="metric-total" class="block text-xl font-extrabold text-white">0</span>
+          <span class="text-xs text-zinc-400 font-medium">Total de Envios</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Workspace: Fila + Área de Correção -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Fila de Redações (Lista) -->
+      <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+          <div>
+            <h3 class="font-bold text-base text-zinc-100">Fila de Redações</h3>
+            <p class="text-xs text-zinc-400">Clique para abrir e lançar nota</p>
+          </div>
+          
+          <select id="queue-filter" onchange="renderReviewerQueue()" class="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1 text-xs text-zinc-300 outline-none">
+            <option value="all">Todas</option>
+            <option value="enem">ENEM</option>
+            <option value="vestibular">Vestibulares</option>
+          </select>
+        </div>
+
+        <div id="reviewer-queue-list" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Detalhes da Redação Selecionada -->
+      <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-sm min-h-[520px] flex flex-col">
+        <div id="reviewer-empty-state" class="my-auto text-center py-16 text-zinc-500">
+          <div class="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 mx-auto flex items-center justify-center text-zinc-400 text-2xl mb-4">
+            <i class="fa-solid fa-file-lines"></i>
+          </div>
+          <h4 class="text-base font-bold text-zinc-300">Nenhuma redação selecionada</h4>
+          <p class="text-xs text-zinc-500 max-w-sm mx-auto mt-1">
+            Selecione uma redação na lista à esquerda para analisar o texto e atribuir a avaliação.
+          </p>
+        </div>
+
+        <div id="reviewer-active-content" class="hidden space-y-5">
+          <!-- Top Info -->
+          <div class="flex items-start justify-between pb-4 border-b border-zinc-800">
+            <div>
+              <div class="flex items-center gap-2 mb-1.5">
+                <span id="active-model-tag" class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">ENEM</span>
+                <span id="active-status-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Pendente</span>
+              </div>
+              <h3 id="active-theme" class="text-base font-bold text-zinc-100">Tema</h3>
+              <p id="active-author" class="text-xs text-zinc-400 mt-0.5">Aluno • Data</p>
+            </div>
+
+            <button onclick="openReviewModal()" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-orange-500/20 transition cursor-pointer">
+              <i class="fa-solid fa-marker"></i>
+              <span id="btn-eval-label">Avaliar Redação</span>
+            </button>
+          </div>
+
+          <!-- Texto do Aluno -->
+          <div>
+            <h4 class="text-xs font-semibold text-zinc-400 mb-2 uppercase tracking-wider">Texto do Aluno</h4>
+            <div id="active-text" class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-sm text-zinc-200 leading-relaxed max-h-[280px] overflow-y-auto whitespace-pre-wrap font-sans"></div>
+          </div>
+
+          <!-- Feedback Pedagógico Cadastrado -->
+          <div id="active-feedback-container" class="hidden bg-orange-950/20 border border-orange-500/30 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-comment-dots"></i> Devolutiva Registrada
+              </h4>
+              <span id="active-final-score-pill" class="text-xs font-extrabold text-white bg-orange-600 px-2.5 py-0.5 rounded-lg">Nota: 920</span>
+            </div>
+            <p id="active-feedback-body" class="text-xs text-zinc-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== MODAL DE AVALIAÇÃO / CRITÉRIOS ==================== -->
+  <div id="eval-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
+      
+      <!-- Modal Header -->
+      <div class="sticky top-0 bg-zinc-900 border-b border-zinc-800 p-5 flex items-center justify-between z-10">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-list-check"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-zinc-100">Formulário de Correção</h3>
+            <p id="modal-eval-subtitle" class="text-xs text-orange-400 font-medium">ENEM</p>
+          </div>
+        </div>
+        <button onclick="closeReviewModal()" class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-6 flex-1">
+        
+        <!-- Bloco ENEM -->
+        <div id="modal-enem-block" class="space-y-3">
+          <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Notas por Competência ENEM (0 a 200)</h4>
+          
+          <div class="space-y-2.5 text-sm">
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">C1: Norma Culta</span>
+                <p class="text-[11px] text-zinc-500">Gramática, ortografia e sintaxe formal.</p>
+              </div>
+              <select id="modal-c1" onchange="calcTotalScore()" class="bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">C2: Tema e Repertório</span>
+                <p class="text-[11px] text-zinc-500">Compreensão da proposta e repertório legitimado.</p>
+              </div>
+              <select id="modal-c2" onchange="calcTotalScore()" class="bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">C3: Projeto de Texto</span>
+                <p class="text-[11px] text-zinc-500">Coerência, ordenação lógica e defesa de tese.</p>
+              </div>
+              <select id="modal-c3" onchange="calcTotalScore()" class="bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">C4: Coesão</span>
+                <p class="text-[11px] text-zinc-500">Conectivos inter e intraparágrafos.</p>
+              </div>
+              <select id="modal-c4" onchange="calcTotalScore()" class="bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">C5: Proposta de Intervenção</span>
+                <p class="text-[11px] text-zinc-500">Os 5 elementos válidos e detalhamento.</p>
+              </div>
+              <select id="modal-c5" onchange="calcTotalScore()" class="bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloco Vestibular -->
+        <div id="modal-vestibular-block" class="space-y-3 hidden">
+          <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Critérios Tradicionais (Fuvest / Unicamp)</h4>
+          
+          <div class="space-y-2.5 text-sm">
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">Tema e Gênero</span>
+                <p class="text-[11px] text-zinc-500">Adequação ao comando da proposta (0 a 10)</p>
+              </div>
+              <input type="number" id="modal-v1" min="0" max="10" step="0.5" value="10" oninput="calcTotalScore()" class="w-20 bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2 py-1 text-sm outline-none text-center" />
+            </div>
+
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">Argumentação e Coerência</span>
+                <p class="text-[11px] text-zinc-500">Capacidade crítica e autoral (0 a 10)</p>
+              </div>
+              <input type="number" id="modal-v2" min="0" max="10" step="0.5" value="9.5" oninput="calcTotalScore()" class="w-20 bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2 py-1 text-sm outline-none text-center" />
+            </div>
+
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div>
+                <span class="font-bold text-zinc-200">Expressão e Linguagem</span>
+                <p class="text-[11px] text-zinc-500">Recursos estilísticos e sintaxe (0 a 10)</p>
+              </div>
+              <input type="number" id="modal-v3" min="0" max="10" step="0.5" value="9.0" oninput="calcTotalScore()" class="w-20 bg-zinc-900 border border-zinc-700 text-orange-400 font-bold rounded-lg px-2 py-1 text-sm outline-none text-center" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Parecer do Corretor -->
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Parecer e Orientações para o Aluno</label>
+          <textarea id="modal-feedback-text" rows="4" placeholder="Escreva os pontos fortes, desvios e recomendações para reescrita..." class="w-full bg-zinc-950 border border-zinc-800 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 rounded-xl p-3 text-sm text-zinc-100 placeholder-zinc-600 outline-none"></textarea>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="sticky bottom-0 bg-zinc-900 border-t border-zinc-800 p-5 flex items-center justify-between">
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs text-zinc-400 font-bold uppercase">Nota:</span>
+          <span id="modal-score-total-val" class="text-2xl font-black text-orange-400">1000</span>
+          <span id="modal-score-max-val" class="text-xs text-zinc-500">/ 1000 pts</span>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="closeReviewModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold">Cancelar</button>
+          <button onclick="saveReview()" class="px-5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs shadow-lg shadow-orange-500/25">Concluir Correção</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== LOGICA JAVASCRIPT ==================== -->
+  <script>
+    // Usuários Padrão
+    const DEFAULT_USERS = [
+      { id: '1', name: 'Maria Aluna Demo', email: 'aluno@al.com', password: '123456', role: 'student' },
+      { id: '2', name: 'Professor Corretor Demo', email: 'corretor@al.com', password: '123456', role: 'reviewer' }
+    ];
+
+    // Redações Iniciais
+    const DEFAULT_ESSAYS = [
+      {
+        id: '101',
+        studentId: '1',
+        studentName: 'Maria Aluna Demo',
+        model: 'enem',
+        theme: 'Caminhos para combater a desinformação no Brasil',
+        content: `Na contemporaneidade, a proliferação desenfreada de fake news compromete a higidez da esfera pública democrática.
+
+Nesse viés, tanto a carência de letramento digital quanto a monetização do engajamento extremista perpetuam essa problemática. Portanto, urge que o Ministério da Educação promova oficinas críticas de checagem midiática nas redes públicas de ensino.`,
+        date: '28/08/2026 às 14:10',
+        status: 'reviewed',
+        scores: { c1: 160, c2: 200, c3: 200, c4: 160, c5: 200 },
+        finalScore: 920,
+        feedback: 'Excelente texto e repertório muito bem articulado. Fique atenta a pequenos desvios de regência no segundo parágrafo.'
+      },
+      {
+        id: '102',
+        studentId: '1',
+        studentName: 'Maria Aluna Demo',
+        model: 'vestibular',
+        theme: 'A mercantilização do tempo e o ócio criativo (Fuvest)',
+        content: `Acelerar tornou-se o imperativo categórico da vida sob o capitalismo de dados. O indivíduo, despido do tempo contemplativo, vê no ócio uma culpa produtiva a ser extirpada.`,
+        date: '28/08/2026 às 16:45',
+        status: 'pending',
+        scores: null,
+        finalScore: null,
+        feedback: null
+      }
+    ];
+
+    // Storage
+    let users = JSON.parse(localStorage.getItem('al_users')) || DEFAULT_USERS;
+    let essays = JSON.parse(localStorage.getItem('al_essays')) || DEFAULT_ESSAYS;
+    let currentUser = JSON.parse(localStorage.getItem('al_current_user')) || null;
+    let activeReviewEssayId = null;
+
+    function persist() {
+      localStorage.setItem('al_users', JSON.stringify(users));
+      localStorage.setItem('al_essays', JSON.stringify(essays));
+      localStorage.setItem('al_current_user', JSON.stringify(currentUser));
+    }
+
+    // Auth Switchers
+    function toggleAuthTab(tab) {
+      const btnLogin = document.getElementById('btn-tab-login');
+      const btnReg = document.getElementById('btn-tab-register');
+      const formLogin = document.getElementById('form-login');
+      const formReg = document.getElementById('form-register');
+
+      if (tab === 'login') {
+        btnLogin.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-orange-600 text-white shadow transition";
+        btnReg.className = "flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition";
+        formLogin.classList.remove('hidden');
+        formReg.classList.add('hidden');
+      } else {
+        btnReg.className = "flex-1 py-2 text-xs font-bold rounded-lg bg-orange-600 text-white shadow transition";
+        btnLogin.className = "flex-1 py-2 text-xs font-semibold rounded-lg text-zinc-400 hover:text-white transition";
+        formReg.classList.remove('hidden');
+        formLogin.classList.add('hidden');
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+
+      const user = users.find(u => u.email === email && u.password === pass);
+      if (!user) {
+        alert('E-mail ou senha incorretos! Tente aluno@al.com ou corretor@al.com (senha: 123456)');
+        return;
+      }
+
+      currentUser = user;
+      persist();
+      initApp();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+      const role = document.getElementById('reg-role').value;
+
+      if (users.some(u => u.email === email)) {
+        alert('Este e-mail já está cadastrado.');
+        return;
+      }
+
+      const newUser = { id: Date.now().toString(), name, email, password, role };
+      users.push(newUser);
+      currentUser = newUser;
+      persist();
+      initApp();
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      persist();
+      initApp();
+    }
+
+    // App Initialization
+    function initApp() {
+      const authScreen = document.getElementById('auth-screen');
+      const studentView = document.getElementById('student-view');
+      const reviewerView = document.getElementById('reviewer-view');
+
+      if (!currentUser) {
+        authScreen.classList.remove('hidden');
+        studentView.classList.add('hidden');
+        reviewerView.classList.add('hidden');
+        return;
+      }
+
+      authScreen.classList.add('hidden');
+      document.getElementById('nav-user-name').textContent = currentUser.name;
+      document.getElementById('nav-user-role').textContent = currentUser.role === 'student' ? 'Aluno(a)' : 'Corretor(a)';
+
+      if (currentUser.role === 'student') {
+        studentView.classList.remove('hidden');
+        reviewerView.classList.add('hidden');
+        renderStudentHistory();
+      } else {
+        studentView.classList.add('hidden');
+        reviewerView.classList.remove('hidden');
+        renderReviewerQueue();
+        updateReviewerMetrics();
+      }
+    }
+
+    // Student Actions
+    function submitStudentEssay(e) {
+      e.preventDefault();
+      const model = document.getElementById('form-model').value;
+      const theme = document.getElementById('form-theme').value.trim();
+      const content = document.getElementById('form-content').value.trim();
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const newEssay = {
+        id: Date.now().toString(),
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        model,
+        theme,
+        content,
+        date: dateStr,
+        status: 'pending',
+        scores: null,
+        finalScore: null,
+        feedback: null
+      };
+
+      essays.unshift(newEssay);
+      persist();
+
+      document.getElementById('form-theme').value = '';
+      document.getElementById('form-content').value = '';
+      document.getElementById('form-char-count').textContent = '0 caracteres';
+
+      alert('Redação enviada com sucesso!');
+      renderStudentHistory();
+    }
+
+    function renderStudentHistory() {
+      const list = document.getElementById('student-history-list');
+      list.innerHTML = '';
+
+      // Mostra as redações do aluno logado
+      const userEssays = essays.filter(e => e.studentId === currentUser.id);
+
+      if (userEssays.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-xs text-zinc-500">Nenhuma redação enviada até o momento.</div>`;
+        return;
+      }
+
+      userEssays.forEach(item => {
+        const isReviewed = item.status === 'reviewed';
+        const card = document.createElement('div');
+        card.className = "p-3.5 bg-zinc-950 border border-zinc-800 rounded-xl space-y-2";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded ${item.model === 'enem' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-purple-500/20 text-purple-400 border border-purple-500/30'}">
+              ${item.model.toUpperCase()}
+            </span>
+            <span class="text-xs font-semibold ${isReviewed ? 'text-emerald-400' : 'text-amber-400'}">
+              ${isReviewed ? `<i class="fa-solid fa-circle-check"></i> Nota: ${item.finalScore}` : '<i class="fa-regular fa-clock"></i> Na Fila'}
+            </span>
+          </div>
+          <p class="text-xs font-semibold text-zinc-200 line-clamp-1">${item.theme}</p>
+          <div class="flex items-center justify-between text-[11px] text-zinc-500">
+            <span>${item.date}</span>
+            ${isReviewed ? `<button onclick="showFeedbackDetails('${item.id}')" class="text-orange-400 font-bold hover:underline">Ver parecer →</button>` : '<span class="italic text-zinc-600">Aguardando</span>'}
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function showFeedbackDetails(id) {
+      const essay = essays.find(e => e.id === id);
+      if (!essay) return;
+      alert(`[AL REDAÇÕES - DEVOLUTIVA]
+
+Tema: ${essay.theme}
+Nota Final: ${essay.finalScore} pts
+
+Parecer Pedagógico:
+${essay.feedback || 'Sem observações adicionais.'}`);
+    }
+
+    // Reviewer Actions
+    function renderReviewerQueue() {
+      const list = document.getElementById('reviewer-queue-list');
+      const filter = document.getElementById('queue-filter').value;
+      list.innerHTML = '';
+
+      const filtered = essays.filter(e => filter === 'all' ? true : e.model === filter);
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-xs text-zinc-500">Nenhuma redação encontrada.</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const isReviewed = item.status === 'reviewed';
+        const isSelected = activeReviewEssayId === item.id;
+
+        const card = document.createElement('div');
+        card.onclick = () => selectReviewEssay(item.id);
+        card.className = `p-3 rounded-xl border cursor-pointer transition ${isSelected ? 'bg-zinc-800/90 border-orange-500 ring-1 ring-orange-500' : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-zinc-200 truncate max-w-[65%]">${item.studentName}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${isReviewed ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
+              ${isReviewed ? 'Corrigida' : 'Pendente'}
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400 line-clamp-1 mb-2">${item.theme}</p>
+          <div class="flex items-center justify-between text-[10px] text-zinc-500">
+            <span class="uppercase font-bold ${item.model === 'enem' ? 'text-orange-400' : 'text-purple-400'}">${item.model}</span>
+            <span>${item.date}</span>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function selectReviewEssay(id) {
+      activeReviewEssayId = id;
+      const essay = essays.find(e => e.id === id);
+      if (!essay) return;
+
+      document.getElementById('reviewer-empty-state').classList.add('hidden');
+      document.getElementById('reviewer-active-content').classList.remove('hidden');
+
+      document.getElementById('active-theme').textContent = essay.theme;
+      document.getElementById('active-author').textContent = `${essay.studentName} • ${essay.date}`;
+      document.getElementById('active-text').textContent = essay.content;
+      document.getElementById('active-model-tag').textContent = essay.model.toUpperCase();
+
+      const statusTag = document.getElementById('active-status-tag');
+      const btnLabel = document.getElementById('btn-eval-label');
+      const feedbackBox = document.getElementById('active-feedback-container');
+
+      if (essay.status === 'reviewed') {
+        statusTag.textContent = 'Corrigida';
+        statusTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        btnLabel.textContent = 'Revisar Avaliação';
+        feedbackBox.classList.remove('hidden');
+        document.getElementById('active-final-score-pill').textContent = `Nota: ${essay.finalScore}`;
+        document.getElementById('active-feedback-body').textContent = essay.feedback || 'Sem observações.';
+      } else {
+        statusTag.textContent = 'Pendente';
+        statusTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        btnLabel.textContent = 'Avaliar Redação';
+        feedbackBox.classList.add('hidden');
+      }
+
+      renderReviewerQueue();
+    }
+
+    function updateReviewerMetrics() {
+      const pending = essays.filter(e => e.status === 'pending').length;
+      const reviewed = essays.filter(e => e.status === 'reviewed').length;
+      const total = essays.length;
+
+      document.getElementById('metric-pending').textContent = pending;
+      document.getElementById('metric-reviewed').textContent = reviewed;
+      document.getElementById('metric-total').textContent = total;
+
+      const scored = essays.filter(e => e.status === 'reviewed' && e.finalScore);
+      if (scored.length > 0) {
+        const sum = scored.reduce((acc, curr) => acc + curr.finalScore, 0);
+        document.getElementById('metric-avg').textContent = Math.round(sum / scored.length);
+      } else {
+        document.getElementById('metric-avg').textContent = '--';
+      }
+    }
+
+    // Modal de Correção
+    function openReviewModal() {
+      if (!activeReviewEssayId) return;
+      const essay = essays.find(e => e.id === activeReviewEssayId);
+      if (!essay) return;
+
+      const modal = document.getElementById('eval-modal');
+      const enemBlock = document.getElementById('modal-enem-block');
+      const vestBlock = document.getElementById('modal-vestibular-block');
+      const subtitle = document.getElementById('modal-eval-subtitle');
+      const maxScore = document.getElementById('modal-score-max-val');
+
+      if (essay.model === 'enem') {
+        enemBlock.classList.remove('hidden');
+        vestBlock.classList.add('hidden');
+        subtitle.textContent = "Modelo ENEM (5 Competências)";
+        maxScore.textContent = "/ 1000 pts";
+        if (essay.scores) {
+          document.getElementById('modal-c1').value = essay.scores.c1;
+          document.getElementById('modal-c2').value = essay.scores.c2;
+          document.getElementById('modal-c3').value = essay.scores.c3;
+          document.getElementById('modal-c4').value = essay.scores.c4;
+          document.getElementById('modal-c5').value = essay.scores.c5;
+        }
+      } else {
+        enemBlock.classList.add('hidden');
+        vestBlock.classList.remove('hidden');
+        subtitle.textContent = "Modelo Vestibular Próprio";
+        maxScore.textContent = "/ 30 pts";
+        if (essay.scores) {
+          document.getElementById('modal-v1').value = essay.scores.v1;
+          document.getElementById('modal-v2').value = essay.scores.v2;
+          document.getElementById('modal-v3').value = essay.scores.v3;
+        }
+      }
+
+      document.getElementById('modal-feedback-text').value = essay.feedback || '';
+      calcTotalScore();
+      modal.classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('eval-modal').classList.add('hidden');
+    }
+
+    function calcTotalScore() {
+      const essay = essays.find(e => e.id === activeReviewEssayId);
+      if (!essay) return;
+
+      if (essay.model === 'enem') {
+        const c1 = parseInt(document.getElementById('modal-c1').value) || 0;
+        const c2 = parseInt(document.getElementById('modal-c2').value) || 0;
+        const c3 = parseInt(document.getElementById('modal-c3').value) || 0;
+        const c4 = parseInt(document.getElementById('modal-c4').value) || 0;
+        const c5 = parseInt(document.getElementById('modal-c5').value) || 0;
+        document.getElementById('modal-score-total-val').textContent = c1 + c2 + c3 + c4 + c5;
+      } else {
+        const v1 = parseFloat(document.getElementById('modal-v1').value) || 0;
+        const v2 = parseFloat(document.getElementById('modal-v2').value) || 0;
+        const v3 = parseFloat(document.getElementById('modal-v3').value) || 0;
+        document.getElementById('modal-score-total-val').textContent = (v1 + v2 + v3).toFixed(1);
+      }
+    }
+
+    function saveReview() {
+      const essay = essays.find(e => e.id === activeReviewEssayId);
+      if (!essay) return;
+
+      const feedback = document.getElementById('modal-feedback-text').value.trim();
+
+      if (essay.model === 'enem') {
+        const c1 = parseInt(document.getElementById('modal-c1').value);
+        const c2 = parseInt(document.getElementById('modal-c2').value);
+        const c3 = parseInt(document.getElementById('modal-c3').value);
+        const c4 = parseInt(document.getElementById('modal-c4').value);
+        const c5 = parseInt(document.getElementById('modal-c5').value);
+        essay.scores = { c1, c2, c3, c4, c5 };
+        essay.finalScore = c1 + c2 + c3 + c4 + c5;
+      } else {
+        const v1 = parseFloat(document.getElementById('modal-v1').value);
+        const v2 = parseFloat(document.getElementById('modal-v2').value);
+        const v3 = parseFloat(document.getElementById('modal-v3').value);
+        essay.scores = { v1, v2, v3 };
+        essay.finalScore = (v1 + v2 + v3).toFixed(1);
+      }
+
+      essay.feedback = feedback;
+      essay.status = 'reviewed';
+
+      persist();
+      closeReviewModal();
+      selectReviewEssay(activeReviewEssayId);
+      updateReviewerMetrics();
+      alert('Correção salva com sucesso!');
+    }
+
+    // Input listeners
+    document.getElementById('form-content').addEventListener('input', function() {
+      document.getElementById('form-char-count').textContent = `${this.value.length} caracteres`;
+    });
+
+    // Start
+    initApp();
+  </script>
+</body>
+</html>
