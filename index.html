@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AL Redações & Mentoria PRO</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+              950: '#431407',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Font: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ea580c; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- ========================================== -->
+  <!-- 1. TELA DE ENTRADA / LANDING & LOGIN PRO   -->
+  <!-- ========================================== -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
+    <!-- Efeitos de iluminação de fundo -->
+    <div class="fixed top-1/4 left-1/2 -translate-x-1/2 w-[550px] h-[550px] bg-brand-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+    <div class="relative w-full max-w-lg bg-zinc-900/90 border border-zinc-800/80 rounded-3xl p-6 sm:p-9 shadow-2xl shadow-black/80 my-8">
+      
+      <!-- Brand Header -->
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 via-brand-500 to-amber-400 text-white font-black text-2xl shadow-xl shadow-brand-500/25 mb-3.5 tracking-tighter ring-4 ring-brand-500/20">
+          AL
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">AL Redações & Mentoria</h1>
+        <p class="text-xs sm:text-sm text-zinc-400 mt-1">Alta performance para o ENEM e Vestibulares Tradicionais</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 p-1.5 bg-zinc-950 border border-zinc-800 rounded-2xl mb-6">
+        <button id="auth-tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-xs font-bold rounded-xl bg-brand-600 text-white shadow-md transition-all">
+          Acessar Plataforma
+        </button>
+        <button id="auth-tab-reg-btn" onclick="switchAuthTab('register')" class="py-2.5 text-xs font-semibold rounded-xl text-zinc-400 hover:text-zinc-200 transition-all">
+          Criar Nova Conta
+        </button>
+      </div>
+
+      <!-- FORMULÁRIO DE LOGIN -->
+      <form id="login-form" onsubmit="handleAuthLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">E-mail</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 text-sm"><i class="fa-regular fa-envelope"></i></span>
+            <input type="email" id="login-input-email" required placeholder="seu@email.com" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl pl-10 pr-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Senha</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-zinc-500 text-sm"><i class="fa-solid fa-lock"></i></span>
+            <input type="password" id="login-input-pass" required placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl pl-10 pr-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-extrabold text-sm shadow-lg shadow-brand-500/25 transition duration-200 cursor-pointer">
+          Entrar no Meu Espaço
+        </button>
+
+        <div class="pt-3 border-t border-zinc-800/80">
+          <p class="text-[11px] font-semibold text-zinc-400 text-center mb-2">Contas Rápidas de Teste:</p>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <button type="button" onclick="fillQuickAuth('aluno@al.com', '123456')" class="p-2 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-brand-500/50 text-left text-zinc-300">
+              <strong class="block text-white">Aluno Demo</strong>
+              <span class="text-zinc-500">aluno@al.com</span>
+            </button>
+            <button type="button" onclick="fillQuickAuth('corretor1@al.com', '123456')" class="p-2 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-brand-500/50 text-left text-zinc-300">
+              <strong class="block text-brand-400">Prof. Arthur (Corretor)</strong>
+              <span class="text-zinc-500">corretor1@al.com</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- FORMULÁRIO DE CADASTRO -->
+      <form id="reg-form" onsubmit="handleAuthRegister(event)" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Nome Completo</label>
+          <input type="text" id="reg-input-name" required placeholder="Ex: Mariana Vasconcelos" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">E-mail</label>
+          <input type="email" id="reg-input-email" required placeholder="seu@email.com" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Senha de Acesso</label>
+          <input type="password" id="reg-input-pass" required placeholder="Crie uma senha segura" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Perfil de Acesso</label>
+          <select id="reg-input-role" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition">
+            <option value="student">🎓 Aluno(a) - Enviar redações, cronograma & agendamento</option>
+            <option value="reviewer">✍️ Corretor(a) Independente - Sala e fila própria de correção</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm shadow-lg shadow-brand-500/25 transition duration-200 cursor-pointer mt-2">
+          Concluir Cadastro
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. BARRA DE NAVEGAÇÃO PRINCIPAL (APP)      -->
+  <!-- ========================================== -->
+  <header class="sticky top-0 z-40 bg-zinc-900/90 backdrop-blur-md border-b border-zinc-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Status -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 flex items-center justify-center font-extrabold text-xl text-white shadow-lg shadow-brand-500/20">
+          AL
+        </div>
+        <div>
+          <div class="font-bold text-base sm:text-lg leading-none tracking-tight flex items-center gap-2">
+            AL Redações <span class="text-[10px] px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30 font-extrabold uppercase">PRO</span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-zinc-400 mt-0.5">Painel Ativo</p>
+        </div>
+      </div>
+
+      <!-- Menu Tabs Navegação Rápida -->
+      <div id="main-nav-tabs" class="hidden md:flex items-center bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
+        <!-- Injetado dinamicamente dependendo do perfil -->
+      </div>
+
+      <!-- User Profile & Sair -->
+      <div class="flex items-center gap-3">
+        <div class="flex flex-col text-right">
+          <span id="nav-user-name" class="text-xs font-bold text-zinc-200 max-w-[130px] sm:max-w-xs truncate">Nome do Usuário</span>
+          <span id="nav-user-badge" class="text-[10px] font-semibold text-brand-400 uppercase tracking-wider">Aluno</span>
+        </div>
+        <button onclick="handleLogout()" title="Sair da Conta" class="w-9 h-9 rounded-xl bg-zinc-800 border border-zinc-700 hover:border-red-500/50 hover:bg-red-500/10 text-zinc-400 hover:text-red-400 flex items-center justify-center transition">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- 3. PAINEL DO ALUNO (STUDENT HUB)           -->
+  <!-- ========================================== -->
+  <main id="student-hub" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8 hidden">
+    
+    <!-- Sub-menu no mobile -->
+    <div class="flex md:hidden bg-zinc-900 border border-zinc-800 rounded-xl p-1 gap-1 overflow-x-auto text-xs font-bold">
+      <button onclick="setStudentTab('submit')" id="m-btn-tab-submit" class="flex-1 py-2 px-3 rounded-lg bg-brand-600 text-white whitespace-nowrap">Nova Redação</button>
+      <button onclick="setStudentTab('schedule')" id="m-btn-tab-schedule" class="flex-1 py-2 px-3 rounded-lg text-zinc-400 whitespace-nowrap">Meu Cronograma</button>
+      <button onclick="setStudentTab('booking')" id="m-btn-tab-booking" class="flex-1 py-2 px-3 rounded-lg text-zinc-400 whitespace-nowrap">Agendar Mentoria</button>
+    </div>
+
+    <!-- SEÇÃO A: SUBMISSÃO DE REDAÇÃO & HISTÓRICO -->
+    <div id="student-tab-submit-view" class="space-y-6">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Formulário de Envio -->
+        <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+          <div class="flex items-center justify-between pb-4 border-b border-zinc-800">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-400 flex items-center justify-center text-sm font-bold">
+                <i class="fa-solid fa-file-arrow-up"></i>
+              </div>
+              <div>
+                <h2 class="font-extrabold text-base text-zinc-100">Submeter Redação</h2>
+                <p class="text-xs text-zinc-400">Escolha o corretor e a modalidade</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-brand-400">
+              Devolução em até 48h
+            </span>
+          </div>
+
+          <form id="student-essay-form" onsubmit="handleStudentEssaySubmission(event)" class="space-y-4">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Seleção do Corretor Independente -->
+              <div>
+                <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Escolher Corretor(a)</label>
+                <select id="essay-target-reviewer" required class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-zinc-100 outline-none transition font-medium">
+                  <!-- Populado dinamicamente -->
+                </select>
+              </div>
+
+              <!-- Modelo de Avaliação -->
+              <div>
+                <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Modelo de Avaliação</label>
+                <select id="essay-input-model" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-zinc-100 outline-none transition font-medium">
+                  <option value="enem">ENEM (5 Competências - 1000 pts)</option>
+                  <option value="vestibular">Vestibular Tradicional (Fuvest/Unicamp)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Tema -->
+            <div>
+              <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Tema da Proposta</label>
+              <input type="text" id="essay-input-theme" required placeholder="Ex: Desafios para garantir a segurança alimentar na contemporaneidade" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition" />
+            </div>
+
+            <!-- Seleção do Modo: Digitar vs Foto da Folha -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-bold text-zinc-300 uppercase tracking-wider">Conteúdo da Redação</label>
+                <div class="flex bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
+                  <button type="button" id="btn-mode-text" onclick="setStudentInputType('text')" class="px-3 py-1 rounded-lg bg-brand-600 text-white transition">Digitar Texto</button>
+                  <button type="button" id="btn-mode-image" onclick="setStudentInputType('image')" class="px-3 py-1 rounded-lg text-zinc-400 hover:text-white transition">Enviar Foto / Imagem</button>
+                </div>
+              </div>
+
+              <!-- Box Digitação -->
+              <div id="essay-type-box">
+                <textarea id="essay-text-content" rows="10" placeholder="Digite ou cole seus 4 parágrafos estruturados aqui..." class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-2xl p-4 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition leading-relaxed"></textarea>
+                <div class="flex justify-between items-center text-[11px] text-zinc-500 mt-1">
+                  <span>Recomendação: 25 a 30 linhas</span>
+                  <span id="char-counter">0 caracteres</span>
+                </div>
+              </div>
+
+              <!-- Box Upload de Imagem da Folha -->
+              <div id="essay-image-box" class="hidden space-y-3">
+                <div onclick="document.getElementById('essay-file-picker').click()" class="border-2 border-dashed border-zinc-800 hover:border-brand-500/60 rounded-2xl p-6 text-center cursor-pointer transition bg-zinc-950/60 group">
+                  <div class="w-12 h-12 rounded-2xl bg-zinc-900 group-hover:bg-brand-500/10 text-zinc-400 group-hover:text-brand-400 flex items-center justify-center text-xl mx-auto mb-2 transition">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                  </div>
+                  <p class="text-xs font-bold text-zinc-200">Clique para selecionar a foto ou PDF da folha manuscrita</p>
+                  <p class="text-[11px] text-zinc-500 mt-0.5">JPG, PNG ou PDF legível até 10MB</p>
+                  <input type="file" id="essay-file-picker" accept="image/*,.pdf" class="hidden" onchange="handleStudentFileSelect(event)" />
+                </div>
+
+                <!-- Preview da imagem carregada -->
+                <div id="image-preview-card" class="hidden bg-zinc-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between">
+                  <div class="flex items-center gap-3 overflow-hidden">
+                    <img id="image-preview-thumb" class="w-12 h-12 rounded-lg object-cover bg-zinc-800 border border-zinc-700" src="" alt="Folha Preview" />
+                    <div class="truncate">
+                      <p id="image-preview-name" class="text-xs font-bold text-zinc-200 truncate">imagem_folha.png</p>
+                      <span class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Folha Anexada</span>
+                    </div>
+                  </div>
+                  <button type="button" onclick="clearSelectedImage()" class="w-8 h-8 rounded-lg bg-zinc-900 text-red-400 hover:bg-red-500/20 flex items-center justify-center transition">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Botão Submit -->
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm shadow-lg shadow-brand-500/25 transition cursor-pointer flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Enviar para a Mesa do Corretor</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Histórico e Status -->
+        <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-zinc-800 text-zinc-300 flex items-center justify-center text-xs font-bold">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+              </div>
+              <h3 class="font-extrabold text-base text-zinc-100">Minhas Redações</h3>
+            </div>
+            <span id="student-total-submissions" class="text-xs font-bold text-zinc-400">0 envios</span>
+          </div>
+
+          <div id="student-essays-container" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SEÇÃO B: ORGANIZAÇÃO SEMANAL DE ESTUDOS DO ALUNO -->
+    <div id="student-tab-schedule-view" class="space-y-6 hidden">
+      
+      <div class="bg-gradient-to-r from-brand-950/40 via-zinc-900 to-zinc-900 border border-brand-500/20 rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-full border border-brand-500/20">Planejamento Individual</span>
+          <h2 class="text-xl sm:text-2xl font-black text-white mt-2">Meu Cronograma Semanal de Estudos</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Estruture seus blocos de redação, leitura de repertório e metas da semana como desejar.</p>
+        </div>
+
+        <button onclick="openAddWeeklyTaskModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-brand-500/20 transition whitespace-nowrap cursor-pointer">
+          <i class="fa-solid fa-plus"></i>
+          <span>Adicionar Meta / Atividade</span>
+        </button>
+      </div>
+
+      <!-- Grade dos 7 Dias da Semana -->
+      <div class="grid grid-cols-1 md:grid-cols-7 gap-3" id="weekly-planner-grid">
+        <!-- Renderizado dinamicamente (Segunda a Domingo) -->
+      </div>
+
+    </div>
+
+    <!-- SEÇÃO C: AGENDAMENTO DE MENTORIAS / HORÁRIOS DISPONÍVEIS -->
+    <div id="student-tab-booking-view" class="space-y-6 hidden">
+      
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-7 space-y-6">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-full border border-brand-500/20">Mentoria Individual Ao Vivo</span>
+          <h2 class="text-xl sm:text-2xl font-black text-white mt-2">Agendar Alinhamento com Corretor</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-1">Selecione um dos horários disponibilizados pelos corretores para tirar dúvidas e revisar seus desvios.</p>
+        </div>
+
+        <!-- Filtro por Corretor -->
+        <div class="max-w-xs">
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Filtrar por Corretor</label>
+          <select id="booking-filter-reviewer" onchange="renderAvailableSlots()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs font-medium text-zinc-100 outline-none">
+            <!-- Populado via JS -->
+          </select>
+        </div>
+
+        <!-- Grade de Horários Disponíveis -->
+        <div>
+          <h3 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Horários Abertos para Agendamento:</h3>
+          <div id="available-slots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+        <!-- Meus Agendamentos Confirmados -->
+        <div class="pt-6 border-t border-zinc-800">
+          <h3 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Minhas Mentorias Agendadas:</h3>
+          <div id="my-bookings-container" class="space-y-2">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- 4. PAINEL DO CORRETOR (REVIEWER HUB)       -->
+  <!-- ========================================== -->
+  <main id="reviewer-hub" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-7 hidden">
+    
+    <!-- Header do Corretor Independente -->
+    <div class="bg-gradient-to-r from-zinc-900 via-zinc-900 to-brand-950/40 border border-brand-500/20 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-brand-400 bg-brand-500/10 px-2.5 py-0.5 rounded-full border border-brand-500/20">Espaço do Especialista</span>
+          <span id="reviewer-badge-active-name" class="text-xs font-bold text-zinc-300">Prof. Arthur</span>
+        </div>
+        <h2 class="text-2xl font-black text-white">Sua Mesa de Correção & Gestão</h2>
+        <p class="text-xs text-zinc-400 mt-1">Gerencie apenas as redações direcionadas a você e publique sua agenda de mentorias.</p>
+      </div>
+
+      <!-- Switch de Visão do Corretor (Mesa vs Agenda) -->
+      <div class="flex bg-zinc-950 p-1.5 rounded-2xl border border-zinc-800 text-xs font-bold">
+        <button onclick="setReviewerTab('queue')" id="r-tab-queue-btn" class="px-4 py-2 rounded-xl bg-brand-600 text-white transition">Fila de Redações</button>
+        <button onclick="setReviewerTab('schedule')" id="r-tab-schedule-btn" class="px-4 py-2 rounded-xl text-zinc-400 hover:text-white transition">Minha Agenda Aberta</button>
+      </div>
+    </div>
+
+    <!-- ABA 1: FILA DE REDAÇÕES & MESA LADO A LADO -->
+    <div id="reviewer-tab-queue-view" class="space-y-6">
+      <!-- Métricas -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-hourglass-half"></i></div>
+          <div><span id="rev-stat-pending" class="block text-xl font-black text-white">0</span><span class="text-xs text-zinc-400 font-medium">Pendentes</span></div>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-check-double"></i></div>
+          <div><span id="rev-stat-done" class="block text-xl font-black text-white">0</span><span class="text-xs text-zinc-400 font-medium">Corrigidas</span></div>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-chart-simple"></i></div>
+          <div><span id="rev-stat-avg" class="block text-xl font-black text-white">--</span><span class="text-xs text-zinc-400 font-medium">Média das Notas</span></div>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center font-bold text-lg"><i class="fa-solid fa-folder-open"></i></div>
+          <div><span id="rev-stat-total" class="block text-xl font-black text-white">0</span><span class="text-xs text-zinc-400 font-medium">Total Atribuído</span></div>
+        </div>
+      </div>
+
+      <!-- Split Screen: Lista + Mesa de Avaliação -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Fila de Redações Exclusivas -->
+        <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-3xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+            <div>
+              <h3 class="font-bold text-base text-zinc-100">Fila Pessoal</h3>
+              <p class="text-xs text-zinc-400">Redações enviadas para você</p>
+            </div>
+            <select id="rev-filter-status" onchange="renderReviewerQueueList()" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1 text-xs text-zinc-300 outline-none font-medium">
+              <option value="all">Todas</option>
+              <option value="pending">Apenas Pendentes</option>
+              <option value="reviewed">Apenas Corrigidas</option>
+            </select>
+          </div>
+
+          <div id="reviewer-queue-container" class="space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
+            <!-- Renderizado dinamicamente -->
+          </div>
+        </div>
+
+        <!-- Mesa de Análise da Redação -->
+        <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm min-h-[540px] flex flex-col">
+          
+          <div id="rev-no-selection" class="my-auto text-center py-16 text-zinc-500">
+            <div class="w-16 h-16 rounded-2xl bg-zinc-800 border border-zinc-700 mx-auto flex items-center justify-center text-zinc-400 text-2xl mb-3">
+              <i class="fa-solid fa-pen-ruler"></i>
+            </div>
+            <h4 class="text-base font-bold text-zinc-300">Nenhuma redação selecionada</h4>
+            <p class="text-xs text-zinc-500 max-w-xs mx-auto mt-1">Selecione uma redação na lista ao lado para inspecionar o texto ou a imagem da folha e lançar a nota.</p>
+          </div>
+
+          <div id="rev-active-workspace" class="hidden space-y-5">
+            <!-- Header do Item Ativo -->
+            <div class="flex items-start justify-between pb-4 border-b border-zinc-800">
+              <div>
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span id="rev-active-model-tag" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30 uppercase">ENEM</span>
+                  <span id="rev-active-status-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Pendente</span>
+                </div>
+                <h3 id="rev-active-theme" class="text-base font-bold text-zinc-100">Tema da Proposta</h3>
+                <p id="rev-active-meta" class="text-xs text-zinc-400 mt-0.5">Aluno • Data</p>
+              </div>
+
+              <button onclick="openCorrectionEvaluationModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-brand-500/25 transition cursor-pointer">
+                <i class="fa-solid fa-clipboard-check"></i>
+                <span id="btn-reviewer-eval-text">Avaliar Redação</span>
+              </button>
+            </div>
+
+            <!-- Visualizador do Texto ou Imagem Manuscrita -->
+            <div>
+              <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Folha / Conteúdo Enviado:</h4>
+              
+              <!-- Caso Texto -->
+              <div id="rev-active-text-view" class="hidden bg-zinc-950 border border-zinc-800 rounded-2xl p-4 text-sm text-zinc-200 leading-relaxed max-h-[300px] overflow-y-auto whitespace-pre-wrap font-mono"></div>
+
+              <!-- Caso Imagem/Upload -->
+              <div id="rev-active-image-view" class="hidden bg-zinc-950 border border-zinc-800 rounded-2xl p-3 text-center">
+                <p class="text-xs font-semibold text-zinc-400 mb-2">Folha Manuscrita Original Anexada:</p>
+                <div class="max-h-[360px] overflow-y-auto rounded-xl border border-zinc-800 inline-block">
+                  <img id="rev-active-image-tag" src="" alt="Folha de Redação" class="max-w-full h-auto object-contain" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Parecer Pedagógico Salvo -->
+            <div id="rev-saved-feedback-box" class="hidden bg-brand-950/20 border border-brand-500/30 rounded-2xl p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-brand-400 uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-comment-dots"></i> Devolutiva Oficial Registrada</span>
+                <span id="rev-saved-score-pill" class="text-xs font-extrabold bg-brand-600 text-white px-2.5 py-0.5 rounded-lg">960 pts</span>
+              </div>
+              <p id="rev-saved-feedback-content" class="text-xs text-zinc-300 leading-relaxed"></p>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ABA 2: GESTÃO DE HORÁRIOS DISPONÍVEIS DO CORRETOR -->
+    <div id="reviewer-tab-schedule-view" class="space-y-6 hidden">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-7 space-y-6">
+        
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-brand-400 bg-brand-500/10 px-2.5 py-1 rounded-full border border-brand-500/20">Agenda de Mentoria</span>
+            <h3 class="text-xl font-black text-white mt-2">Disponibilizar Novos Horários</h3>
+            <p class="text-xs text-zinc-400 mt-1">Adicione os dias e horários em que você está livre para que seus alunos agendem atendimentos.</p>
+          </div>
+
+          <button onclick="openAddSlotModal()" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-brand-500/20 transition cursor-pointer">
+            <i class="fa-solid fa-calendar-plus"></i>
+            <span>Liberar Novo Horário</span>
+          </button>
+        </div>
+
+        <!-- Grade dos Meus Horários Ofertados -->
+        <div>
+          <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-3">Meus Horários Publicados na Plataforma:</h4>
+          <div id="reviewer-slots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- MODAL: AVALIAÇÃO DA REDAÇÃO (CORRETOR)     -->
+  <!-- ========================================== -->
+  <div id="modal-eval-wrapper" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
+      
+      <div class="sticky top-0 bg-zinc-900/95 backdrop-blur border-b border-zinc-800 p-5 flex items-center justify-between z-10">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-500/20 text-brand-400 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-star-half-stroke"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-zinc-100">Lançamento de Notas e Parecer</h3>
+            <p id="eval-modal-sub" class="text-xs text-brand-400 font-medium">ENEM</p>
+          </div>
+        </div>
+        <button onclick="closeCorrectionEvaluationModal()" class="w-8 h-8 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6 flex-1">
+        
+        <!-- Rubricas ENEM -->
+        <div id="eval-enem-criteria" class="space-y-3">
+          <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Competências ENEM (0 a 200 pontos cada)</h4>
+          
+          <div class="space-y-2.5 text-sm">
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">C1: Norma Culta</span><p class="text-[11px] text-zinc-500">Gramática, regência e pontuação</p></div>
+              <select id="eval-c1" onchange="calcEvalFinalScore()" class="bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">C2: Tema e Repertório</span><p class="text-[11px] text-zinc-500">Compreensão temática e legitimidade</p></div>
+              <select id="eval-c2" onchange="calcEvalFinalScore()" class="bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">C3: Projeto de Texto</span><p class="text-[11px] text-zinc-500">Articulação da tese e argumentação</p></div>
+              <select id="eval-c3" onchange="calcEvalFinalScore()" class="bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">C4: Coesão</span><p class="text-[11px] text-zinc-500">Mecanismos linguísticos e conectivos</p></div>
+              <select id="eval-c4" onchange="calcEvalFinalScore()" class="bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">C5: Proposta de Intervenção</span><p class="text-[11px] text-zinc-500">5 elementos e detalhamento completo</p></div>
+              <select id="eval-c5" onchange="calcEvalFinalScore()" class="bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2.5 py-1 text-sm outline-none">
+                <option value="0">0</option><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="200" selected>200</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rubricas Vestibular Próprio -->
+        <div id="eval-vestibular-criteria" class="space-y-3 hidden">
+          <h4 class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Critérios Vestibular (Fuvest/Unicamp)</h4>
+          <div class="space-y-2.5 text-sm">
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">Tema e Gênero</span><p class="text-[11px] text-zinc-500">Atendimento integral (0 a 10)</p></div>
+              <input type="number" id="eval-v1" min="0" max="10" step="0.5" value="10" oninput="calcEvalFinalScore()" class="w-20 bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2 py-1 text-sm outline-none text-center" />
+            </div>
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">Argumentação e Coerência</span><p class="text-[11px] text-zinc-500">Autoria e consistência (0 a 10)</p></div>
+              <input type="number" id="eval-v2" min="0" max="10" step="0.5" value="9.5" oninput="calcEvalFinalScore()" class="w-20 bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2 py-1 text-sm outline-none text-center" />
+            </div>
+            <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center justify-between">
+              <div><span class="font-bold text-zinc-200">Expressão e Linguagem</span><p class="text-[11px] text-zinc-500">Recursos sintáticos e estilísticos (0 a 10)</p></div>
+              <input type="number" id="eval-v3" min="0" max="10" step="0.5" value="9.0" oninput="calcEvalFinalScore()" class="w-20 bg-zinc-900 border border-zinc-700 text-brand-400 font-bold rounded-lg px-2 py-1 text-sm outline-none text-center" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback Pedagógico -->
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1.5">Parecer Pedagógico para o Aluno</label>
+          <textarea id="eval-feedback-input" rows="4" placeholder="Oriente o aluno com pontos fortes, erros de norma padrão e sugestões de melhoria argumentativa..." class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 rounded-2xl p-3.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none"></textarea>
+        </div>
+
+      </div>
+
+      <!-- Footer Nota -->
+      <div class="sticky bottom-0 bg-zinc-900 border-t border-zinc-800 p-5 flex items-center justify-between">
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs text-zinc-400 font-bold uppercase">Nota:</span>
+          <span id="eval-final-score-val" class="text-2xl font-black text-brand-400">1000</span>
+          <span id="eval-final-max-val" class="text-xs text-zinc-500">/ 1000 pts</span>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="closeCorrectionEvaluationModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold">Cancelar</button>
+          <button onclick="saveCorrectionEvaluation()" class="px-5 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-lg shadow-brand-500/25">Salvar Devolutiva</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: ADICIONAR TAREFA NA SEMANA (ALUNO)  -->
+  <!-- ========================================== -->
+  <div id="modal-task-wrapper" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+        <h3 class="font-bold text-base text-zinc-100">Nova Meta da Semana</h3>
+        <button onclick="closeAddWeeklyTaskModal()" class="text-zinc-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleSaveWeeklyTask(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Dia da Semana</label>
+          <select id="task-input-day" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none">
+            <option value="seg">Segunda-feira</option>
+            <option value="ter">Terça-feira</option>
+            <option value="qua">Quarta-feira</option>
+            <option value="qui">Quinta-feira</option>
+            <option value="sex">Sexta-feira</option>
+            <option value="sab">Sábado</option>
+            <option value="dom">Domingo</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Descrição da Atividade</label>
+          <input type="text" id="task-input-desc" required placeholder="Ex: Escrever redação sobre inteligência artificial" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Horário / Turno (Opcional)</label>
+          <input type="text" id="task-input-time" placeholder="Ex: 14:00 - 15:30" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition">
+          Adicionar ao Cronograma
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: LIBERAR HORÁRIO (CORRETOR)          -->
+  <!-- ========================================== -->
+  <div id="modal-slot-wrapper" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+        <h3 class="font-bold text-base text-zinc-100">Disponibilizar Horário</h3>
+        <button onclick="closeAddSlotModal()" class="text-zinc-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <form onsubmit="handleSaveReviewerSlot(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Dia da Semana</label>
+          <select id="slot-input-day" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none">
+            <option value="Segunda-feira">Segunda-feira</option>
+            <option value="Terça-feira">Terça-feira</option>
+            <option value="Quarta-feira">Quarta-feira</option>
+            <option value="Quinta-feira">Quinta-feira</option>
+            <option value="Sexta-feira">Sexta-feira</option>
+            <option value="Sábado">Sábado</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Horário da Sessão</label>
+          <input type="text" id="slot-input-time" required placeholder="Ex: 19:30 às 20:15" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 uppercase tracking-wider mb-1">Tipo de Atendimento</label>
+          <input type="text" id="slot-input-type" value="Devolutiva e Alinhamento Estrutural (45 min)" class="w-full bg-zinc-950 border border-zinc-800 focus:border-brand-500 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 outline-none" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition">
+          Publicar Horário
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT STATE ENGINE                    -->
+  <!-- ========================================== -->
+  <script>
+    // 1. BANCO DE DADOS LOCAL (DEFAULT DEMO DATA)
+    const SEED_USERS = [
+      { id: 'usr_student', name: 'Maria Eduarda Santos', email: 'aluno@al.com', password: '123456', role: 'student' },
+      { id: 'usr_rev1', name: 'Prof. Arthur Lima (Corretor Oficial)', email: 'corretor1@al.com', password: '123456', role: 'reviewer' },
+      { id: 'usr_rev2', name: 'Profa. Letícia Brandão', email: 'corretor2@al.com', password: '123456', role: 'reviewer' }
+    ];
+
+    const SEED_ESSAYS = [
+      {
+        id: 'ess_101',
+        studentId: 'usr_student',
+        studentName: 'Maria Eduarda Santos',
+        reviewerId: 'usr_rev1',
+        model: 'enem',
+        theme: 'Caminhos para combater a desinformação no Brasil contemporâneo',
+        type: 'text',
+        content: `Na obra "Modernidade Líquida", o sociólogo Zygmunt Bauman reflete sobre a fragilidade dos vínculos e a volatilidade das certezas na contemporaneidade. Paralelamente, no Brasil, a disseminação acelerada de fake news compromete a higidez da esfera pública democrática.
+
+Nesse viés, tanto a carência de letramento digital quanto a monetização do engajamento extremista perpetuam essa problemática. Portanto, urge que o Ministério da Educação promova oficinas críticas de checagem midiática nas redes públicas de ensino.`,
+        imageUrl: null,
+        submittedAt: '28/08/2026 às 14:10',
+        status: 'reviewed',
+        scores: { c1: 160, c2: 200, c3: 200, c4: 160, c5: 200 },
+        finalScore: 920,
+        feedback: 'Excelente repertório sociocultural e defesa de ponto de vista muito madura. Preste atenção apenas à regência verbal no desenvolvimento 1 para garantir os 200 pontos na Competência 1.'
+      },
+      {
+        id: 'ess_102',
+        studentId: 'usr_student',
+        studentName: 'Maria Eduarda Santos',
+        reviewerId: 'usr_rev1',
+        model: 'vestibular',
+        theme: 'A mercantilização do tempo e os limites da produtividade (Fuvest)',
+        type: 'text',
+        content: `A aceleração desenfreada converteu a pausa em culpa produtiva na sociedade de dados. O sujeito, despido de contemplação, submete sua subjetividade à lógica mercantil do rendimento contínuo.`,
+        imageUrl: null,
+        submittedAt: '29/08/2026 às 18:30',
+        status: 'pending',
+        scores: null,
+        finalScore: null,
+        feedback: null
+      }
+    ];
+
+    const SEED_WEEKLY_SCHEDULE = [
+      { id: 'tsk_1', studentId: 'usr_student', day: 'seg', desc: 'Escrever redação modelo ENEM (Eixo Saúde)', time: '14:00 - 15:30', done: true },
+      { id: 'tsk_2', studentId: 'usr_student', day: 'qua', desc: 'Fichar repertórios sociológicos e filosóficos', time: '16:00', done: false },
+      { id: 'tsk_3', studentId: 'usr_student', day: 'sex', desc: 'Reescrever parágrafos com desvios da C1', time: '10:00 - 11:00', done: false }
+    ];
+
+    const SEED_SLOTS = [
+      { id: 'slt_1', reviewerId: 'usr_rev1', reviewerName: 'Prof. Arthur Lima', day: 'Terça-feira', time: '19:00 às 19:45', type: 'Alinhamento Estrutural & Dúvidas', bookedByStudentId: null, bookedByStudentName: null },
+      { id: 'slt_2', reviewerId: 'usr_rev1', reviewerName: 'Prof. Arthur Lima', day: 'Quinta-feira', time: '20:00 às 20:45', type: 'Plantão de Correção ENEM', bookedByStudentId: 'usr_student', bookedByStudentName: 'Maria Eduarda Santos' },
+      { id: 'slt_3', reviewerId: 'usr_rev2', reviewerName: 'Profa. Letícia Brandão', day: 'Quarta-feira', time: '18:30 às 19:15', type: 'Mentoria Fuvest/Unicamp', bookedByStudentId: null, bookedByStudentName: null }
+    ];
+
+    // ESTADOS GLOBAIS COM LOCALSTORAGE
+    let users = JSON.parse(localStorage.getItem('al_pro_users')) || SEED_USERS;
+    let essays = JSON.parse(localStorage.getItem('al_pro_essays')) || SEED_ESSAYS;
+    let weeklyTasks = JSON.parse(localStorage.getItem('al_pro_tasks')) || SEED_WEEKLY_SCHEDULE;
+    let slots = JSON.parse(localStorage.getItem('al_pro_slots')) || SEED_SLOTS;
+    let currentUser = JSON.parse(localStorage.getItem('al_pro_current_user')) || null;
+
+    let studentCurrentInputType = 'text';
+    let studentUploadedImageBase64 = null;
+    let activeReviewerEssayId = null;
+
+    function saveState() {
+      localStorage.setItem('al_pro_users', JSON.stringify(users));
+      localStorage.setItem('al_pro_essays', JSON.stringify(essays));
+      localStorage.setItem('al_pro_tasks', JSON.stringify(weeklyTasks));
+      localStorage.setItem('al_pro_slots', JSON.stringify(slots));
+      localStorage.setItem('al_pro_current_user', JSON.stringify(currentUser));
+    }
+
+    // AUTH CONTROLS
+    function switchAuthTab(tab) {
+      const loginBtn = document.getElementById('auth-tab-login-btn');
+      const regBtn = document.getElementById('auth-tab-reg-btn');
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('reg-form');
+
+      if (tab === 'login') {
+        loginBtn.className = "py-2.5 text-xs font-bold rounded-xl bg-brand-600 text-white shadow-md transition-all";
+        regBtn.className = "py-2.5 text-xs font-semibold rounded-xl text-zinc-400 hover:text-zinc-200 transition-all";
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+      } else {
+        regBtn.className = "py-2.5 text-xs font-bold rounded-xl bg-brand-600 text-white shadow-md transition-all";
+        loginBtn.className = "py-2.5 text-xs font-semibold rounded-xl text-zinc-400 hover:text-zinc-200 transition-all";
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+      }
+    }
+
+    function fillQuickAuth(email, pass) {
+      document.getElementById('login-input-email').value = email;
+      document.getElementById('login-input-pass').value = pass;
+    }
+
+    function handleAuthLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-input-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-input-pass').value;
+
+      const user = users.find(u => u.email === email && u.password === pass);
+      if (!user) {
+        alert('Credenciais incorretas. Utilize os atalhos de teste ou crie uma conta nova!');
+        return;
+      }
+
+      currentUser = user;
+      saveState();
+      bootApp();
+    }
+
+    function handleAuthRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-input-name').value.trim();
+      const email = document.getElementById('reg-input-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-input-pass').value;
+      const role = document.getElementById('reg-input-role').value;
+
+      if (users.some(u => u.email === email)) {
+        alert('Este e-mail já está cadastrado.');
+        return;
+      }
+
+      const newUser = { id: 'usr_' + Date.now(), name, email, password, role };
+      users.push(newUser);
+      currentUser = newUser;
+      saveState();
+      bootApp();
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      saveState();
+      bootApp();
+    }
+
+    // BOOT & NAVIGATION
+    function bootApp() {
+      const authScreen = document.getElementById('auth-screen');
+      const studentHub = document.getElementById('student-hub');
+      const reviewerHub = document.getElementById('reviewer-hub');
+      const navTabs = document.getElementById('main-nav-tabs');
+
+      if (!currentUser) {
+        authScreen.classList.remove('hidden');
+        studentHub.classList.add('hidden');
+        reviewerHub.classList.add('hidden');
+        return;
+      }
+
+      authScreen.classList.add('hidden');
+      document.getElementById('nav-user-name').textContent = currentUser.name;
+      document.getElementById('nav-user-badge').textContent = currentUser.role === 'student' ? 'Aluno(a)' : 'Corretor(a)';
+      document.getElementById('header-subtitle').textContent = currentUser.role === 'student' ? 'Ambiente do Estudante' : 'Sala do Avaliador';
+
+      if (currentUser.role === 'student') {
+        studentHub.classList.remove('hidden');
+        reviewerHub.classList.add('hidden');
+
+        // Nav tabs para Desktop
+        navTabs.innerHTML = `
+          <button onclick="setStudentTab('submit')" id="d-btn-tab-submit" class="px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition">Nova Redação</button>
+          <button onclick="setStudentTab('schedule')" id="d-btn-tab-schedule" class="px-3.5 py-1.5 rounded-lg text-zinc-400 hover:text-white transition">Meu Cronograma Semanal</button>
+          <button onclick="setStudentTab('booking')" id="d-btn-tab-booking" class="px-3.5 py-1.5 rounded-lg text-zinc-400 hover:text-white transition">Agendar Mentoria</button>
+        `;
+
+        populateReviewersSelect();
+        renderStudentSubmissions();
+        renderStudentWeeklyPlanner();
+        renderAvailableSlots();
+        renderStudentBookings();
+        setStudentTab('submit');
+      } else {
+        studentHub.classList.add('hidden');
+        reviewerHub.classList.remove('hidden');
+
+        document.getElementById('reviewer-badge-active-name').textContent = currentUser.name;
+        navTabs.innerHTML = `
+          <span class="px-3 py-1 text-brand-400 font-extrabold flex items-center gap-1.5"><i class="fa-solid fa-lock"></i> Sala Independente de Correção</span>
+        `;
+
+        renderReviewerQueueList();
+        renderReviewerOwnSlots();
+        updateReviewerDashboardStats();
+        setReviewerTab('queue');
+      }
+    }
+
+    // STUDENT TABS CONTROLLER
+    function setStudentTab(tab) {
+      const vSubmit = document.getElementById('student-tab-submit-view');
+      const vSchedule = document.getElementById('student-tab-schedule-view');
+      const vBooking = document.getElementById('student-tab-booking-view');
+
+      const dBtnSubmit = document.getElementById('d-btn-tab-submit');
+      const dBtnSchedule = document.getElementById('d-btn-tab-schedule');
+      const dBtnBooking = document.getElementById('d-btn-tab-booking');
+
+      const mBtnSubmit = document.getElementById('m-btn-tab-submit');
+      const mBtnSchedule = document.getElementById('m-btn-tab-schedule');
+      const mBtnBooking = document.getElementById('m-btn-tab-booking');
+
+      const resetClasses = "px-3.5 py-1.5 rounded-lg text-zinc-400 hover:text-white transition";
+      const activeClasses = "px-3.5 py-1.5 rounded-lg bg-brand-600 text-white transition shadow";
+
+      vSubmit.classList.add('hidden');
+      vSchedule.classList.add('hidden');
+      vBooking.classList.add('hidden');
+
+      if (dBtnSubmit) dBtnSubmit.className = resetClasses;
+      if (dBtnSchedule) dBtnSchedule.className = resetClasses;
+      if (dBtnBooking) dBtnBooking.className = resetClasses;
+
+      if (mBtnSubmit) mBtnSubmit.className = "flex-1 py-2 px-3 rounded-lg text-zinc-400 whitespace-nowrap";
+      if (mBtnSchedule) mBtnSchedule.className = "flex-1 py-2 px-3 rounded-lg text-zinc-400 whitespace-nowrap";
+      if (mBtnBooking) mBtnBooking.className = "flex-1 py-2 px-3 rounded-lg text-zinc-400 whitespace-nowrap";
+
+      if (tab === 'submit') {
+        vSubmit.classList.remove('hidden');
+        if (dBtnSubmit) dBtnSubmit.className = activeClasses;
+        if (mBtnSubmit) mBtnSubmit.className = "flex-1 py-2 px-3 rounded-lg bg-brand-600 text-white whitespace-nowrap";
+      } else if (tab === 'schedule') {
+        vSchedule.classList.remove('hidden');
+        if (dBtnSchedule) dBtnSchedule.className = activeClasses;
+        if (mBtnSchedule) mBtnSchedule.className = "flex-1 py-2 px-3 rounded-lg bg-brand-600 text-white whitespace-nowrap";
+      } else if (tab === 'booking') {
+        vBooking.classList.remove('hidden');
+        if (dBtnBooking) dBtnBooking.className = activeClasses;
+        if (mBtnBooking) mBtnBooking.className = "flex-1 py-2 px-3 rounded-lg bg-brand-600 text-white whitespace-nowrap";
+      }
+    }
+
+    // STUDENT: INPUT TYPE (TEXT vs IMAGE)
+    function setStudentInputType(type) {
+      studentCurrentInputType = type;
+      const btnText = document.getElementById('btn-mode-text');
+      const btnImg = document.getElementById('btn-mode-image');
+      const boxText = document.getElementById('essay-type-box');
+      const boxImg = document.getElementById('essay-image-box');
+
+      if (type === 'text') {
+        btnText.className = "px-3 py-1 rounded-lg bg-brand-600 text-white transition";
+        btnImg.className = "px-3 py-1 rounded-lg text-zinc-400 hover:text-white transition";
+        boxText.classList.remove('hidden');
+        boxImg.classList.add('hidden');
+      } else {
+        btnImg.className = "px-3 py-1 rounded-lg bg-brand-600 text-white transition";
+        btnText.className = "px-3 py-1 rounded-lg text-zinc-400 hover:text-white transition";
+        boxImg.classList.remove('hidden');
+        boxText.classList.add('hidden');
+      }
+    }
+
+    function handleStudentFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        studentUploadedImageBase64 = evt.target.result;
+        document.getElementById('image-preview-thumb').src = studentUploadedImageBase64;
+        document.getElementById('image-preview-name').textContent = file.name;
+        document.getElementById('image-preview-card').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedImage() {
+      studentUploadedImageBase64 = null;
+      document.getElementById('essay-file-picker').value = '';
+      document.getElementById('image-preview-card').classList.add('hidden');
+    }
+
+    function populateReviewersSelect() {
+      const select = document.getElementById('essay-target-reviewer');
+      const bookingSelect = document.getElementById('booking-filter-reviewer');
+      const reviewers = users.filter(u => u.role === 'reviewer');
+
+      select.innerHTML = reviewers.map(r => `<option value="${r.id}">✍️ ${r.name}</option>`).join('');
+      bookingSelect.innerHTML = `<option value="all">Todos os Corretores</option>` + reviewers.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+    }
+
+    function handleStudentEssaySubmission(e) {
+      e.preventDefault();
+      const reviewerId = document.getElementById('essay-target-reviewer').value;
+      const model = document.getElementById('essay-input-model').value;
+      const theme = document.getElementById('essay-input-theme').value.trim();
+      const textContent = document.getElementById('essay-text-content').value.trim();
+
+      if (studentCurrentInputType === 'text' && !textContent) {
+        alert('Por favor, digite ou cole o texto da sua redação.');
+        return;
+      }
+
+      if (studentCurrentInputType === 'image' && !studentUploadedImageBase64) {
+        alert('Por favor, selecione e anexe a imagem da sua folha de redação.');
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const newEssay = {
+        id: 'ess_' + Date.now(),
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        reviewerId: reviewerId,
+        model: model,
+        theme: theme,
+        type: studentCurrentInputType,
+        content: studentCurrentInputType === 'text' ? textContent : null,
+        imageUrl: studentCurrentInputType === 'image' ? studentUploadedImageBase64 : null,
+        submittedAt: dateStr,
+        status: 'pending',
+        scores: null,
+        finalScore: null,
+        feedback: null
+      };
+
+      essays.unshift(newEssay);
+      saveState();
+
+      // Reset
+      document.getElementById('essay-input-theme').value = '';
+      document.getElementById('essay-text-content').value = '';
+      clearSelectedImage();
+      setStudentInputType('text');
+
+      alert('Redação enviada com sucesso para o corretor selecionado!');
+      renderStudentSubmissions();
+    }
+
+    function renderStudentSubmissions() {
+      const container = document.getElementById('student-essays-container');
+      const myEssays = essays.filter(e => e.studentId === currentUser.id);
+      document.getElementById('student-total-submissions').textContent = `${myEssays.length} envio(s)`;
+
+      if (myEssays.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-xs text-zinc-500">Você ainda não enviou redações.</div>`;
+        return;
+      }
+
+      container.innerHTML = myEssays.map(item => {
+        const isDone = item.status === 'reviewed';
+        const reviewer = users.find(u => u.id === item.reviewerId);
+        const reviewerName = reviewer ? reviewer.name : 'Corretor AL';
+
+        return `
+          <div class="p-4 bg-zinc-950 border border-zinc-800 rounded-2xl space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded ${item.model === 'enem' ? 'bg-brand-500/20 text-brand-400 border border-brand-500/30' : 'bg-purple-500/20 text-purple-400 border border-purple-500/30'}">
+                ${item.model.toUpperCase()} • ${item.type === 'image' ? '<i class="fa-regular fa-image"></i> Folha' : '<i class="fa-solid fa-align-left"></i> Digitada'}
+              </span>
+              <span class="text-xs font-bold ${isDone ? 'text-emerald-400' : 'text-amber-400'}">
+                ${isDone ? `<i class="fa-solid fa-circle-check"></i> Nota: ${item.finalScore}` : '<i class="fa-regular fa-clock"></i> Em Correção'}
+              </span>
+            </div>
+            <p class="text-xs font-bold text-zinc-200 line-clamp-2">${item.theme}</p>
+            <div class="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-zinc-900">
+              <span>Corretor: <strong class="text-zinc-300 font-semibold">${reviewerName}</strong></span>
+              ${isDone ? `<button onclick="showStudentFeedbackModal('${item.id}')" class="text-brand-400 font-bold hover:underline">Ver parecer →</button>` : '<span class="italic text-zinc-600">Aguardando</span>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showStudentFeedbackModal(id) {
+      const essay = essays.find(e => e.id === id);
+      if (!essay) return;
+      alert(`[AL REDAÇÕES - DEVOLUTIVA PEDAGÓGICA]
+
+Tema: ${essay.theme}
+Nota Final: ${essay.finalScore} pts
+
+Parecer do Corretor:
+${essay.feedback || 'Sem observações adicionais.'}`);
+    }
+
+    // STUDENT: ORGANIZAÇÃO SEMANAL (CRONOGRAMA)
+    const DAYS_CONFIG = [
+      { id: 'seg', label: 'Segunda-feira' },
+      { id: 'ter', label: 'Terça-feira' },
+      { id: 'qua', label: 'Quarta-feira' },
+      { id: 'qui', label: 'Quinta-feira' },
+      { id: 'sex', label: 'Sexta-feira' },
+      { id: 'sab', label: 'Sábado' },
+      { id: 'dom', label: 'Domingo' }
+    ];
+
+    function renderStudentWeeklyPlanner() {
+      const grid = document.getElementById('weekly-planner-grid');
+      const myTasks = weeklyTasks.filter(t => t.studentId === currentUser.id);
+
+      grid.innerHTML = DAYS_CONFIG.map(day => {
+        const dayTasks = myTasks.filter(t => t.day === day.id);
+        return `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 flex flex-col min-h-[220px]">
+            <div class="pb-2 border-b border-zinc-800 flex items-center justify-between mb-2">
+              <span class="text-xs font-black text-zinc-200">${day.label.split('-')[0]}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-400">${dayTasks.length}</span>
+            </div>
+            
+            <div class="space-y-2 flex-1 overflow-y-auto max-h-[160px]">
+              ${dayTasks.map(task => `
+                <div class="p-2 rounded-xl border ${task.done ? 'bg-emerald-950/20 border-emerald-500/30' : 'bg-zinc-950 border-zinc-800'} text-[11px] space-y-1">
+                  <div class="flex items-start justify-between gap-1">
+                    <span class="${task.done ? 'line-through text-zinc-500' : 'text-zinc-200 font-semibold'}">${task.desc}</span>
+                    <button onclick="toggleTaskStatus('${task.id}')" class="text-zinc-500 hover:text-emerald-400"><i class="fa-${task.done ? 'solid fa-circle-check text-emerald-400' : 'regular fa-circle'}"></i></button>
+                  </div>
+                  ${task.time ? `<span class="text-[10px] text-brand-400 font-bold block"><i class="fa-regular fa-clock"></i> ${task.time}</span>` : ''}
+                </div>
+              `).join('')}
+              ${dayTasks.length === 0 ? `<p class="text-[10px] text-zinc-600 text-center py-6 italic">Livre</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTaskStatus(taskId) {
+      const task = weeklyTasks.find(t => t.id === taskId);
+      if (task) {
+        task.done = !task.done;
+        saveState();
+        renderStudentWeeklyPlanner();
+      }
+    }
+
+    function openAddWeeklyTaskModal() {
+      document.getElementById('modal-task-wrapper').classList.remove('hidden');
+    }
+
+    function closeAddWeeklyTaskModal() {
+      document.getElementById('modal-task-wrapper').classList.add('hidden');
+    }
+
+    function handleSaveWeeklyTask(e) {
+      e.preventDefault();
+      const day = document.getElementById('task-input-day').value;
+      const desc = document.getElementById('task-input-desc').value.trim();
+      const time = document.getElementById('task-input-time').value.trim();
+
+      weeklyTasks.push({
+        id: 'tsk_' + Date.now(),
+        studentId: currentUser.id,
+        day,
+        desc,
+        time,
+        done: false
+      });
+
+      saveState();
+      closeAddWeeklyTaskModal();
+      document.getElementById('task-input-desc').value = '';
+      document.getElementById('task-input-time').value = '';
+      renderStudentWeeklyPlanner();
+    }
+
+    // STUDENT: AGENDAMENTO DE MENTORIAS
+    function renderAvailableSlots() {
+      const container = document.getElementById('available-slots-grid');
+      const filterRev = document.getElementById('booking-filter-reviewer').value;
+
+      let available = slots.filter(s => !s.bookedByStudentId);
+      if (filterRev !== 'all') {
+        available = available.filter(s => s.reviewerId === filterRev);
+      }
+
+      if (available.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-zinc-500">Nenhum horário aberto com este corretor no momento.</div>`;
+        return;
+      }
+
+      container.innerHTML = available.map(slot => `
+        <div class="p-4 bg-zinc-950 border border-zinc-800 rounded-2xl flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold text-brand-400">${slot.day}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">${slot.time}</span>
+            </div>
+            <p class="text-xs font-bold text-zinc-200">${slot.reviewerName}</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">${slot.type}</p>
+          </div>
+
+          <button onclick="bookMentorySlot('${slot.id}')" class="w-full py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-md transition cursor-pointer">
+            Confirmar e Reservar Horário
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function bookMentorySlot(slotId) {
+      const slot = slots.find(s => s.id === slotId);
+      if (!slot) return;
+
+      if (confirm(`Deseja confirmar o agendamento de mentoria com ${slot.reviewerName} na ${slot.day} às ${slot.time}?`)) {
+        slot.bookedByStudentId = currentUser.id;
+        slot.bookedByStudentName = currentUser.name;
+
+        // Cria automaticamente uma meta na semana do aluno
+        weeklyTasks.push({
+          id: 'tsk_' + Date.now(),
+          studentId: currentUser.id,
+          day: slot.day.toLowerCase().slice(0, 3),
+          desc: `Mentoria Ao Vivo (${slot.reviewerName})`,
+          time: slot.time,
+          done: false
+        });
+
+        saveState();
+        renderAvailableSlots();
+        renderStudentBookings();
+        renderStudentWeeklyPlanner();
+        alert('Mentoria agendada e adicionada automaticamente ao seu cronograma semanal!');
+      }
+    }
+
+    function renderStudentBookings() {
+      const container = document.getElementById('my-bookings-container');
+      const myBookings = slots.filter(s => s.bookedByStudentId === currentUser.id);
+
+      if (myBookings.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500 italic">Você não possui mentorias agendadas.</p>`;
+        return;
+      }
+
+      container.innerHTML = myBookings.map(s => `
+        <div class="p-3 bg-zinc-950 border border-brand-500/30 rounded-xl flex items-center justify-between text-xs">
+          <div>
+            <span class="font-extrabold text-white">${s.reviewerName}</span>
+            <span class="text-zinc-400"> • ${s.day} às ${s.time}</span>
+            <p class="text-[11px] text-brand-400">${s.type}</p>
+          </div>
+          <button onclick="cancelMentoryBooking('${s.id}')" class="text-xs text-red-400 hover:underline font-bold">Cancelar</button>
+        </div>
+      `).join('');
+    }
+
+    function cancelMentoryBooking(slotId) {
+      const slot = slots.find(s => s.id === slotId);
+      if (slot && confirm('Deseja liberar este horário de mentoria?')) {
+        slot.bookedByStudentId = null;
+        slot.bookedByStudentName = null;
+        saveState();
+        renderAvailableSlots();
+        renderStudentBookings();
+      }
+    }
+
+    // REVIEWER TABS & WORKSPACE
+    function setReviewerTab(tab) {
+      const qView = document.getElementById('reviewer-tab-queue-view');
+      const sView = document.getElementById('reviewer-tab-schedule-view');
+      const qBtn = document.getElementById('r-tab-queue-btn');
+      const sBtn = document.getElementById('r-tab-schedule-btn');
+
+      if (tab === 'queue') {
+        qView.classList.remove('hidden');
+        sView.classList.add('hidden');
+        qBtn.className = "px-4 py-2 rounded-xl bg-brand-600 text-white transition";
+        sBtn.className = "px-4 py-2 rounded-xl text-zinc-400 hover:text-white transition";
+      } else {
+        sView.classList.remove('hidden');
+        qView.classList.add('hidden');
+        sBtn.className = "px-4 py-2 rounded-xl bg-brand-600 text-white transition";
+        qBtn.className = "px-4 py-2 rounded-xl text-zinc-400 hover:text-white transition";
+      }
+    }
+
+    function renderReviewerQueueList() {
+      const container = document.getElementById('reviewer-queue-container');
+      const filter = document.getElementById('rev-filter-status').value;
+
+      // Filtra APENAS as redações atribuídas a este corretor logado
+      let myQueue = essays.filter(e => e.reviewerId === currentUser.id);
+
+      if (filter === 'pending') myQueue = myQueue.filter(e => e.status === 'pending');
+      if (filter === 'reviewed') myQueue = myQueue.filter(e => e.status === 'reviewed');
+
+      if (myQueue.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-xs text-zinc-500">Nenhuma redação nesta fila.</div>`;
+        return;
+      }
+
+      container.innerHTML = myQueue.map(item => {
+        const isReviewed = item.status === 'reviewed';
+        const isSelected = activeReviewerEssayId === item.id;
+
+        return `
+          <div onclick="selectEssayForReviewer('${item.id}')" class="p-3.5 rounded-2xl border cursor-pointer transition ${isSelected ? 'bg-zinc-800 border-brand-500 ring-1 ring-brand-500' : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700'}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-zinc-200 truncate max-w-[65%]">${item.studentName}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded font-bold ${isReviewed ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
+                ${isReviewed ? 'Corrigida' : 'Pendente'}
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400 line-clamp-1 mb-2">${item.theme}</p>
+            <div class="flex items-center justify-between text-[10px] text-zinc-500">
+              <span class="uppercase font-bold ${item.model === 'enem' ? 'text-brand-400' : 'text-purple-400'}">${item.model} • ${item.type === 'image' ? 'Foto/Upload' : 'Digitada'}</span>
+              <span>${item.submittedAt}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectEssayForReviewer(id) {
+      activeReviewerEssayId = id;
+      const essay = essays.find(e => e.id === id);
+      if (!essay) return;
+
+      document.getElementById('rev-no-selection').classList.add('hidden');
+      document.getElementById('rev-active-workspace').classList.remove('hidden');
+
+      document.getElementById('rev-active-theme').textContent = essay.theme;
+      document.getElementById('rev-active-meta').textContent = `${essay.studentName} • ${essay.submittedAt}`;
+      document.getElementById('rev-active-model-tag').textContent = essay.model.toUpperCase();
+
+      const statusTag = document.getElementById('rev-active-status-tag');
+      const btnLabel = document.getElementById('btn-reviewer-eval-text');
+      const feedbackBox = document.getElementById('rev-saved-feedback-box');
+
+      // Alterna entre exibição de texto ou folha escaneada
+      const textView = document.getElementById('rev-active-text-view');
+      const imageView = document.getElementById('rev-active-image-view');
+
+      if (essay.type === 'image' && essay.imageUrl) {
+        textView.classList.add('hidden');
+        imageView.classList.remove('hidden');
+        document.getElementById('rev-active-image-tag').src = essay.imageUrl;
+      } else {
+        imageView.classList.add('hidden');
+        textView.classList.remove('hidden');
+        textView.textContent = essay.content || 'Sem texto.';
+      }
+
+      if (essay.status === 'reviewed') {
+        statusTag.textContent = 'Corrigida';
+        statusTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        btnLabel.textContent = 'Editar Avaliação';
+        feedbackBox.classList.remove('hidden');
+        document.getElementById('rev-saved-score-pill').textContent = `Nota: ${essay.finalScore}`;
+        document.getElementById('rev-saved-feedback-content').textContent = essay.feedback || 'Sem observações.';
+      } else {
+        statusTag.textContent = 'Pendente';
+        statusTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        btnLabel.textContent = 'Avaliar Redação';
+        feedbackBox.classList.add('hidden');
+      }
+
+      renderReviewerQueueList();
+    }
+
+    function updateReviewerDashboardStats() {
+      const myEssays = essays.filter(e => e.reviewerId === currentUser.id);
+      const pending = myEssays.filter(e => e.status === 'pending').length;
+      const done = myEssays.filter(e => e.status === 'reviewed').length;
+
+      document.getElementById('rev-stat-pending').textContent = pending;
+      document.getElementById('rev-stat-done').textContent = done;
+      document.getElementById('rev-stat-total').textContent = myEssays.length;
+
+      const scored = myEssays.filter(e => e.status === 'reviewed' && e.finalScore);
+      if (scored.length > 0) {
+        const sum = scored.reduce((acc, curr) => acc + curr.finalScore, 0);
+        document.getElementById('rev-stat-avg').textContent = Math.round(sum / scored.length);
+      } else {
+        document.getElementById('rev-stat-avg').textContent = '--';
+      }
+    }
+
+    // MODAL DE CORREÇÃO
+    function openCorrectionEvaluationModal() {
+      if (!activeReviewerEssayId) return;
+      const essay = essays.find(e => e.id === activeReviewerEssayId);
+      if (!essay) return;
+
+      const modal = document.getElementById('modal-eval-wrapper');
+      const enemBox = document.getElementById('eval-enem-criteria');
+      const vestBox = document.getElementById('eval-vestibular-criteria');
+      const sub = document.getElementById('eval-modal-sub');
+      const max = document.getElementById('eval-final-max-val');
+
+      if (essay.model === 'enem') {
+        enemBox.classList.remove('hidden');
+        vestBox.classList.add('hidden');
+        sub.textContent = "Modelo ENEM (5 Competências)";
+        max.textContent = "/ 1000 pts";
+
+        if (essay.scores) {
+          document.getElementById('eval-c1').value = essay.scores.c1;
+          document.getElementById('eval-c2').value = essay.scores.c2;
+          document.getElementById('eval-c3').value = essay.scores.c3;
+          document.getElementById('eval-c4').value = essay.scores.c4;
+          document.getElementById('eval-c5').value = essay.scores.c5;
+        }
+      } else {
+        enemBox.classList.add('hidden');
+        vestBox.classList.remove('hidden');
+        sub.textContent = "Modelo Vestibular Próprio (Fuvest/Unicamp)";
+        max.textContent = "/ 30 pts";
+
+        if (essay.scores) {
+          document.getElementById('eval-v1').value = essay.scores.v1;
+          document.getElementById('eval-v2').value = essay.scores.v2;
+          document.getElementById('eval-v3').value = essay.scores.v3;
+        }
+      }
+
+      document.getElementById('eval-feedback-input').value = essay.feedback || '';
+      calcEvalFinalScore();
+      modal.classList.remove('hidden');
+    }
+
+    function closeCorrectionEvaluationModal() {
+      document.getElementById('modal-eval-wrapper').classList.add('hidden');
+    }
+
+    function calcEvalFinalScore() {
+      const essay = essays.find(e => e.id === activeReviewerEssayId);
+      if (!essay) return;
+
+      if (essay.model === 'enem') {
+        const c1 = parseInt(document.getElementById('eval-c1').value) || 0;
+        const c2 = parseInt(document.getElementById('eval-c2').value) || 0;
+        const c3 = parseInt(document.getElementById('eval-c3').value) || 0;
+        const c4 = parseInt(document.getElementById('eval-c4').value) || 0;
+        const c5 = parseInt(document.getElementById('eval-c5').value) || 0;
+        document.getElementById('eval-final-score-val').textContent = c1 + c2 + c3 + c4 + c5;
+      } else {
+        const v1 = parseFloat(document.getElementById('eval-v1').value) || 0;
+        const v2 = parseFloat(document.getElementById('eval-v2').value) || 0;
+        const v3 = parseFloat(document.getElementById('eval-v3').value) || 0;
+        document.getElementById('eval-final-score-val').textContent = (v1 + v2 + v3).toFixed(1);
+      }
+    }
+
+    function saveCorrectionEvaluation() {
+      const essay = essays.find(e => e.id === activeReviewerEssayId);
+      if (!essay) return;
+
+      const feedback = document.getElementById('eval-feedback-input').value.trim();
+
+      if (essay.model === 'enem') {
+        const c1 = parseInt(document.getElementById('eval-c1').value);
+        const c2 = parseInt(document.getElementById('eval-c2').value);
+        const c3 = parseInt(document.getElementById('eval-c3').value);
+        const c4 = parseInt(document.getElementById('eval-c4').value);
+        const c5 = parseInt(document.getElementById('eval-c5').value);
+        essay.scores = { c1, c2, c3, c4, c5 };
+        essay.finalScore = c1 + c2 + c3 + c4 + c5;
+      } else {
+        const v1 = parseFloat(document.getElementById('eval-v1').value);
+        const v2 = parseFloat(document.getElementById('eval-v2').value);
+        const v3 = parseFloat(document.getElementById('eval-v3').value);
+        essay.scores = { v1, v2, v3 };
+        essay.finalScore = (v1 + v2 + v3).toFixed(1);
+      }
+
+      essay.feedback = feedback;
+      essay.status = 'reviewed';
+
+      saveState();
+      closeCorrectionEvaluationModal();
+      selectEssayForReviewer(activeReviewerEssayId);
+      updateReviewerDashboardStats();
+      alert('Correção finalizada com sucesso! O aluno já pode visualizar a devolutiva.');
+    }
+
+    // REVIEWER: GESTÃO DE HORÁRIOS PRÓPRIOS
+    function renderReviewerOwnSlots() {
+      const container = document.getElementById('reviewer-slots-grid');
+      const mySlots = slots.filter(s => s.reviewerId === currentUser.id);
+
+      if (mySlots.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-zinc-500">Você ainda não liberou horários de mentoria.</div>`;
+        return;
+      }
+
+      container.innerHTML = mySlots.map(slot => `
+        <div class="p-4 bg-zinc-950 border ${slot.bookedByStudentId ? 'border-emerald-500/40 bg-emerald-950/10' : 'border-zinc-800'} rounded-2xl flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-black text-brand-400">${slot.day}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${slot.bookedByStudentId ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-400'}">${slot.time}</span>
+            </div>
+            <p class="text-xs font-bold text-zinc-200">${slot.type}</p>
+            <div class="mt-2 text-[11px]">
+              ${slot.bookedByStudentId 
+                ? `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-user-check"></i> Reservado por: ${slot.bookedByStudentName}</span>` 
+                : `<span class="text-zinc-500 italic"><i class="fa-regular fa-clock"></i> Livre para agendamento</span>`}
+            </div>
+          </div>
+
+          <button onclick="removeReviewerSlot('${slot.id}')" class="text-xs text-red-400 hover:underline font-bold text-right">Remover Horário</button>
+        </div>
+      `).join('');
+    }
+
+    function openAddSlotModal() {
+      document.getElementById('modal-slot-wrapper').classList.remove('hidden');
+    }
+
+    function closeAddSlotModal() {
+      document.getElementById('modal-slot-wrapper').classList.add('hidden');
+    }
+
+    function handleSaveReviewerSlot(e) {
+      e.preventDefault();
+      const day = document.getElementById('slot-input-day').value;
+      const time = document.getElementById('slot-input-time').value.trim();
+      const type = document.getElementById('slot-input-type').value.trim();
+
+      slots.push({
+        id: 'slt_' + Date.now(),
+        reviewerId: currentUser.id,
+        reviewerName: currentUser.name,
+        day,
+        time,
+        type,
+        bookedByStudentId: null,
+        bookedByStudentName: null
+      });
+
+      saveState();
+      closeAddSlotModal();
+      document.getElementById('slot-input-time').value = '';
+      renderReviewerOwnSlots();
+      alert('Horário disponibilizado com sucesso na grade de mentorias!');
+    }
+
+    function removeReviewerSlot(slotId) {
+      if (confirm('Deseja realmente excluir este horário de mentoria?')) {
+        slots = slots.filter(s => s.id !== slotId);
+        saveState();
+        renderReviewerOwnSlots();
+      }
+    }
+
+    // Live Char counter
+    document.getElementById('essay-text-content').addEventListener('input', function() {
+      document.getElementById('char-counter').textContent = `${this.value.length} caracteres`;
+    });
+
+    // Boot inicial
+    bootApp();
+  </script>
+</body>
+</html>
