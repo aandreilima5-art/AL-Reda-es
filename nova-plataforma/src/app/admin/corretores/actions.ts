@@ -47,7 +47,7 @@ export async function linkCorrectorSpecialty(formData:FormData) {
   const userId=String(formData.get("user_id")||"").trim();
   const specialtyId=String(formData.get("specialty_id")||"").trim();
   if(!userId||!specialtyId) throw new Error("Selecione o corretor e a especialidade.");
-  const {error}=await supabase.from("corrector_specialty_links").upsert({corrector_id:userId,specialty_id:specialtyId},{onConflict:"corrector_id,specialty_id"});
+  const {error}=await supabase.from("corrector_specialty_links").insert({corrector_id:userId,specialty_id:specialtyId});
   if(error) throw new Error(error.message);
   revalidatePath("/admin/corretores");
 }
