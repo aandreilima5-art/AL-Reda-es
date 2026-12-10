@@ -18,7 +18,7 @@ function value(formData: FormData, key: string) {
 
 function parseDate(value: string, offsetRaw: string, field: string) {
   if (!value) throw new Error(`Informe uma data e horário válidos para ${field}.`);
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   const offset = Number(offsetRaw);
   if (!match || !Number.isInteger(offset) || Math.abs(offset) > 840) throw new Error(`Informe uma data, horário e fuso válidos para ${field}.`);
   const [, year, month, day, hour, minute] = match;
