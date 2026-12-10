@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { saveLesson, saveModule } from "./actions";
 import { MaterialsSection } from "./materials-section";
+import { LiveClassesSection } from "./live-classes-section";
 
 type Module = {
   id: string;
@@ -69,6 +70,14 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
     .order("created_at", { ascending: false });
 
   const materials = materialData || [];
+
+  const { data: liveClassData, error: liveClassError } = await supabase
+    .from("live_classes")
+    .select("id,title,description,lesson_id,meeting_url,starts_at,ends_at,status")
+    .eq("course_id", courseId)
+    .order("starts_at", { ascending: true });
+
+  const liveClasses = liveClassData || [];
 
   return (
     <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
@@ -251,6 +260,12 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
           <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os materiais: {materialError.message}</p>
         ) : (
           <MaterialsSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />
+        )}
+
+        {liveClassError ? (
+          <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os encontros: {liveClassError.message}</p>
+        ) : (
+          <LiveClassesSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} liveClasses={liveClasses} />
         )}
       </div>
     </main>
