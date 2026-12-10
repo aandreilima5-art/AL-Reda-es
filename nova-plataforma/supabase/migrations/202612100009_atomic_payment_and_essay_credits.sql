@@ -144,7 +144,7 @@ create function public.initialize_essay_as_draft()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.status <> 'draft'::public.essay_status then
     raise exception 'A redação deve ser criada como rascunho antes do envio.';
@@ -153,7 +153,7 @@ begin
   new.submitted_at := null;
   return new;
 end;
-$;
+$$;
 
 create trigger essays_initialize_draft
 before insert on public.essays
