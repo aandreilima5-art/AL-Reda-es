@@ -16,9 +16,14 @@ function value(formData: FormData, key: string) {
   return String(formData.get(key) || "").trim();
 }
 
-function parseDate(value: string, field: string) {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) throw new Error(`Informe uma data e horário válidos para ${field}.`);
+function parseDate(value: string, offsetRaw: string, field: string) {
+  if (!value) throw new Error(`Informe uma data e horário válidos para ${field}.`);
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const offset = Number(offsetRaw);
+  if (!match || !Number.isInteger(offset) || Math.abs(offset) > 840) throw new Error(`Informe uma data, horário e fuso válidos para ${field}.`);
+  const [, year, month, day, hour, minute] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute)) + offset * 60000);
+  if (Number.isNaN(date.getTime())) throw new Error(`Informe uma data e horário válidos para ${field}.`);
   return date.toISOString();
 }
 
@@ -36,9 +41,9 @@ export async function createLiveClass(formData: FormData) {
   const description = value(formData, "description");
   const lessonId = value(formData, "lesson_id") || null;
   const meetingUrl = parseMeetingUrl(value(formData, "meeting_url"));
-  const startsAt = parseDate(value(formData, "starts_at"), "início");
+  const startsAt = parseDate(value(formData, "starts_at"), value(formData, "starts_at_timezone_offset"), "início");
   const endsAtRaw = value(formData, "ends_at");
-  const endsAt = endsAtRaw ? parseDate(endsAtRaw, "encerramento") : null;
+  const endsAt = endsAtRaw ? parseDate(endsAtRaw, value(formData, "ends_at_timezone_offset"), "encerramento") : null;
   const status = value(formData, "status") || "draft";
 
   if (!courseId) throw new Error("Curso não informado.");
