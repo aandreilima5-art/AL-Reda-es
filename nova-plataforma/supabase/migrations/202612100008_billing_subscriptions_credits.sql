@@ -256,7 +256,7 @@ alter table public.essay_credit_transactions enable row level security;
 -- Public catalog: only active offers and bundles can be discovered.
 create policy "course_bundles_read_active"
 on public.course_bundles for select to anon, authenticated
-using (is_active or (select auth.role()) = 'service_role' or public.is_admin());
+using (is_active or public.is_admin());
 create policy "course_bundles_admin_insert"
 on public.course_bundles for insert to authenticated
 with check (public.is_admin());
