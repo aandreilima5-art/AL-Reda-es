@@ -79,11 +79,11 @@ create policy "course_materials_storage_insert_instructors"
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'course-materials'
-  and split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
   and (
     public.is_admin()
-    or public.is_active_course_instructor(split_part(name, '/', 1)::uuid)
-  )
+    or public.is_active_course_instructor(
+      case
+        when split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 );
 
 create policy "course_materials_storage_update_instructors"
@@ -102,6 +102,81 @@ with check (
   and (
     public.is_admin()
     or public.is_active_course_instructor(split_part(name, '/', 1)::uuid)
+  )
+);
+
+create policy "course_materials_storage_delete_admin"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'course-materials'
+  and public.is_admin()
+);
+
+commit;
+
+        then split_part(name, '/', 1)::uuid
+        else null
+      end
+    )
+  )
+);
+
+create policy "course_materials_storage_update_instructors"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'course-materials'
+  and (
+    public.is_admin()
+    or public.is_active_course_instructor(
+      case
+        when split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+)
+with check (
+  bucket_id = 'course-materials'
+  and split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  and (
+    public.is_admin()
+    or public.is_active_course_instructor(split_part(name, '/', 1)::uuid)
+  )
+);
+
+create policy "course_materials_storage_delete_admin"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'course-materials'
+  and public.is_admin()
+);
+
+commit;
+
+        then split_part(name, '/', 1)::uuid
+        else null
+      end
+    )
+  )
+)
+with check (
+  bucket_id = 'course-materials'
+  and (
+    public.is_admin()
+    or public.is_active_course_instructor(
+      case
+        when split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+);
+
+create policy "course_materials_storage_delete_admin"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'course-materials'
+  and public.is_admin()
+);
+
+commit;
+
+        then split_part(name, '/', 1)::uuid
+        else null
+      end
+    )
   )
 );
 
