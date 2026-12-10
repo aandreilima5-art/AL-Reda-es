@@ -294,3 +294,13 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - It summarizes active course enrollments, current essay-credit balances derived from the immutable ledger, and essay counts. It does not mutate accounts, enrollments, or balances.
 - Detailed credit adjustments remain in `/admin/redacoes`, where the admin RPC records a reason and immutable ledger entry.
 - Build and end-to-end testing remain pending.
+
+
+## Admin course enrollment management
+
+- `/admin/matriculas` lets administrators create or renew a student's enrollment through the database RPC `admin_activate_course_enrollment`.
+- The form requires a student, course, and Recife-local start date/time; an end date/time, directly linked active course plan, and admin note are optional.
+- The RPC validates the student role, course, plan/course compatibility and date range, and upserts the active student/course enrollment under an advisory lock to avoid duplicates.
+- Payments remain separate: a confirmed payment does not automatically create an enrollment. Enrollment activation remains an explicit admin action.
+- The page lists up to 150 recent enrollment records. It currently does not provide an enrollment cancellation or expiry-management action.
+- Build and end-to-end testing remain pending.
