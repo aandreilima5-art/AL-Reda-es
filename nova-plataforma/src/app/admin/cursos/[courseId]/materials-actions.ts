@@ -107,21 +107,28 @@ export async function createCourseMaterial(formData: FormData) {
     if (uploadError) throw new Error(`Falha ao enviar arquivo: ${uploadError.message}`);
   }
 
-  const { error: insertError } = await supabase.from("course_materials").insert({
-    course_id: courseId,
-    lesson_id: validatedLessonId,
-    title,
-    description: description || null,
-    storage_path: storagePath,
-    external_url: externalUrl || null,
-    mime_type: mimeType,
-    file_size_bytes: fileSize,
-    status
-  });
+  const { data: insertedMaterial, error: insertError } = await supabase
+    .from("course_materials")
+    .insert({
+      course_id: courseId,
+      lesson_id: validatedLessonId,
+      title,
+      description: description || null,
+      storage_path: storagePath,
+      external_url: externalUrl || null,
+      mime_type: mimeType,
+      file_size_bytes: fileSize,
+      status
+    })
+    .select("id, status")
+    .single();
 
-  if (insertError) {
+  if (insertError || !insertedMaterial) {
     if (storagePath) await supabase.storage.from("course-materials").remove([storagePath]);
-    throw new Error(`Não foi possível registrar o material: ${insertError.message}`);
+    throw new Error(`Não foi possível registrar o material: ${insertError?.message || "o banco não confirmou a gravação"}`);
+  }
+  if (insertedMaterial.status !== status) {
+    throw new Error("O material foi criado, mas o status retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
   }
 
   revalidatePath(`/admin/cursos/${courseId}`);
@@ -140,7 +147,7 @@ export async function updateCourseMaterial(formData: FormData) {
   if (!title || title.length > 160) throw new Error("Informe um título com até 160 caracteres.");
 
   const validatedLessonId = await validateCourseLesson(supabase, courseId, lessonId);
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("course_materials")
     .update({
       title,
@@ -149,8 +156,16 @@ export async function updateCourseMaterial(formData: FormData) {
       status
     })
     .eq("id", materialId)
-    .eq("course_id", courseId);
+    .eq("course_id", courseId)
+    .select("id, status")
+    .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(`Não foi possível atualizar o material: ${error.message}`);
+  if (!data) {
+    throw new Error("O Supabase não confirmou a atualização do material. Nenhum registro foi alterado. Verifique as permissões de acesso (RLS) da tabela course_materials.");
+  }
+  if (data.status !== status) {
+    throw new Error("O material foi localizado, mas o status salvo retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
+  }
   revalidatePath(`/admin/cursos/${courseId}`);
 }
