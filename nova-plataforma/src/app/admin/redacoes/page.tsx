@@ -18,7 +18,7 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
   if(selectedStatus!=="all"&&Object.keys(labels).includes(selectedStatus)) essayQuery=essayQuery.eq("status",selectedStatus as any);
   const [{data:essays,error:essayError},{data:students},{data:courses},{data:assignments},{data:corrections},{data:earnings},{data:ledger}] = await Promise.all([
     essayQuery,
-    supabase.from("profiles").select("id,full_name"),
+    supabase.from("profiles").select("id,full_name,role"),
     supabase.from("courses").select("id,title"),
     supabase.from("essay_assignments").select("id,essay_id,corrector_id,status,assigned_at").order("assigned_at",{ascending:false}),
     supabase.from("essay_corrections").select("id,essay_id,assignment_id,corrector_id,status,score,general_feedback,completed_at").order("created_at",{ascending:false}),
