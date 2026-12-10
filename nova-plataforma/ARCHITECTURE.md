@@ -209,3 +209,15 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - Private course files are exposed through short-lived signed Storage URLs (one hour), not public bucket URLs.
 - Students can mark lessons as completed. Progress writes are checked in the server action and constrained by the `lesson_progress` RLS policies to the authenticated student and an active enrollment.
 - Progress percentage is calculated from published lessons visible in the course; this is a first iteration and has not been locally built or runtime-tested.
+
+
+## Authentication and role-based entry (initial implementation)
+
+- Public student registration is available at `/cadastro`. The existing Auth trigger creates every public signup as `student`; signup metadata can supply the display name but cannot select or elevate a role.
+- Login at `/login` resolves the authenticated profile role and routes users to `/admin`, `/instructor`, `/student`, or `/corrector`.
+- Password recovery is available at `/recuperar-senha`; the recovery callback exchanges the Supabase authorization code and routes to `/redefinir-senha`.
+- Auth callback destinations are restricted to local relative paths to prevent open redirects.
+- A protected corrector landing page now reports active assignments and completed corrections; the actual correction queue and editor remain future work.
+- A shared sign-out server action is available at `src/app/actions.ts`.
+- Configure the Supabase Auth Site URL and allowed redirect URLs for the eventual production domain, including `/auth/callback`. Email confirmation and password recovery depend on the Supabase email provider and SMTP configuration.
+- Authentication screens and routing have not yet been locally built or end-to-end tested.
