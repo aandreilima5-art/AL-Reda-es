@@ -29,7 +29,18 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace("/admin");
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles").select("role").eq("id", user?.id || "").single();
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        setError("Não foi possível identificar o perfil desta conta. Contate o administrador.");
+        return;
+      }
+      const destinations: Record<string, string> = {
+        admin: "/admin", instructor: "/instructor", student: "/student", corrector: "/corrector"
+      };
+      router.replace(destinations[profile.role] || "/");
       router.refresh();
     } catch {
       setError("Não foi possível conectar. Tente novamente em instantes.");
@@ -86,6 +97,10 @@ export default function LoginPage() {
             {loading ? "Entrando..." : "Entrar na plataforma"}
           </button>
         </form>
+        <div className="mt-5 flex flex-col gap-3 text-center text-sm">
+          <Link href="/recuperar-senha" className="font-medium text-[#477763] underline">Esqueci minha senha</Link>
+          <p className="text-[#68756d]">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-[#477763] underline">Cadastre-se como aluno</Link></p>
+        </div>
       </section>
     </main>
   );
