@@ -163,18 +163,18 @@ create function public.is_essay_owner(target_essay_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.essays e
     where e.id = target_essay_id and e.student_id = (select auth.uid())
   );
-$;
+$$;
 
 create function public.is_public_corrector(target_user_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1
     from public.corrector_profiles cp
@@ -183,7 +183,7 @@ as $
       and cp.is_available = true
       and p.role = 'corrector'::public.app_role
   );
-$;
+$$;
 
 -- A single administrative RPC is the supported way to grant/revoke global roles.
 create function public.admin_set_profile_role(target_user_id uuid, new_role public.app_role)
