@@ -473,7 +473,7 @@ with check (
   and exists (
     select 1 from public.essay_assignments a
     where a.id = assignment_id
-      and a.essay_id = essay_id
+      and a.essay_id = public.essay_corrections.essay_id
       and a.corrector_id = (select auth.uid())
       and a.status = 'active'::public.assignment_status
   )
@@ -494,7 +494,7 @@ with check (
   and exists (
     select 1 from public.essay_assignments a
     where a.id = assignment_id
-      and a.essay_id = essay_id
+      and a.essay_id = public.essay_corrections.essay_id
       and a.corrector_id = (select auth.uid())
       and a.status = 'active'::public.assignment_status
   )
