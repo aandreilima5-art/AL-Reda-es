@@ -267,3 +267,13 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - The existing atomic RPC `submit_essay_with_corrector` performs the status transition, credit debit, and new assignment. A failed RPC rolls back the debit and assignment; the text edit remains saved on the returned essay for retry.
 - Each correction is linked to its own assignment, preserving the prior correction record. The student result page displays the latest correction for that essay.
 - Each resubmission consumes one additional credit. The current resubmission form accepts edited text; replacing an original uploaded image/PDF is not yet supported.
+
+
+## Admin corrector management
+
+- `/admin/corretores` is linked from the admin dashboard and is restricted to the admin role.
+- Admin can promote an existing student profile to `corrector` through `admin_set_profile_role`; the corresponding corrector profile is created by the database function. Account creation remains in Supabase Auth Dashboard.
+- Admin can edit the corrector biography and availability, create specialties, link/unlink specialties, and register effective-dated BRL rates.
+- Rates are append-only from the admin UI: changing a rate creates a new row, preserving the rate snapshot used by completed corrections and earnings.
+- Demoting a corrector returns the global role to student and the existing database function disables the corrector profile. Historical assignments and earnings remain in the database.
+- The UI has not yet been locally built or end-to-end tested; the first real completion still requires a valid effective rate.
