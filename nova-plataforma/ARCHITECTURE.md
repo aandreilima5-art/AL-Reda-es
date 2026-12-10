@@ -258,3 +258,12 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - The existing earnings snapshot trigger still requires a valid effective rate when a correction is completed.
 - The result view is available to the essay owner through the existing RLS participant policy. No public file URL is generated.
 - This is the first result-delivery iteration; detailed rubric criteria, student resubmission UI, and notification delivery remain future work. Build and end-to-end testing are pending.
+
+
+## Student resubmission after correction
+
+- On `/student/redacoes/[essayId]`, a student can edit the text and resubmit an essay whose status is `returned`.
+- The student chooses an available corrector again. The server validates ownership, returned status, course enrollment (when course-linked), and corrector availability.
+- The existing atomic RPC `submit_essay_with_corrector` performs the status transition, credit debit, and new assignment. A failed RPC rolls back the debit and assignment; the text edit remains saved on the returned essay for retry.
+- Each correction is linked to its own assignment, preserving the prior correction record. The student result page displays the latest correction for that essay.
+- Each resubmission consumes one additional credit. The current resubmission form accepts edited text; replacing an original uploaded image/PDF is not yet supported.
