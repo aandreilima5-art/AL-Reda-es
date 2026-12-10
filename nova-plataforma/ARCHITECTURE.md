@@ -98,6 +98,8 @@ Tabelas implementadas na migração `202612100008_billing_subscriptions_credits.
 - `billing_payment_events`: eventos do provedor com chave única por provedor/evento para processamento idempotente.
 - `essay_credit_transactions`: extrato imutável de créditos ganhos, consumidos, estornados, expirados ou ajustados.
 
+A migração `202612100009_atomic_payment_and_essay_credits.sql` acrescenta duas operações atômicas: confirmação de pagamento restrita ao administrador/servidor, com liberação idempotente de créditos, e consumo automático de um crédito em cada envio de redação. Reenvios após devolução consomem novo crédito; criação de redação começa obrigatoriamente como rascunho. A confirmação do pagamento não cria matrícula de curso.
+
 O saldo de créditos é derivado da soma de `amount_delta` no extrato; valores positivos adicionam créditos e negativos consomem. Não existe contador editável como fonte de verdade. Ajustes manuais passam pela função administrativa `admin_adjust_essay_credits`, que valida o papel, impede saldo negativo e usa chave de idempotência. Escritas de pagamentos, assinaturas e eventos devem ocorrer no servidor/webhook com credencial secreta, nunca no navegador. O provedor permanece em aberto.
 
 **Separação importante:** pagamento/compra e matrícula são registros diferentes. Um pagamento pode ser confirmado sem liberar o curso até que o administrador crie a matrícula. A migração não cria matrículas automaticamente; qualquer automação futura dependerá de decisão explícita.
