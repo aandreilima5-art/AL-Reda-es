@@ -60,7 +60,7 @@ Entidades principais:
 - Status sugeridos: `pending`, `active`, `suspended`, `completed`, `expired`, `cancelled`.
 - `course_instructors` permite vários instrutores por curso e um instrutor em vários cursos.
 - A publicação deve ter estados explícitos (`draft`, `published`, `archived`) e datas opcionais de liberação.
-- Materiais privados ficam no Supabase Storage. O acesso deve ser concedido por políticas ou URLs assinadas de curta duração após validar a matrícula.
+- Materiais privados ficam no bucket `course-materials` do Supabase Storage. O caminho começa pelo UUID do curso (`{course_id}/{arquivo}`); alunos matriculados leem apenas materiais publicados registrados no banco, instrutores vinculados podem inserir/atualizar arquivos e somente admins podem excluir objetos. Os buckets `essay-submissions` e `essay-corrections` também serão privados; suas políticas serão criadas junto ao schema de redações/correções para validar autoria e atribuição.
 - Links de aulas ao vivo são visíveis apenas a alunos com matrícula ativa e aos instrutores/admins autorizados.
 - Progresso é individual por aluno e aula; não deve ser usado como substituto da matrícula.
 
