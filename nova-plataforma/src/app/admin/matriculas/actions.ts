@@ -17,7 +17,7 @@ export async function activateCourseEnrollment(formData:FormData) {
   const planId=String(formData.get("plan_id")||"").trim()||null;
   const note=String(formData.get("note")||"").trim().slice(0,500);
   if(!studentId||!courseId||!startsRaw) throw new Error("Selecione o aluno, o curso e a data de início.");
-  const localDateTime=/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/;
+  const localDateTime=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
   if(!localDateTime.test(startsRaw)||(endsRaw&&!localDateTime.test(endsRaw))) throw new Error("Informe datas e horários válidos no fuso de Recife.");
   const starts=new Date(startsRaw+"-03:00");
   const ends=endsRaw?new Date(endsRaw+"-03:00"):null;
