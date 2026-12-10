@@ -247,3 +247,14 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - The student page shows the recent essay history and a balance derived from the immutable credit ledger.
 - The current version does not yet implement a student correction-result page, criterion-level rubric selection, payment checkout, or a student-initiated correction request without a chosen corrector.
 - End-to-end tests and a production build are still pending.
+
+
+## Student correction results and corrected-file delivery — migration 13
+
+- Students can open each essay from the history at `/student/redacoes/[essayId]`.
+- The private result page displays the essay status, score, general feedback, and a one-hour signed link to the corrected file when one has been attached.
+- Correctors can attach PDF, JPG, PNG, TXT, DOC, or DOCX files up to 25 MB. The correction bucket remains private; the student receives only a temporary signed URL after completion.
+- Migration `202612100013_correction_lifecycle_sync.sql` synchronizes essay and assignment lifecycle: a correction marked in progress changes the essay to `in_review`; a completed correction changes the essay to `returned` and closes the active assignment.
+- The existing earnings snapshot trigger still requires a valid effective rate when a correction is completed.
+- The result view is available to the essay owner through the existing RLS participant policy. No public file URL is generated.
+- This is the first result-delivery iteration; detailed rubric criteria, student resubmission UI, and notification delivery remain future work. Build and end-to-end testing are pending.
