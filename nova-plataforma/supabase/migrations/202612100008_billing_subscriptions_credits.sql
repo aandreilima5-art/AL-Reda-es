@@ -108,7 +108,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   selected_product public.billing_products%rowtype;
 begin
@@ -135,7 +135,7 @@ begin
   new.interval_count_snapshot := selected_product.interval_count;
   return new;
 end;
-$;
+$$;
 
 create trigger billing_subscriptions_snapshot_product
 before insert or update of product_id on public.billing_subscriptions
@@ -233,11 +233,11 @@ create function public.reject_essay_credit_transaction_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   raise exception 'O extrato de créditos é imutável.';
 end;
-$;
+$$;
 
 create trigger essay_credit_transactions_immutable
 before update or delete on public.essay_credit_transactions
@@ -255,7 +255,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $$$
 declare
   existing_transaction_id uuid;
   current_balance bigint;
