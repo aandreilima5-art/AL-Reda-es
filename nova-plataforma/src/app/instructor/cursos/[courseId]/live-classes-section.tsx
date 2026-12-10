@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { instructorCreateLiveClass, instructorUpdateLiveClass } from "./live-classes-actions";
 
 type LessonOption = { id: string; title: string };
@@ -20,12 +19,8 @@ function localInput(iso: string | null) {
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
 }
 function TimezoneOffset() {
-  useEffect(() => {
-    document.querySelectorAll<HTMLInputElement>('input[name="timezone_offset"]').forEach(input => {
-      input.value = String(new Date().getTimezoneOffset());
-    });
-  }, []);
-  return <input type="hidden" name="timezone_offset" value="0"/>;
+  // Os horários da plataforma são apresentados e armazenados no fuso de Recife (UTC-3).
+  return <input type="hidden" name="timezone_offset" value="180"/>;
 }
 export function InstructorLiveClassesSection({ courseId, lessons, liveClasses }: {
   courseId: string; lessons: LessonOption[]; liveClasses: LiveClass[];
