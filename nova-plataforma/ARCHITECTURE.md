@@ -104,6 +104,13 @@ O saldo de créditos é derivado da soma de `amount_delta` no extrato; valores p
 
 **Separação importante:** pagamento/compra e matrícula são registros diferentes. Um pagamento pode ser confirmado sem liberar o curso até que o administrador crie a matrícula. A migração não cria matrículas automaticamente; qualquer automação futura dependerá de decisão explícita.
 
+
+### Matrículas administrativas — migração 10
+
+A migração `202612100010_admin_course_enrollment.sql` conecta o campo `course_enrollments.plan_id` ao catálogo `billing_products`, preservando o plano comercial associado à matrícula. O vínculo aceita somente um plano de assinatura do próprio curso ou um bundle que contenha o curso.
+
+A função `admin_activate_course_enrollment` é uma operação administrativa autenticada: valida o papel de aluno, a existência do curso, a compatibilidade do plano e o período informado; ativa a matrícula e atualiza a matrícula ativa existente em vez de duplicá-la. A função não é chamada automaticamente por pagamento. A gestão de suspensões, cancelamentos e demais estados permanece sob as políticas administrativas da tabela.
+
 ## 7. Segurança e RLS
 
 - Tabelas com dados pessoais devem ter políticas por usuário e papel.
