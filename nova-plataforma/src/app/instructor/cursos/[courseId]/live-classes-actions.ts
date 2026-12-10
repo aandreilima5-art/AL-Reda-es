@@ -21,13 +21,11 @@ function dateValue(raw: string, offsetRaw: string, label: string) {
   const offset = Number(offsetRaw);
   if (!match || !Number.isInteger(offset) || Math.abs(offset) > 840) throw new Error(`Data, horário ou fuso inválido para ${label}.`);
   const [, y, mo, d, h, mi] = match;
-  const date = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi) + offset * 60000);
-  if (date.getUTCFullYear() !== +y || date.getUTCMonth() !== +mo - 1 || date.getUTCDate() !== +d || date.getUTCHours() !== +h + Math.floor(offset / 60) || Number.isNaN(date.getTime())) {
-    // Date validity is also checked below using the local calendar components.
-    const days = new Date(Date.UTC(+y, +mo, 0)).getUTCDate();
-    if (+d > days || +mo < 1 || +mo > 12 || +h > 23 || +mi > 59) throw new Error(`Data ou horário inválido para ${label}.`);
+  const days = new Date(Date.UTC(+y, +mo, 0)).getUTCDate();
+  if (+mo < 1 || +mo > 12 || +d < 1 || +d > days || +h > 23 || +mi > 59) {
+    throw new Error(`Data ou horário inválido para ${label}.`);
   }
-  return date.toISOString();
+  return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi) + offset * 60000).toISOString();
 }
 function meetingUrl(raw: string) {
   let url: URL;
