@@ -1,0 +1,173 @@
+# Arquitetura técnica — Nova plataforma AM
+
+## 1. Objetivo e princípios
+
+A nova aplicação será construída em `nova-plataforma/`, separada da aplicação legada que permanece na raiz do repositório. A migração será gradual. Esta etapa documenta a arquitetura; não altera o sistema antigo, não migra dados e não configura deploy.
+
+Princípios:
+- Uma conta por usuário para acessar todos os cursos e serviços.
+- Cursos são unidades independentes de conteúdo, matrícula, plano e acompanhamento.
+- Redações podem pertencer a um curso ou ser avulsas.
+- Permissões são verificadas no servidor e reforçadas por Row Level Security (RLS) no Supabase.
+- Pagamentos ficam desacoplados do domínio, por meio de uma camada de provedores.
+
+## 2. Stack proposta
+
+- Next.js (App Router) + TypeScript.
+- Tailwind CSS para interface.
+- Supabase Auth, PostgreSQL e Storage privado.
+- Vercel para hospedagem da nova aplicação, em projeto separado ou configuração isolada com Root Directory `nova-plataforma`.
+- Integração de pagamento por adaptador; provedor ainda não escolhido.
+
+## 3. Papéis e permissões
+
+Papéis globais:
+- `student`: acessa o próprio perfil, cursos em que está matriculado, materiais liberados e suas redações.
+- `instructor`: publica e gerencia conteúdo somente nos cursos aos quais foi associado pelo administrador; pode acompanhar atividades e redações conforme as permissões do curso.
+- `admin`: gerencia cursos, instrutores, alunos, matrículas, planos, preços, corretores, remuneração e configurações globais.
+
+Regras obrigatórias:
+1. O cadastro público sempre cria usuário como `student`. O cliente nunca pode escolher ou alterar o próprio papel.
+2. Apenas administradores podem criar/ativar instrutores e associá-los a cursos.
+3. Instrutores não podem matricular alunos, alterar matrículas, conceder acesso comercial ou atribuir papéis.
+4. **Matrículas são exclusivamente administrativas nesta versão.** Compra, pagamento ou assinatura não criam matrícula automaticamente. O administrador confirma a condição comercial e registra a matrícula.
+5. Instrutores podem criar/editar/publicar módulos, aulas, materiais e encontros ao vivo apenas nos cursos em que têm vínculo ativo.
+6. Alunos só acessam cursos com matrícula válida e conteúdo publicado/liberado.
+7. A autorização deve ser validada no servidor e nas políticas RLS; esconder botões na interface não é controle de segurança.
+
+## 4. Domínio de cursos
+
+Entidades principais:
+
+| Tabela | Responsabilidade |
+|---|---|
+| `profiles` | Dados do usuário e papel global |
+| `courses` | Curso, slug, descrição, status, visibilidade e período |
+| `course_instructors` | Vínculo de instrutores autorizados por curso |
+| `course_enrollments` | Matrícula do aluno, criada pelo admin, status e validade |
+| `course_plans` | Planos e condições comerciais de cada curso |
+| `course_bundles` | Pacotes que agrupam cursos |
+| `course_modules` | Organização das aulas em módulos |
+| `course_lessons` | Aulas, ordem, tipo, publicação e liberação |
+| `course_materials` | PDFs, arquivos e links associados a curso/aula |
+| `live_classes` | Aulas ao vivo, link externo, data e instruções |
+| `lesson_progress` | Progresso individual do aluno por aula |
+
+### Regras de modelagem
+
+- `course_enrollments` deve guardar `student_id`, `course_id`, `status`, `starts_at`, `ends_at`, `plan_id`, origem da matrícula e usuário administrador responsável.
+- Impedir matrículas duplicadas ativas para a mesma combinação aluno/curso.
+- Status sugeridos: `pending`, `active`, `suspended`, `completed`, `expired`, `cancelled`.
+- `course_instructors` permite vários instrutores por curso e um instrutor em vários cursos.
+- A publicação deve ter estados explícitos (`draft`, `published`, `archived`) e datas opcionais de liberação.
+- Materiais privados ficam no Supabase Storage. O acesso deve ser concedido por políticas ou URLs assinadas de curta duração após validar a matrícula.
+- Links de aulas ao vivo são visíveis apenas a alunos com matrícula ativa e aos instrutores/admins autorizados.
+- Progresso é individual por aluno e aula; não deve ser usado como substituto da matrícula.
+
+## 5. Redações: dentro dos cursos e avulsas
+
+A entidade `essays` terá `course_id` anulável:
+- `course_id` preenchido: redação vinculada a um curso, podendo usar proposta, critérios, rubrica e prazo daquele curso.
+- `course_id` nulo: redação avulsa, enviada pela área geral da plataforma.
+
+Tabelas relacionadas recomendadas:
+- `essay_prompts`: propostas e temas, com vínculo opcional ao curso.
+- `essay_rubrics` e `rubric_criteria`: critérios de correção reutilizáveis ou específicos de um curso.
+- `essays`: aluno, curso opcional, proposta, arquivo/texto, status e datas.
+- `essay_corrections`: corretor, avaliação, feedback, nota e conclusão.
+- `corrector_assignments`: distribuição e histórico de atribuição.
+- `corrector_rates` ou configuração equivalente: valor definido manualmente pelo admin.
+- `corrector_earnings`: valor devido registrado quando a correção é concluída; alterações futuras de tarifa não modificam lançamentos anteriores.
+
+A seleção/distribuição de corretor deve respeitar especialidade e disponibilidade. A taxa de remuneração é definida pelo administrador. A redação avulsa segue o mesmo fluxo de correção, sem exigir matrícula em curso.
+
+## 6. Comercial, planos e créditos
+
+O modelo deve suportar:
+- planos próprios por curso;
+- assinaturas com cota de redações por período;
+- pacotes avulsos de créditos;
+- bundles de cursos;
+- matrículas manuais pelo administrador nesta primeira versão.
+
+Tabelas sugeridas:
+- `products` ou `course_plans`: oferta, preço, periodicidade e regras;
+- `subscriptions`: assinatura e ciclo vigente;
+- `credit_transactions`: extrato imutável de créditos ganhos, consumidos, estornados ou ajustados;
+- `payments`: registros e status de cobrança;
+- `payment_events`: eventos recebidos e processados de forma idempotente.
+
+O saldo de créditos deve ser derivado do extrato ou mantido como projeção transacional consistente; não usar apenas um contador editável. O provedor de pagamento permanece em aberto. Webhooks devem ser validados no servidor e processados de forma idempotente.
+
+**Separação importante:** pagamento/compra e matrícula são registros diferentes. Um pagamento pode ser confirmado sem liberar o curso até que o administrador crie a matrícula. Uma futura automação poderá sugerir ou executar a matrícula mediante regra explicitamente aprovada, sem alterar o modelo de dados.
+
+## 7. Segurança e RLS
+
+- Tabelas com dados pessoais devem ter políticas por usuário e papel.
+- Aluno: leitura apenas de seu perfil, matrículas, progresso, redações e correções próprias; leitura de conteúdo de cursos com matrícula ativa.
+- Instrutor: leitura e escrita de conteúdo apenas nos cursos em que possui vínculo ativo; acesso às redações/atividades apenas conforme a atribuição e escopo autorizado.
+- Admin: acesso administrativo global.
+- Nenhum papel privilegiado pode ser concedido pelo frontend ou por metadados editáveis pelo usuário.
+- Operações administrativas sensíveis devem passar por Server Actions/Route Handlers autenticados e validar papel no servidor.
+- Chaves secretas do Supabase e credenciais de pagamento nunca vão para o bundle do navegador.
+- Arquivos de redação e materiais devem ficar em buckets privados; usar URLs assinadas temporárias.
+- Registrar auditoria para alterações de papel, matrículas, publicação, pagamentos e remuneração.
+
+## 8. Organização de pastas prevista
+
+```text
+nova-plataforma/
+  src/
+    app/
+      (public)/
+      (auth)/
+      (student)/
+      (instructor)/
+      (admin)/
+      api/
+    components/
+    features/
+      courses/
+      enrollments/
+      essays/
+      corrections/
+      billing/
+      users/
+    lib/
+      supabase/
+      auth/
+      permissions/
+      payments/
+    hooks/
+    types/
+  public/
+  supabase/
+    migrations/
+    seed/
+  .env.example
+  package.json
+  tsconfig.json
+  next.config.ts
+  README.md
+  ARCHITECTURE.md
+```
+
+A organização por grupos de rotas é ilustrativa; a autorização real fica em funções de servidor e RLS, não na estrutura de URLs.
+
+## 9. Sequência de implementação
+
+1. Fundação Next.js/TypeScript, variáveis de ambiente e clientes Supabase.
+2. Schema inicial, migrations, papéis, RLS e autenticação.
+3. Painel admin: cursos, instrutores e matrículas manuais.
+4. Painel instrutor: módulos, aulas, materiais e encontros ao vivo.
+5. Área do aluno: meus cursos, conteúdo liberado e progresso.
+6. Redações avulsas e vinculadas a cursos, rubricas e correção.
+7. Planos, créditos, pagamentos e relatórios.
+8. Testes de autorização, auditoria e preparação de deploy isolado.
+
+## 10. Decisões ainda em aberto
+
+- Provedor de pagamento.
+- Hospedagem de vídeo (links externos inicialmente ou serviço dedicado).
+- Se instrutores poderão visualizar e corrigir redações ou se essa função ficará restrita aos corretores; até definir, tratar instrutor e corretor como permissões distintas.
+- Regras específicas de validade, renovação e reposição de cotas por plano.
