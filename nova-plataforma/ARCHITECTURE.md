@@ -170,7 +170,7 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 2. Schema inicial, migrations, papéis, RLS e autenticação.
 3. Painel admin: cursos, instrutores e matrículas manuais.
 4. Painel instrutor: módulos, aulas, materiais e encontros ao vivo.
-5. Área do aluno: meus cursos, conteúdo liberado e progresso.
+5. Área do aluno: meus cursos, conteúdo publicado, materiais privados via URLs assinadas, aulas ao vivo e progresso por aula (primeira implementação criada).
 6. Redações avulsas e vinculadas a cursos, rubricas e correção.
 7. Catálogo comercial, assinaturas, créditos e pagamentos (schema inicial criado; integração do provedor e relatórios ficam para etapas seguintes).
 8. Testes de autorização, auditoria e preparação de deploy isolado.
@@ -200,3 +200,12 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - The page supports scheduling and editing live classes, with HTTPS meeting links, optional lesson association, publication status, and Recife (UTC−3) date/time handling. Instructors cannot delete live classes.
 - Material uploads use the private `course-materials` bucket and the `{course_id}/{unique-filename}` path convention. Database and Storage RLS remain active in addition to server-side role and assignment checks.
 - The admin content-management workflow remains available. This UI has not been built or runtime-tested locally.
+
+
+## Student learning area (initial implementation)
+
+- `/student` lists only active, currently valid enrollments belonging to the authenticated student.
+- `/student/cursos/[courseId]` requires a valid active enrollment and displays published modules, lessons, published course materials, and upcoming published live classes.
+- Private course files are exposed through short-lived signed Storage URLs (one hour), not public bucket URLs.
+- Students can mark lessons as completed. Progress writes are checked in the server action and constrained by the `lesson_progress` RLS policies to the authenticated student and an active enrollment.
+- Progress percentage is calculated from published lessons visible in the course; this is a first iteration and has not been locally built or runtime-tested.
