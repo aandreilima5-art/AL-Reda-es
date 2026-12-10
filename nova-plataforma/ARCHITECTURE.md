@@ -221,3 +221,14 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - A shared sign-out server action is available at `src/app/actions.ts`.
 - Configure the Supabase Auth Site URL and allowed redirect URLs for the eventual production domain, including `/auth/callback`. Email confirmation and password recovery depend on the Supabase email provider and SMTP configuration.
 - Authentication screens and routing have not yet been locally built or end-to-end tested.
+
+
+## Corrector workspace (initial implementation)
+
+- `/corrector` lists active assignments belonging to the authenticated corrector and shows completed-correction totals.
+- `/corrector/redacoes/[assignmentId]` displays the assigned essay text or a one-hour signed URL for its private submission file.
+- Correctors can save a draft, mark a correction in progress, or complete it with a general feedback and optional numeric score.
+- Server actions verify the authenticated corrector and active assignment; RLS remains the database enforcement layer.
+- Completing a correction invokes the existing earnings snapshot trigger. Completion will fail if the administrator has not configured an effective corrector rate; this preserves the agreed compensation audit trail.
+- The first correction editor does not yet provide rubric criterion scoring, correction-file upload, post-completion amendment, student return/notification, or a full admin assignment workflow.
+- This implementation has not been locally built or runtime-tested.
