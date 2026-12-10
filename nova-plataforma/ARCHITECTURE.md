@@ -283,6 +283,6 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 
 - `/admin/redacoes` is restricted to the admin role and lists the 150 most recent essays, with status filters, student/course context, active corrector assignment, latest correction state and score, and the student's current credit balance.
 - The page shows the historical total of immutable corrector earnings snapshots; it does not edit or recalculate completed earnings.
-- Admin can cancel an active assignment. The action closes that assignment and returns an essay still in `assigned` status to `submitted`, making it available for a new assignment. It does not delete the essay or correction history.
+- Assignment details are currently read-only in this dashboard. Cancellation/reassignment is intentionally deferred until the database can atomically handle the assignment transition and any applicable credit refund; no essay or assignment is deleted from this screen.
 - Admin can make positive or negative manual credit adjustments through `admin_adjust_essay_credits`; each request receives a unique idempotency key and requires a reason. The database prevents a negative balance and keeps the ledger immutable.
 - The dashboard is a first operational view; dedicated payment reconciliation, assignment reassignment with an atomic RPC, export/reporting and advanced search are still pending. Build and end-to-end testing have not been performed.
