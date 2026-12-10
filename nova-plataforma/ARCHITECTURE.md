@@ -90,16 +90,17 @@ O modelo deve suportar:
 - bundles de cursos;
 - matrículas manuais pelo administrador nesta primeira versão.
 
-Tabelas sugeridas:
-- `products` ou `course_plans`: oferta, preço, periodicidade e regras;
-- `subscriptions`: assinatura e ciclo vigente;
-- `credit_transactions`: extrato imutável de créditos ganhos, consumidos, estornados ou ajustados;
-- `payments`: registros e status de cobrança;
-- `payment_events`: eventos recebidos e processados de forma idempotente.
+Tabelas implementadas na migração `202612100008_billing_subscriptions_credits.sql`:
+- `billing_products`: catálogo de assinaturas de redação, pacotes avulsos de créditos, assinaturas de curso e bundles.
+- `course_bundles` e `course_bundle_items`: agrupamento comercial de cursos, sem matrícula automática.
+- `billing_subscriptions`: assinatura do aluno, provedor externo e ciclo vigente.
+- `billing_payments`: cobrança com preço, moeda, produto e quantidade de créditos congelados no momento da compra.
+- `billing_payment_events`: eventos do provedor com chave única por provedor/evento para processamento idempotente.
+- `essay_credit_transactions`: extrato imutável de créditos ganhos, consumidos, estornados, expirados ou ajustados.
 
-O saldo de créditos deve ser derivado do extrato ou mantido como projeção transacional consistente; não usar apenas um contador editável. O provedor de pagamento permanece em aberto. Webhooks devem ser validados no servidor e processados de forma idempotente.
+O saldo de créditos é derivado da soma de `amount_delta` no extrato; valores positivos adicionam créditos e negativos consomem. Não existe contador editável como fonte de verdade. Ajustes manuais passam pela função administrativa `admin_adjust_essay_credits`, que valida o papel, impede saldo negativo e usa chave de idempotência. Escritas de pagamentos, assinaturas e eventos devem ocorrer no servidor/webhook com credencial secreta, nunca no navegador. O provedor permanece em aberto.
 
-**Separação importante:** pagamento/compra e matrícula são registros diferentes. Um pagamento pode ser confirmado sem liberar o curso até que o administrador crie a matrícula. Uma futura automação poderá sugerir ou executar a matrícula mediante regra explicitamente aprovada, sem alterar o modelo de dados.
+**Separação importante:** pagamento/compra e matrícula são registros diferentes. Um pagamento pode ser confirmado sem liberar o curso até que o administrador crie a matrícula. A migração não cria matrículas automaticamente; qualquer automação futura dependerá de decisão explícita.
 
 ## 7. Segurança e RLS
 
@@ -162,7 +163,7 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 4. Painel instrutor: módulos, aulas, materiais e encontros ao vivo.
 5. Área do aluno: meus cursos, conteúdo liberado e progresso.
 6. Redações avulsas e vinculadas a cursos, rubricas e correção.
-7. Planos, créditos, pagamentos e relatórios.
+7. Catálogo comercial, assinaturas, créditos e pagamentos (schema inicial criado; integração do provedor e relatórios ficam para etapas seguintes).
 8. Testes de autorização, auditoria e preparação de deploy isolado.
 
 ## 10. Decisões ainda em aberto
