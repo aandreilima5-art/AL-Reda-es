@@ -189,3 +189,12 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - `/admin/instrutores` lists existing student/instructor profiles, promotes a student, assigns an instructor to a course, and deactivates an assignment. Account creation remains an Auth Dashboard/admin operation.
 - Instructor-course assignment uses the existing `course_instructors` table and RLS policies. Instructor and corrector roles remain separate.
 - The admin dashboard links to the instructor management page.
+
+## Instructor content area (initial implementation)
+
+- `/instructor` lists only courses with an active instructor association.
+- `/instructor/cursos/[courseId]` allows an assigned instructor to create, edit and publish modules and lessons in that course.
+- Server actions verify the authenticated profile role and active course assignment before every write; RLS remains an independent authorization layer.
+- Instructors cannot delete modules or lessons. Deletion remains admin-only.
+- Course materials and live-class management will be added in a subsequent implementation step; the existing admin workflow remains available.
+- This UI has not been built or runtime-tested locally.
