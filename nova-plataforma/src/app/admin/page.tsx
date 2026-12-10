@@ -43,6 +43,7 @@ export default async function AdminDashboardPage() {
             { title: "Cursos", description: "Criar cursos, editar informações e controlar publicação.", href: "/admin/cursos" },
             { title: "Matrículas", description: "Vincular alunos aos cursos e gerenciar acessos.", href: "/admin/matriculas" },
             { title: "Instrutores", description: "Cadastrar permissões e associar instrutores aos cursos.", href: "/admin/instrutores" },
+            { title: "Corretores", description: "Gerenciar disponibilidade, especialidades e remuneração.", href: "/admin/corretores" },
             { title: "Alunos", description: "Consultar contas e acompanhar a situação dos alunos.", href: "/admin/alunos" },
             { title: "Redações", description: "Acompanhar envios, correções e distribuição.", href: "/admin/redacoes" },
             { title: "Planos e créditos", description: "Gerenciar produtos, assinaturas e pacotes.", href: "/admin/planos" }
