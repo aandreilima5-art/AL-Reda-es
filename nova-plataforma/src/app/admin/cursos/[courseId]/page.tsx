@@ -159,9 +159,28 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
                       {moduleLessons.length ? (
                         <ol className="mt-3 space-y-2">
                           {moduleLessons.map((lesson) => (
-                            <li key={lesson.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f7f8f5] px-4 py-3">
-                              <div><p className="text-sm font-medium text-[#34483d]">{lesson.sort_order + 1}. {lesson.title}</p><p className="mt-1 text-xs text-[#7b887f]">{kindLabels[lesson.kind]} · {publicationLabels[lesson.status]}</p></div>
-                              <span className="text-xs text-[#7b887f]">{lesson.duration_seconds ? Math.ceil(lesson.duration_seconds / 60) + " min" : "Sem duração definida"}</span>
+                            <li key={lesson.id} className="rounded-xl bg-[#f7f8f5] p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div><p className="text-sm font-medium text-[#34483d]">{lesson.sort_order + 1}. {lesson.title}</p><p className="mt-1 text-xs text-[#7b887f]">{kindLabels[lesson.kind]} · {publicationLabels[lesson.status]}</p></div>
+                                <span className="text-xs text-[#7b887f]">{lesson.duration_seconds ? Math.ceil(lesson.duration_seconds / 60) + " min" : "Sem duração definida"}</span>
+                              </div>
+                              <details className="mt-3">
+                                <summary className="cursor-pointer text-xs font-semibold text-[#477763]">Editar aula</summary>
+                                <form action={saveLesson} className="mt-4 grid gap-3 md:grid-cols-2">
+                                  <input type="hidden" name="course_id" value={courseId} />
+                                  <input type="hidden" name="module_id" value={module.id} />
+                                  <input type="hidden" name="id" value={lesson.id} />
+                                  <div><label htmlFor={`edit-lesson-title-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Título</label><input id={`edit-lesson-title-${lesson.id}`} name="title" required defaultValue={lesson.title} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
+                                  <div><label htmlFor={`edit-lesson-kind-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Tipo</label><select id={`edit-lesson-kind-${lesson.id}`} name="kind" defaultValue={lesson.kind} className="w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm"><option value="video">Vídeo</option><option value="text">Texto</option><option value="live">Aula ao vivo</option><option value="external">Conteúdo externo</option></select></div>
+                                  <div><label htmlFor={`edit-lesson-order-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Ordem</label><input id={`edit-lesson-order-${lesson.id}`} name="sort_order" type="number" min="0" defaultValue={lesson.sort_order} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
+                                  <div><label htmlFor={`edit-lesson-duration-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Duração (segundos)</label><input id={`edit-lesson-duration-${lesson.id}`} name="duration_seconds" type="number" min="0" defaultValue={lesson.duration_seconds ?? ""} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
+                                  <div className="md:col-span-2"><label htmlFor={`edit-lesson-description-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Descrição</label><textarea id={`edit-lesson-description-${lesson.id}`} name="description" rows={2} defaultValue={lesson.description || ""} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
+                                  <div className="md:col-span-2"><label htmlFor={`edit-lesson-content-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Conteúdo textual</label><textarea id={`edit-lesson-content-${lesson.id}`} name="content" rows={3} defaultValue={lesson.content || ""} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
+                                  <div><label htmlFor={`edit-lesson-url-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Link externo</label><input id={`edit-lesson-url-${lesson.id}`} name="external_url" type="url" defaultValue={lesson.external_url || ""} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
+                                  <div><label htmlFor={`edit-lesson-status-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Publicação</label><select id={`edit-lesson-status-${lesson.id}`} name="status" defaultValue={lesson.status} className="w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm"><option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option></select></div>
+                                  <div className="md:col-span-2"><button className="rounded-lg border border-[#cbd8cd] px-4 py-2 text-xs font-semibold text-[#174638] hover:bg-white">Salvar aula</button></div>
+                                </form>
+                              </details>
                             </li>
                           ))}
                         </ol>
