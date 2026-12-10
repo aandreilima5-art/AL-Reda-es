@@ -1,8 +1,12 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const MAX_FILE_SIZE=25*1024*1024;
+const ALLOWED_TYPES=new Set(["application/pdf","image/jpeg","image/png","text/plain","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
 
 async function requireCorrector() {
   const supabase=await createSupabaseServerClient();
@@ -19,29 +23,55 @@ export async function saveCorrection(formData:FormData) {
   const status=String(formData.get("status")||"draft");
   const feedback=String(formData.get("general_feedback")||"").trim();
   const scoreRaw=String(formData.get("score")||"").trim();
+  const uploaded=formData.get("correction_file");
+  const file=uploaded instanceof File&&uploaded.size>0?uploaded:null;
   if(!assignmentId||!essayId) throw new Error("Identificação da redação inválida.");
   if(!["draft","in_progress","completed"].includes(status)) throw new Error("Status de correção inválido.");
   const score=scoreRaw===""?null:Number(scoreRaw);
   if(score!==null&&(!Number.isFinite(score)||score<0||score>1000)) throw new Error("Pontuação inválida.");
   if(status==="completed"&&!feedback) throw new Error("Inclua um parecer geral antes de concluir a correção.");
+  if(file&&(file.size>MAX_FILE_SIZE||!ALLOWED_TYPES.has(file.type))) throw new Error("O arquivo deve ser PDF, JPG, PNG, TXT, DOC ou DOCX e ter até 25 MB.");
   const {supabase,user}=await requireCorrector();
   const {data:assignment,error:assignmentError}=await supabase.from("essay_assignments")
     .select("id,essay_id,corrector_id,status").eq("id",assignmentId).eq("essay_id",essayId)
     .eq("corrector_id",user.id).eq("status","active").single();
   if(assignmentError||!assignment) throw new Error("Esta redação não está mais atribuída a você.");
-  const {data:existing}=await supabase.from("essay_corrections").select("id")
+  const {data:existing}=await supabase.from("essay_corrections").select("id,correction_storage_path")
     .eq("assignment_id",assignmentId).maybeSingle();
+
+  let correctionId=existing?.id;
+  let storagePath=existing?.correction_storage_path||null;
+  if(!correctionId){
+    const {data:created,error}=await supabase.from("essay_corrections").insert({
+      essay_id:essayId,assignment_id:assignmentId,corrector_id:user.id,status:"draft"
+    }).select("id").single();
+    if(error||!created) throw new Error(`Não foi possível iniciar a correção: ${error?.message||"erro desconhecido"}`);
+    correctionId=created.id;
+  }
+  if(file){
+    const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"correcao";
+    const nextPath=`${essayId}/${correctionId}/${randomUUID()}-${safeName}`;
+    const {error:pathError}=await supabase.from("essay_corrections")
+      .update({correction_storage_path:nextPath}).eq("id",correctionId);
+    if(pathError) throw new Error(`Não foi possível preparar o arquivo: ${pathError.message}`);
+    const {error:uploadError}=await supabase.storage.from("essay-corrections").upload(nextPath,file,{contentType:file.type,upsert:false});
+    if(uploadError){
+      await supabase.from("essay_corrections").update({correction_storage_path:storagePath}).eq("id",correctionId);
+      throw new Error(`Falha ao enviar o arquivo corrigido: ${uploadError.message}`);
+    }
+    storagePath=nextPath;
+  }
   const payload={
-    essay_id:essayId,assignment_id:assignmentId,corrector_id:user.id,status,
-    score,general_feedback:feedback||null,
+    status,score,general_feedback:feedback||null,
+    correction_storage_path:storagePath,
     started_at:status==="draft"?null:new Date().toISOString(),
     completed_at:status==="completed"?new Date().toISOString():null
   };
-  const result=existing
-    ? await supabase.from("essay_corrections").update(payload).eq("id",existing.id)
-    : await supabase.from("essay_corrections").insert(payload);
-  if(result.error) throw new Error(`Não foi possível salvar a correção: ${result.error.message}`);
+  const {error:saveError}=await supabase.from("essay_corrections").update(payload).eq("id",correctionId);
+  if(saveError) throw new Error(`Não foi possível salvar a correção: ${saveError.message}`);
   revalidatePath("/corrector");
   revalidatePath(`/corrector/redacoes/${assignmentId}`);
+  revalidatePath("/student/redacoes");
+  revalidatePath(`/student/redacoes/${essayId}`);
   if(status==="completed") redirect("/corrector?completed=1");
 }
