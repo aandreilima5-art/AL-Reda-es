@@ -286,3 +286,11 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - Assignment details are currently read-only in this dashboard. Cancellation/reassignment is intentionally deferred until the database can atomically handle the assignment transition and any applicable credit refund; no essay or assignment is deleted from this screen.
 - Admin can make positive or negative manual credit adjustments through `admin_adjust_essay_credits`; each request receives a unique idempotency key and requires a reason. The database prevents a negative balance and keeps the ledger immutable.
 - The dashboard is a first operational view; dedicated payment reconciliation, assignment reassignment with an atomic RPC, export/reporting and advanced search are still pending. Build and end-to-end testing have not been performed.
+
+
+## Admin student overview
+
+- `/admin/alunos` is a read-only, admin-restricted overview of the 250 most recently created student profiles.
+- It summarizes active course enrollments, current essay-credit balances derived from the immutable ledger, and essay counts. It does not mutate accounts, enrollments, or balances.
+- Detailed credit adjustments remain in `/admin/redacoes`, where the admin RPC records a reason and immutable ledger entry.
+- Build and end-to-end testing remain pending.
