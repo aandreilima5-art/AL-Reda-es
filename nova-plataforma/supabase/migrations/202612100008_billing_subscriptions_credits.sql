@@ -255,7 +255,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$$
+as $$
 declare
   existing_transaction_id uuid;
   current_balance bigint;
