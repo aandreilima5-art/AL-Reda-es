@@ -83,9 +83,9 @@ export async function updateLiveClass(formData: FormData) {
   const description = value(formData, "description");
   const lessonId = value(formData, "lesson_id") || null;
   const meetingUrl = parseMeetingUrl(value(formData, "meeting_url"));
-  const startsAt = parseDate(value(formData, "starts_at"), "início");
+  const startsAt = parseDate(value(formData, "starts_at"), value(formData, "starts_at_timezone_offset"), "início");
   const endsAtRaw = value(formData, "ends_at");
-  const endsAt = endsAtRaw ? parseDate(endsAtRaw, "encerramento") : null;
+  const endsAt = endsAtRaw ? parseDate(endsAtRaw, value(formData, "ends_at_timezone_offset"), "encerramento") : null;
   const status = value(formData, "status");
 
   if (!courseId || !id) throw new Error("Curso ou encontro não informado.");
