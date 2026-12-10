@@ -81,6 +81,13 @@ create table public.billing_subscriptions (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete restrict,
   product_id uuid not null references public.billing_products(id) on delete restrict,
+  product_title_snapshot text not null,
+  product_type_snapshot public.billing_product_kind not null,
+  price_snapshot numeric(10,2) not null check (price_snapshot > 0),
+  currency_snapshot text not null default 'BRL' check (currency_snapshot = 'BRL'),
+  essay_credits_snapshot integer not null default 0 check (essay_credits_snapshot >= 0),
+  interval_unit_snapshot public.billing_interval,
+  interval_count_snapshot integer not null default 1 check (interval_count_snapshot > 0),
   provider text not null default 'manual',
   provider_customer_id text,
   provider_subscription_id text,
@@ -96,6 +103,44 @@ create table public.billing_subscriptions (
     or current_period_end > current_period_start
   )
 );
+create function public.snapshot_billing_subscription_product()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  selected_product public.billing_products%rowtype;
+begin
+  select * into selected_product
+  from public.billing_products p
+  where p.id = new.product_id;
+  if not found then
+    raise exception 'Produto de assinatura não encontrado.';
+  end if;
+  if selected_product.product_type not in (
+    'essay_subscription'::public.billing_product_kind,
+    'course_subscription'::public.billing_product_kind,
+    'course_bundle'::public.billing_product_kind
+  ) then
+    raise exception 'O produto selecionado não é uma assinatura.';
+  end if;
+
+  new.product_title_snapshot := selected_product.title;
+  new.product_type_snapshot := selected_product.product_type;
+  new.price_snapshot := selected_product.price;
+  new.currency_snapshot := selected_product.currency;
+  new.essay_credits_snapshot := selected_product.essay_credits;
+  new.interval_unit_snapshot := selected_product.interval_unit;
+  new.interval_count_snapshot := selected_product.interval_count;
+  return new;
+end;
+$;
+
+create trigger billing_subscriptions_snapshot_product
+before insert or update of product_id on public.billing_subscriptions
+for each row execute function public.snapshot_billing_subscription_product();
+
 create unique index billing_subscriptions_provider_ref_idx
   on public.billing_subscriptions(provider, provider_subscription_id)
   where provider_subscription_id is not null;
@@ -154,10 +199,22 @@ create table public.essay_credit_transactions (
   essay_id uuid references public.essays(id) on delete set null,
   idempotency_key text unique,
   created_by uuid references public.profiles(id) on delete set null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (
+    (transaction_type in ('purchase', 'subscription_cycle', 'refund')
+      and amount_delta > 0)
+    or (transaction_type in ('debit', 'expiration') and amount_delta < 0)
+    or transaction_type = 'adjustment'
+  )
 );
 create index essay_credit_transactions_student_idx
   on public.essay_credit_transactions(student_id, created_at desc);
+create unique index essay_credit_payment_type_idx
+  on public.essay_credit_transactions(payment_id, transaction_type)
+  where payment_id is not null;
+create unique index essay_credit_one_debit_per_essay_idx
+  on public.essay_credit_transactions(essay_id)
+  where essay_id is not null and transaction_type = 'debit';
 
 create trigger course_bundles_set_updated_at
 before update on public.course_bundles
@@ -171,6 +228,20 @@ for each row execute function public.set_updated_at();
 create trigger billing_payments_set_updated_at
 before update on public.billing_payments
 for each row execute function public.set_updated_at();
+
+create function public.reject_essay_credit_transaction_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  raise exception 'O extrato de créditos é imutável.';
+end;
+$;
+
+create trigger essay_credit_transactions_immutable
+before update or delete on public.essay_credit_transactions
+for each row execute function public.reject_essay_credit_transaction_mutation();
 
 -- Admin-only manual credit adjustment. The advisory locks serialize both
 -- repeated request keys and balance checks for the same student.
@@ -188,6 +259,9 @@ as $$
 declare
   existing_transaction_id uuid;
   current_balance bigint;
+  existing_student_id uuid;
+  existing_delta integer;
+  existing_reason text;
   new_transaction_id uuid;
 begin
   if not public.is_admin() then
@@ -204,10 +278,16 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(request_key, 1)
   );
-  select t.id into existing_transaction_id
+  select t.id, t.student_id, t.amount_delta, t.description
+    into existing_transaction_id, existing_student_id, existing_delta, existing_reason
   from public.essay_credit_transactions t
   where t.idempotency_key = request_key;
   if existing_transaction_id is not null then
+    if existing_student_id <> target_student_id
+       or existing_delta <> credits_delta
+       or existing_reason <> btrim(adjustment_reason) then
+      raise exception 'A chave de idempotência já foi usada para outro ajuste.';
+    end if;
     return existing_transaction_id;
   end if;
 
