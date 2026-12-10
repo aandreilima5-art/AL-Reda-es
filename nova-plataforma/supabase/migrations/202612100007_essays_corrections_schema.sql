@@ -163,12 +163,27 @@ create function public.is_essay_owner(target_essay_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1 from public.essays e
     where e.id = target_essay_id and e.student_id = (select auth.uid())
   );
-$$;
+$;
+
+create function public.is_public_corrector(target_user_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from public.corrector_profiles cp
+    join public.profiles p on p.id = cp.profile_id
+    where cp.profile_id = target_user_id
+      and cp.is_available = true
+      and p.role = 'corrector'::public.app_role
+  );
+$;
 
 -- A single administrative RPC is the supported way to grant/revoke global roles.
 create function public.admin_set_profile_role(target_user_id uuid, new_role public.app_role)
@@ -331,11 +346,13 @@ on public.corrector_profiles for select to authenticated
 using (
   public.is_admin()
   or profile_id = (select auth.uid())
-  or (is_available and exists (
-    select 1 from public.profiles p
-    where p.id = profile_id and p.role = 'corrector'::public.app_role
-  ))
+  or public.is_public_corrector(profile_id)
 );
+
+-- Expose only the basic profile row of correctors who opted into availability.
+create policy "profiles_read_available_correctors"
+on public.profiles for select to authenticated
+using (public.is_public_corrector(id));
 create policy "corrector_profiles_admin_insert"
 on public.corrector_profiles for insert to authenticated
 with check (public.is_admin() and exists (
@@ -472,7 +489,16 @@ using (
       and a.status = 'active'::public.assignment_status
   )
 )
-with check (corrector_id = (select auth.uid()));
+with check (
+  corrector_id = (select auth.uid())
+  and exists (
+    select 1 from public.essay_assignments a
+    where a.id = assignment_id
+      and a.essay_id = essay_id
+      and a.corrector_id = (select auth.uid())
+      and a.status = 'active'::public.assignment_status
+  )
+);
 create policy "essay_corrections_admin_update"
 on public.essay_corrections for update to authenticated
 using (public.is_admin()) with check (public.is_admin());
@@ -486,11 +512,7 @@ using (public.is_admin()) with check (public.is_admin());
 create policy "corrector_earnings_read_owner_admin"
 on public.corrector_earnings for select to authenticated
 using (public.is_admin() or corrector_id = (select auth.uid()));
-create policy "corrector_earnings_admin_update"
-on public.corrector_earnings for update to authenticated
-using (public.is_admin()) with check (public.is_admin());
-create policy "corrector_earnings_admin_delete"
-on public.corrector_earnings for delete to authenticated using (public.is_admin());
+-- Earnings are immutable snapshots; corrections to accounting must be separate ledger entries.
 
 -- API privileges. RLS remains the row-level security boundary.
 grant usage on schema public to authenticated;
@@ -502,9 +524,11 @@ grant select, insert, update, delete on
 to authenticated;
 grant execute on function public.is_assigned_corrector(uuid) to authenticated;
 grant execute on function public.is_essay_owner(uuid) to authenticated;
+grant execute on function public.is_public_corrector(uuid) to authenticated;
 grant execute on function public.admin_set_profile_role(uuid, public.app_role) to authenticated;
 revoke all on function public.is_assigned_corrector(uuid) from public, anon;
 revoke all on function public.is_essay_owner(uuid) from public, anon;
+revoke all on function public.is_public_corrector(uuid) from public, anon;
 revoke all on function public.admin_set_profile_role(uuid, public.app_role) from public, anon;
 grant usage, select on all sequences in schema public to authenticated;
 
