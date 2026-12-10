@@ -27,22 +27,3 @@ export async function adjustStudentCredits(formData:FormData) {
   revalidatePath("/admin/redacoes");
   revalidatePath("/student/redacoes");
 }
-
-export async function cancelEssayAssignment(formData:FormData) {
-  const {supabase}=await adminClient();
-  const assignmentId=String(formData.get("assignment_id")||"").trim();
-  if(!assignmentId) throw new Error("Atribuição não informada.");
-  const {data:assignment,error:readError}=await supabase.from("essay_assignments")
-    .select("id,essay_id,status").eq("id",assignmentId).eq("status","active").single();
-  if(readError||!assignment) throw new Error("A atribuição não está ativa.");
-  const {error:updateError}=await supabase.from("essay_assignments")
-    .update({status:"cancelled",cancelled_at:new Date().toISOString()}).eq("id",assignmentId);
-  if(updateError) throw new Error(updateError.message);
-  const {error:essayError}=await supabase.from("essays")
-    .update({status:"submitted"}).eq("id",assignment.essay_id).eq("status","assigned");
-  if(essayError) throw new Error(essayError.message);
-  revalidatePath("/admin/redacoes");
-  revalidatePath("/corrector");
-  revalidatePath("/student/redacoes");
-  revalidatePath(`/student/redacoes/${assignment.essay_id}`);
-}
