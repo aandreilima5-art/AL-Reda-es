@@ -25,12 +25,13 @@ export default async function StudentDashboardPage() {
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
       <Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Área do aluno</span></Link>
-      <span className="text-sm text-[#68756d]">{name}</span>
+      <div className="flex items-center gap-4"><Link href="/student/redacoes" className="text-sm font-semibold text-[#477763]">Minhas redações</Link><span className="text-sm text-[#68756d]">{name}</span></div>
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-12">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Sua jornada de aprendizagem</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Olá, {name}.</h1>
-      <p className="mt-2 text-sm leading-6 text-[#68756d]">Acesse seus cursos, aulas e materiais em um só lugar.</p>
+      <p className="mt-2 text-sm leading-6 text-[#68756d]">Acesse seus cursos, aulas, materiais e acompanhe suas redações.</p>
+      <Link href="/student/redacoes" className="mt-5 inline-flex rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Enviar ou acompanhar redações</Link>
       {error ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar suas matrículas: {error.message}</p> :
       enrollments.length === 0 ? <div className="mt-8 rounded-2xl border border-dashed border-[#cbd8cd] bg-white p-10 text-center">
         <h2 className="font-semibold text-[#174638]">Você ainda não possui cursos ativos</h2>
