@@ -49,11 +49,32 @@ export async function saveModule(formData: FormData) {
   const payload = { title, description: description || null, sort_order: sortOrder, status };
 
   if (id) {
-    const { error } = await supabase.from("course_modules").update(payload).eq("id", id).eq("course_id", courseId);
-    if (error) throw new Error(error.message);
+    const { data, error } = await supabase
+      .from("course_modules")
+      .update(payload)
+      .eq("id", id)
+      .eq("course_id", courseId)
+      .select("id, status")
+      .maybeSingle();
+
+    if (error) throw new Error(`Não foi possível atualizar o módulo: ${error.message}`);
+    if (!data) {
+      throw new Error("O Supabase não confirmou a atualização do módulo. Nenhum registro foi alterado. Verifique as permissões de acesso (RLS) da tabela course_modules.");
+    }
+    if (data.status !== status) {
+      throw new Error("O módulo foi localizado, mas o status salvo retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
+    }
   } else {
-    const { error } = await supabase.from("course_modules").insert({ ...payload, course_id: courseId });
-    if (error) throw new Error(error.message);
+    const { data, error } = await supabase
+      .from("course_modules")
+      .insert({ ...payload, course_id: courseId })
+      .select("id, status")
+      .single();
+
+    if (error) throw new Error(`Não foi possível criar o módulo: ${error.message}`);
+    if (!data || data.status !== status) {
+      throw new Error("O Supabase não confirmou o status escolhido para o novo módulo.");
+    }
   }
 
   revalidatePath(`/admin/cursos/${courseId}`);
@@ -105,11 +126,31 @@ export async function saveLesson(formData: FormData) {
   };
 
   if (id) {
-    const { error } = await supabase.from("course_lessons").update(payload).eq("id", id);
-    if (error) throw new Error(error.message);
+    const { data, error } = await supabase
+      .from("course_lessons")
+      .update(payload)
+      .eq("id", id)
+      .select("id, status")
+      .maybeSingle();
+
+    if (error) throw new Error(`Não foi possível atualizar a aula: ${error.message}`);
+    if (!data) {
+      throw new Error("O Supabase não confirmou a atualização da aula. Nenhum registro foi alterado. Verifique as permissões de acesso (RLS) da tabela course_lessons.");
+    }
+    if (data.status !== status) {
+      throw new Error("A aula foi localizada, mas o status salvo retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
+    }
   } else {
-    const { error } = await supabase.from("course_lessons").insert(payload);
-    if (error) throw new Error(error.message);
+    const { data, error } = await supabase
+      .from("course_lessons")
+      .insert(payload)
+      .select("id, status")
+      .single();
+
+    if (error) throw new Error(`Não foi possível criar a aula: ${error.message}`);
+    if (!data || data.status !== status) {
+      throw new Error("O Supabase não confirmou o status escolhido para a nova aula.");
+    }
   }
 
   revalidatePath(`/admin/cursos/${courseId}`);
