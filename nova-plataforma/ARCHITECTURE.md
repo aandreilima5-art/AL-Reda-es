@@ -196,5 +196,7 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - `/instructor/cursos/[courseId]` allows an assigned instructor to create, edit and publish modules and lessons in that course.
 - Server actions verify the authenticated profile role and active course assignment before every write; RLS remains an independent authorization layer.
 - Instructors cannot delete modules or lessons. Deletion remains admin-only.
-- Course materials and live-class management will be added in a subsequent implementation step; the existing admin workflow remains available.
-- This UI has not been built or runtime-tested locally.
+- The same page also lists and manages course materials: instructors can upload private files (PDF, images, TXT, DOC/DOCX; up to 25 MB) or register HTTPS links, associate materials with lessons, and change publication status. Instructors can edit metadata but cannot delete materials.
+- The page supports scheduling and editing live classes, with HTTPS meeting links, optional lesson association, publication status, and Recife (UTC−3) date/time handling. Instructors cannot delete live classes.
+- Material uploads use the private `course-materials` bucket and the `{course_id}/{unique-filename}` path convention. Database and Storage RLS remain active in addition to server-side role and assignment checks.
+- The admin content-management workflow remains available. This UI has not been built or runtime-tested locally.
