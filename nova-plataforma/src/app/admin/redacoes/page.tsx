@@ -26,7 +26,8 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
     supabase.from("essay_credit_transactions").select("student_id,amount_delta")
   ]);
   const essayRows=essays||[];
-  const studentMap=new Map((students||[]).map(p=>[p.id,p.full_name||"Aluno sem nome"]));
+  const studentProfiles=(students||[]).filter(p=>p.role==="student");
+  const studentMap=new Map(studentProfiles.map(p=>[p.id,p.full_name||"Aluno sem nome"]));
   const courseMap=new Map((courses||[]).map(c=>[c.id,c.title]));
   const correctorIds=[...new Set([...(assignments||[]).map(a=>a.corrector_id),...(corrections||[]).map(c=>c.corrector_id)])];
   const {data:correctorNames}=correctorIds.length?await supabase.from("profiles").select("id,full_name").in("id",correctorIds):{data:[]};
@@ -51,6 +52,6 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
   {correction?.score!==null&&correction?.score!==undefined?<p className="mt-3 text-sm text-[#53645a]">Nota registrada: <strong>{Number(correction.score).toLocaleString("pt-BR")}</strong></p>:null}
   }
   </article>})}</div>}</section>
-  <section className="mt-10 rounded-2xl border border-[#e1e7df] bg-white p-6"><h2 className="text-lg font-semibold text-[#174638]">Ajuste administrativo de créditos</h2><p className="mt-1 text-sm text-[#68756d]">Use para compensações ou correções manuais. Todo ajuste exige motivo e fica registrado no extrato; saldo negativo não é permitido.</p><form action={adjustStudentCredits} className="mt-5 grid gap-3 md:grid-cols-4"><select name="student_id" required defaultValue="" className="rounded-xl border border-[#dce4dc] bg-white px-3 py-3 text-sm md:col-span-1"><option value="" disabled>Selecione o aluno</option>{(students||[]).map(s=><option key={s.id} value={s.id}>{s.full_name||"Aluno"} · {s.id.slice(0,6)}</option>)}</select><input name="credits_delta" type="number" step="1" min="-1000" max="1000" required placeholder="Ex.: 2 ou -1" className="rounded-xl border border-[#dce4dc] px-3 py-3 text-sm"/><input name="reason" required minLength={5} maxLength={300} placeholder="Motivo do ajuste" className="rounded-xl border border-[#dce4dc] px-3 py-3 text-sm md:col-span-1"/><button className="rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Registrar ajuste</button></form></section>
+  <section className="mt-10 rounded-2xl border border-[#e1e7df] bg-white p-6"><h2 className="text-lg font-semibold text-[#174638]">Ajuste administrativo de créditos</h2><p className="mt-1 text-sm text-[#68756d]">Use para compensações ou correções manuais. Todo ajuste exige motivo e fica registrado no extrato; saldo negativo não é permitido.</p><form action={adjustStudentCredits} className="mt-5 grid gap-3 md:grid-cols-4"><select name="student_id" required defaultValue="" className="rounded-xl border border-[#dce4dc] bg-white px-3 py-3 text-sm md:col-span-1"><option value="" disabled>Selecione o aluno</option>{studentProfiles.map(s=><option key={s.id} value={s.id}>{s.full_name||"Aluno"} · {s.id.slice(0,6)}</option>)}</select><input name="credits_delta" type="number" step="1" min="-1000" max="1000" required placeholder="Ex.: 2 ou -1" className="rounded-xl border border-[#dce4dc] px-3 py-3 text-sm"/><input name="reason" required minLength={5} maxLength={300} placeholder="Motivo do ajuste" className="rounded-xl border border-[#dce4dc] px-3 py-3 text-sm md:col-span-1"/><button className="rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Registrar ajuste</button></form></section>
   </div></main>;
 }
