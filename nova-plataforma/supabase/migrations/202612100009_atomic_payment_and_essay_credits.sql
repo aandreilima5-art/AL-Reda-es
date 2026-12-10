@@ -139,6 +139,26 @@ begin
 end;
 $$;
 
+-- Students must create a draft first; the submission counter is server-controlled.
+create function public.initialize_essay_as_draft()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.status <> 'draft'::public.essay_status then
+    raise exception 'A redação deve ser criada como rascunho antes do envio.';
+  end if;
+  new.submission_count := 0;
+  new.submitted_at := null;
+  return new;
+end;
+$;
+
+create trigger essays_initialize_draft
+before insert on public.essays
+for each row execute function public.initialize_essay_as_draft();
+
 -- Each successful submission consumes exactly one credit. Re-submissions after
 -- a correction consume another credit, with a distinct attempt number/key.
 alter table public.essays
@@ -207,7 +227,11 @@ begin
     returning id into new_transaction_id;
 
     new.submission_count := next_attempt;
-    new.submitted_at := coalesce(new.submitted_at, now());
+    new.submitted_at := now();
+  else
+    -- These fields are maintained only by the submission trigger.
+    new.submission_count := old.submission_count;
+    new.submitted_at := old.submitted_at;
   end if;
 
   return new;
@@ -215,7 +239,7 @@ end;
 $$;
 
 create trigger essays_consume_credit_before_submission
-before update of status on public.essays
+before update on public.essays
 for each row execute function public.consume_credit_on_essay_submission();
 
 revoke all on function public.confirm_billing_payment(uuid, text, timestamptz)
