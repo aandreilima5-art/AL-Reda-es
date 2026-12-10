@@ -2,9 +2,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { instructorSaveLesson, instructorSaveModule } from "./actions";
+import { InstructorMaterialsSection } from "./materials-section";
+import { InstructorLiveClassesSection } from "./live-classes-section";
 
 type Module = { id: string; title: string; description: string | null; sort_order: number; status: "draft" | "published" | "archived" };
 type Lesson = { id: string; module_id: string; title: string; description: string | null; kind: "video" | "text" | "live" | "external"; content: string | null; external_url: string | null; duration_seconds: number | null; sort_order: number; status: "draft" | "published" | "archived" };
+type Material = { id: string; title: string; description: string | null; lesson_id: string | null; storage_path: string | null; external_url: string | null; mime_type: string | null; file_size_bytes: number | null; status: "draft" | "published" | "archived" };
+type LiveClass = { id: string; title: string; description: string | null; lesson_id: string | null; meeting_url: string; starts_at: string; ends_at: string | null; status: "draft" | "published" | "archived" };
 
 const statusLabel = { draft: "Rascunho", published: "Publicado", archived: "Arquivado" };
 const kindLabel = { video: "Vídeo", text: "Texto", live: "Aula ao vivo", external: "Conteúdo externo" };
@@ -33,6 +37,14 @@ export default async function InstructorCoursePage({ params }: { params: Promise
       .in("module_id", modules.map(m => m.id)).order("sort_order")
     : { data: [], error: null };
   const lessons = (lessonRows || []) as Lesson[];
+  const [{ data: materialRows, error: materialError }, { data: liveRows, error: liveError }] = await Promise.all([
+    supabase.from("course_materials").select("id,title,description,lesson_id,storage_path,external_url,mime_type,file_size_bytes,status")
+      .eq("course_id", courseId).order("created_at", { ascending: false }),
+    supabase.from("live_classes").select("id,title,description,lesson_id,meeting_url,starts_at,ends_at,status")
+      .eq("course_id", courseId).order("starts_at", { ascending: true })
+  ]);
+  const materials = (materialRows || []) as Material[];
+  const liveClasses = (liveRows || []) as LiveClass[];
 
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
@@ -105,6 +117,10 @@ export default async function InstructorCoursePage({ params }: { params: Promise
           </article>;
         })}
       </section>}
+      {materialError ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os materiais: {materialError.message}</p> :
+        <InstructorMaterialsSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />}
+      {liveError ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os encontros: {liveError.message}</p> :
+        <InstructorLiveClassesSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} liveClasses={liveClasses} />}
       <p className="mt-8 text-xs text-[#7b887f]">Instrutores podem criar, editar e publicar conteúdo apenas nos cursos associados. Exclusões permanecem restritas ao administrador.</p>
     </div>
   </main>;
