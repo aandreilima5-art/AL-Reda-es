@@ -181,3 +181,11 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - Hospedagem de vídeo (links externos inicialmente ou serviço dedicado).
 - Se instrutores poderão visualizar e corrigir redações ou se essa função ficará restrita aos corretores; até definir, tratar instrutor e corretor como permissões distintas.
 - Regras específicas de validade, renovação e reposição de cotas por plano.
+
+
+## Migration 11 — Admin instructor management
+
+- `202612100011_admin_instructor_management.sql` adds the admin-only `admin_set_instructor_role` RPC. It promotes existing student profiles to instructor and can demote instructors back to student; demotion deactivates their course assignments.
+- `/admin/instrutores` lists existing student/instructor profiles, promotes a student, assigns an instructor to a course, and deactivates an assignment. Account creation remains an Auth Dashboard/admin operation.
+- Instructor-course assignment uses the existing `course_instructors` table and RLS policies. Instructor and corrector roles remain separate.
+- The admin dashboard links to the instructor management page.
