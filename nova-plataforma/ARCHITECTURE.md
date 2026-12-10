@@ -31,7 +31,7 @@ Regras obrigatórias:
 2. Apenas administradores podem criar/ativar instrutores e associá-los a cursos.
 3. Instrutores não podem matricular alunos, alterar matrículas, conceder acesso comercial ou atribuir papéis.
 4. **Matrículas são exclusivamente administrativas nesta versão.** Compra, pagamento ou assinatura não criam matrícula automaticamente. O administrador confirma a condição comercial e registra a matrícula.
-5. Instrutores podem criar/editar/publicar módulos, aulas, materiais e encontros ao vivo apenas nos cursos em que têm vínculo ativo.
+5. Instrutores podem criar/editar/publicar módulos, aulas, materiais e encontros ao vivo apenas nos cursos em que têm vínculo ativo. Exclusões de cursos, módulos, aulas, materiais, encontros ao vivo, vínculos de instrutores e matrículas são exclusivas do administrador.
 6. Alunos só acessam cursos com matrícula válida e conteúdo publicado/liberado.
 7. A autorização deve ser validada no servidor e nas políticas RLS; esconder botões na interface não é controle de segurança.
 
