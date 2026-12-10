@@ -1,0 +1,81 @@
+"use server";
+
+import { randomUUID } from "crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const MAX_FILE_SIZE=25*1024*1024;
+const ALLOWED_TYPES=new Set(["application/pdf","image/jpeg","image/png"]);
+
+export async function submitEssay(formData:FormData) {
+  const title=String(formData.get("title")||"").trim();
+  const textValue=String(formData.get("submission_text")||"").trim();
+  const courseId=String(formData.get("course_id")||"").trim()||null;
+  const promptId=String(formData.get("prompt_id")||"").trim()||null;
+  const correctorId=String(formData.get("corrector_id")||"").trim();
+  const uploaded=formData.get("essay_file");
+  const file=uploaded instanceof File&&uploaded.size>0?uploaded:null;
+
+  if(title.length<3||title.length>160) throw new Error("Informe um título entre 3 e 160 caracteres.");
+  if(!textValue&&!file) throw new Error("Digite sua redação ou anexe um arquivo.");
+  if(textValue.length>50000) throw new Error("O texto ultrapassa o limite de 50 mil caracteres.");
+  if(!correctorId) throw new Error("Escolha um corretor para continuar.");
+  if(file&&(file.size>MAX_FILE_SIZE||!ALLOWED_TYPES.has(file.type))) throw new Error("O arquivo deve ser PDF, JPG ou PNG e ter até 25 MB.");
+
+  const supabase=await createSupabaseServerClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+  if(profile?.role!=="student") throw new Error("Ação exclusiva para alunos.");
+
+  if(courseId){
+    const now=new Date().toISOString();
+    const {data:enrollment}=await supabase.from("course_enrollments").select("id")
+      .eq("course_id",courseId).eq("student_id",user.id).eq("status","active")
+      .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle();
+    if(!enrollment) throw new Error("Você não possui matrícula ativa neste curso.");
+  }
+  if(promptId){
+    let promptQuery=supabase.from("essay_prompts").select("id,course_id").eq("id",promptId).eq("status","published");
+    if(courseId) promptQuery=promptQuery.eq("course_id",courseId);
+    else promptQuery=promptQuery.is("course_id",null);
+    const {data:prompt}=await promptQuery.maybeSingle();
+    if(!prompt) throw new Error("O tema escolhido não está disponível para esse tipo de envio.");
+  }
+  const {data:corrector}=await supabase.from("corrector_profiles").select("profile_id")
+    .eq("profile_id",correctorId).eq("is_available",true).maybeSingle();
+  if(!corrector) throw new Error("O corretor selecionado não está mais disponível.");
+
+  const essayId=randomUUID();
+  const {error:insertError}=await supabase.from("essays").insert({
+    id:essayId,student_id:user.id,course_id:courseId,prompt_id:promptId,
+    title,submission_text:textValue||"",status:"draft"
+  });
+  if(insertError) throw new Error(`Não foi possível criar a redação: ${insertError.message}`);
+
+  if(file){
+    const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"redacao";
+    const storagePath=`${user.id}/${essayId}/${randomUUID()}-${safeName}`;
+    const {error:uploadError}=await supabase.storage.from("essay-submissions").upload(storagePath,file,{
+      contentType:file.type,upsert:false
+    });
+    if(uploadError) throw new Error(`Não foi possível enviar o arquivo: ${uploadError.message}. A redação foi preservada como rascunho; tente novamente.`);
+    const {error:updateError}=await supabase.from("essays").update({
+      storage_path:storagePath,submission_text:textValue||null
+    }).eq("id",essayId).eq("student_id",user.id);
+    if(updateError) throw new Error(`O arquivo foi enviado, mas não foi possível vinculá-lo: ${updateError.message}. Contate o suporte antes de reenviar.`);
+  }
+
+  const {error:submitError}=await supabase.rpc("submit_essay_with_corrector",{
+    target_essay_id:essayId,target_corrector_id:correctorId
+  });
+  if(submitError) throw new Error(submitError.message.includes("créditos disponíveis")
+    ?"Você não possui créditos disponíveis. Adquira um pacote ou assinatura para enviar a redação."
+    :`Não foi possível concluir o envio: ${submitError.message}`);
+
+  revalidatePath("/student/redacoes");
+  revalidatePath("/student");
+  revalidatePath("/corrector");
+  redirect("/student/redacoes?submitted=1");
+}
