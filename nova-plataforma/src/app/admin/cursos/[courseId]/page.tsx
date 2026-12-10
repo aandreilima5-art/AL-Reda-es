@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { saveLesson, saveModule } from "./actions";
+import { MaterialsSection } from "./materials-section";
 
 type Module = {
   id: string;
@@ -60,6 +61,14 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
     : { data: [], error: null };
 
   const lessons = (lessonData || []) as Lesson[];
+
+  const { data: materialData, error: materialError } = await supabase
+    .from("course_materials")
+    .select("id,title,description,lesson_id,storage_path,external_url,mime_type,file_size_bytes,status")
+    .eq("course_id", courseId)
+    .order("created_at", { ascending: false });
+
+  const materials = materialData || [];
 
   return (
     <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
@@ -237,6 +246,12 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
             </div>
           )}
         </section>
+
+        {materialError ? (
+          <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os materiais: {materialError.message}</p>
+        ) : (
+          <MaterialsSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />
+        )}
       </div>
     </main>
   );
