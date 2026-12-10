@@ -232,3 +232,18 @@ A organização por grupos de rotas é ilustrativa; a autorização real fica em
 - Completing a correction invokes the existing earnings snapshot trigger. Completion will fail if the administrator has not configured an effective corrector rate; this preserves the agreed compensation audit trail.
 - The first correction editor does not yet provide rubric criterion scoring, correction-file upload, post-completion amendment, student return/notification, or a full admin assignment workflow.
 - This implementation has not been locally built or runtime-tested.
+
+
+## Student essay submission and corrector choice — migration 12
+
+- The student essay center is available at `/student/redacoes`, linked from the student dashboard.
+- Students can submit standalone essays or associate them with an active course enrollment; a published prompt can optionally be selected.
+- Submission accepts typed text and/or a PDF, JPG, or PNG file up to 25 MB. Essay files remain in the private `essay-submissions` bucket and use the path `{student_id}/{essay_id}/{filename}`.
+- The student sees available correctors, their public names, specialties, and optional biography, then chooses one for each submission.
+- The server action validates student role, active enrollment, prompt/course compatibility, file type/size, and current corrector availability.
+- Migration `202612100012_atomic_essay_submission_assignment.sql` creates `submit_essay_with_corrector`. In one database transaction it validates ownership and corrector availability, changes the essay to submitted (triggering the existing one-credit debit), creates the active assignment, and marks the essay assigned. If any step fails, the transaction rolls back, including the credit debit.
+- Re-submission of a returned essay follows the same RPC and consumes another credit. Draft creation itself does not consume credits.
+- Next.js Server Actions body limit is set to 26 MB to accommodate the 25 MB file limit.
+- The student page shows the recent essay history and a balance derived from the immutable credit ledger.
+- The current version does not yet implement a student correction-result page, criterion-level rubric selection, payment checkout, or a student-initiated correction request without a chosen corrector.
+- End-to-end tests and a production build are still pending.
