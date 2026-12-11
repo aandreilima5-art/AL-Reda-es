@@ -46,7 +46,8 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
     const { data } = await supabase.storage.from("course-materials").createSignedUrl(material.storage_path, 3600);
     return { ...material, signedUrl: data?.signedUrl || null };
   }));
-  const coverUrl = course.cover_path ? supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl : null;\n  const totalLessons = lessons.length;
+  const coverUrl = course.cover_path ? supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl : null;
+  const totalLessons = lessons.length;
   const completedLessons = lessons.filter(item => completed.has(item.id)).length;
   const progressPercent = totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0;
   const errors = [moduleError, lessonError, materialError, liveError, progressError].filter(Boolean);
