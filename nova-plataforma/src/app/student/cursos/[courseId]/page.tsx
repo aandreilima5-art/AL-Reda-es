@@ -21,7 +21,7 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
     .lte("starts_at", now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle();
   if (!enrollment) notFound();
   const { data: course, error: courseError } = await supabase.from("courses")
-    .select("id,title,description").eq("id", courseId).single();
+    .select("id,title,description,cover_path").eq("id", courseId).single();
   if (courseError || !course) notFound();
   const { data: moduleRows, error: moduleError } = await supabase.from("course_modules")
     .select("id,title,description,sort_order").eq("course_id", courseId).eq("status", "published").order("sort_order");
@@ -46,7 +46,7 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
     const { data } = await supabase.storage.from("course-materials").createSignedUrl(material.storage_path, 3600);
     return { ...material, signedUrl: data?.signedUrl || null };
   }));
-  const totalLessons = lessons.length;
+  const coverUrl = course.cover_path ? supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl : null;\n  const totalLessons = lessons.length;
   const completedLessons = lessons.filter(item => completed.has(item.id)).length;
   const progressPercent = totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0;
   const errors = [moduleError, lessonError, materialError, liveError, progressError].filter(Boolean);
