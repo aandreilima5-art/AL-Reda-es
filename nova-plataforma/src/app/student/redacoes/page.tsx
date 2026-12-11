@@ -14,12 +14,13 @@ export default async function StudentEssaysPage({searchParams}:{searchParams:Pro
   const {data:profile}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
   if(profile?.role!=="student") redirect("/");
   const now=new Date().toISOString();
-  const [{data:enrollmentRows},{data:correctorRows,error:correctorError},{data:promptRows},{data:essayRows},{data:creditRows}] = await Promise.all([
+  const [{data:enrollmentRows},{data:correctorRows,error:correctorError},{data:promptRows},{data:essayRows},{data:creditRows},{data:creditHistory}] = await Promise.all([
     supabase.from("course_enrollments").select("course_id,courses(id,title)").eq("student_id",user.id).eq("status","active").lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`),
     supabase.from("corrector_profiles").select("profile_id,bio,profiles!corrector_profiles_profile_id_fkey(full_name),corrector_specialty_links(corrector_specialties(name))").eq("is_available",true),
     supabase.from("essay_prompts").select("id,title,course_id").eq("status","published").order("created_at",{ascending:false}),
     supabase.from("essays").select("id,title,status,created_at,submitted_at,course_id").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20),
-    supabase.from("essay_credit_transactions").select("amount_delta").eq("student_id",user.id)
+    supabase.from("essay_credit_transactions").select("amount_delta").eq("student_id",user.id),
+    supabase.from("essay_credit_transactions").select("id,transaction_type,amount_delta,description,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20)
   ]);
   const courses=(enrollmentRows||[]) as unknown as Course[];
   const correctors=(correctorRows||[]) as unknown as Corrector[];
@@ -30,6 +31,7 @@ export default async function StudentEssaysPage({searchParams}:{searchParams:Pro
     <div className="mx-auto max-w-6xl px-6 py-9"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Produção textual</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Minhas redações</h1><p className="mt-2 text-sm text-[#68756d]">Envie seu texto, escolha um corretor e acompanhe o processo de correção.</p>
       {params.submitted==="1"?<p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Redação enviada e encaminhada ao corretor. Um crédito foi utilizado.</p>:null}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e1e7df] bg-white p-5"><div><p className="text-sm text-[#68756d]">Saldo de créditos</p><p className="mt-1 text-2xl font-semibold text-[#174638]">{balance}</p></div><span className="text-xs text-[#7b887f]">Cada envio consome 1 crédito; reenvios após devolução também.</span></div>
+      <section className="mt-6 rounded-2xl border border-[#e1e7df] bg-white p-6"><h2 className="text-lg font-semibold text-[#174638]">Extrato de créditos</h2>{!creditHistory?.length?<p className="mt-3 text-sm text-[#68756d]">Nenhuma movimentação registrada.</p>:<div className="mt-3 divide-y divide-[#e8ece6]">{creditHistory.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm text-[#34483d]">{item.description}</p><p className="mt-1 text-xs text-[#879187]">{new Date(item.created_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})} · {item.transaction_type}</p></div><span className={item.amount_delta>0?"text-sm font-semibold text-green-700":"text-sm font-semibold text-red-700"}>{item.amount_delta>0?"+":""}{item.amount_delta}</span></div>)}</div>}</section>
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8"><h2 className="text-xl font-semibold text-[#174638]">Enviar nova redação</h2>
         {correctorError?<p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Não foi possível carregar a lista de corretores. Tente novamente mais tarde.</p>:correctors.length===0?<p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Não há corretores disponíveis no momento.</p>:<form action={submitEssay} className="mt-6 space-y-5">
           <label className="block text-sm font-medium text-[#34483d]">Título da redação<input name="title" required minLength={3} maxLength={160} placeholder="Ex.: Os desafios da educação no Brasil" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm"/></label>
