@@ -45,6 +45,7 @@ export default async function AdminDashboardPage() {
             { title: "Instrutores", description: "Cadastrar permissões e associar instrutores aos cursos.", href: "/admin/instrutores" },
             { title: "Corretores", description: "Gerenciar disponibilidade, especialidades e remuneração.", href: "/admin/corretores" },
             { title: "Alunos", description: "Consultar contas e acompanhar a situação dos alunos.", href: "/admin/alunos" },
+            { title: "Créditos", description: "Conceder créditos, ajustar saldos e consultar o extrato.", href: "/admin/creditos" },
             { title: "Redações", description: "Acompanhar envios, correções e distribuição.", href: "/admin/redacoes" },
             { title: "Planos e créditos", description: "Gerenciar produtos, assinaturas e pacotes.", href: "/admin/planos" }
           ].map((item) => (
