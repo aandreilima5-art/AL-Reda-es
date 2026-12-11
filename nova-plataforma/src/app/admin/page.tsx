@@ -40,7 +40,8 @@ export default async function AdminDashboardPage() {
 
         <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { title: "Cursos", description: "Criar cursos, editar informações, capas e controlar publicação.", href: "/admin/cursos" },\n            { title: "Identidade visual", description: "Personalizar o fundo geral da plataforma.", href: "/admin/visual" },
+            { title: "Cursos", description: "Criar cursos, editar informações, capas e controlar publicação.", href: "/admin/cursos" },
+            { title: "Identidade visual", description: "Personalizar o fundo geral da plataforma.", href: "/admin/visual" },
             { title: "Matrículas", description: "Vincular alunos aos cursos e gerenciar acessos.", href: "/admin/matriculas" },
             { title: "Instrutores", description: "Cadastrar permissões e associar instrutores aos cursos.", href: "/admin/instrutores" },
             { title: "Corretores", description: "Gerenciar disponibilidade, especialidades e remuneração.", href: "/admin/corretores" },
