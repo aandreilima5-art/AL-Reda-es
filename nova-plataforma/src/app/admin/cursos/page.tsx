@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { saveCourse } from "./actions";
+import { saveCourse, saveCourseCover } from "./actions";
 
 type Course = {
   id: string;
   title: string;
   slug: string;
   description: string | null;
+  cover_path: string | null;
   status: "draft" | "published" | "archived";
   is_listed: boolean;
   starts_at: string | null;
@@ -40,7 +41,7 @@ export default async function AdminCoursesPage() {
 
   const { data, error } = await supabase
     .from("courses")
-    .select("id,title,slug,description,status,is_listed,starts_at,ends_at,created_at")
+    .select("id,title,slug,description,cover_path,status,is_listed,starts_at,ends_at,created_at")
     .order("created_at", { ascending: false });
 
   const courses = (data || []) as Course[];
@@ -57,7 +58,7 @@ export default async function AdminCoursesPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-6 py-10">
+      <div className="mx-auto max-w-7xl px-6 py-10">\n        <div className="mb-6 flex justify-end"><Link href="/admin/visual" className="rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#174638]">Personalizar fundo geral →</Link></div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão acadêmica</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Cursos</h1>
         <p className="mt-2 text-sm leading-6 text-[#68756d]">Cadastre cursos independentes, organize sua disponibilidade e controle o que aparece no catálogo.</p>
@@ -121,7 +122,7 @@ export default async function AdminCoursesPage() {
                       "bg-[#f7f0df] text-[#8a6a25]"
                     }`}>{statusLabels[course.status]}</span>
                   </div>
-                  <form action={saveCourse} className="grid gap-4 md:grid-cols-2">
+                  <form action={saveCourseCover} className="mb-5 grid gap-3 rounded-xl bg-[#f7f8f5] p-4 sm:grid-cols-[180px_1fr] sm:items-center">\n                    <div className="h-28 overflow-hidden rounded-lg bg-[#e9eee8]">{course.cover_path ? <img src={supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl} alt={`Capa de ${course.title}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-[#849087]">Sem capa</div>}</div>\n                    <div><input type="hidden" name="course_id" value={course.id} /><label htmlFor={`cover-${course.id}`} className="mb-2 block text-xs font-semibold text-[#53645a]">Imagem de capa (JPG, PNG ou WEBP; até 8 MB)</label><input id={`cover-${course.id}`} name="cover" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full text-xs" /><button className="mt-3 rounded-lg bg-[#174638] px-4 py-2 text-xs font-semibold text-white">Salvar capa</button></div>\n                  </form>\n                  <form action={saveCourse} className="grid gap-4 md:grid-cols-2">
                     <input type="hidden" name="id" value={course.id} />
                     <div>
                       <label htmlFor={`title-${course.id}`} className="mb-2 block text-xs font-semibold text-[#53645a]">Nome</label>
