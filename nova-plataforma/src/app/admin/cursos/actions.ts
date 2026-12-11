@@ -89,3 +89,26 @@ export async function saveCourse(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath("/admin/cursos");
 }
+
+export async function saveCourseCover(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const courseId = String(formData.get("course_id") || "").trim();
+  const file = formData.get("cover");
+  if (!courseId) throw new Error("Curso não informado.");
+  if (!(file instanceof File) || !file.size) throw new Error("Selecione uma imagem de capa.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Use JPG, PNG ou WEBP.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("A capa deve ter no máximo 8 MB.");
+  const { data: course, error: courseError } = await supabase.from("courses").select("cover_path").eq("id", courseId).single();
+  if (courseError || !course) throw new Error("Curso não encontrado.");
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `covers/${courseId}/${crypto.randomUUID()}.${ext}`;
+  const { error: uploadError } = await supabase.storage.from("platform-visuals").upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+  if (uploadError) throw new Error(uploadError.message);
+  const { error } = await supabase.from("courses").update({ cover_path: path }).eq("id", courseId);
+  if (error) { await supabase.storage.from("platform-visuals").remove([path]); throw new Error(error.message); }
+  if (course.cover_path) await supabase.storage.from("platform-visuals").remove([course.cover_path]);
+  revalidatePath("/admin/cursos");
+  revalidatePath("/student");
+  revalidatePath(`/student/cursos/${courseId}`);
+  redirect("/admin/cursos?cover=updated");
+}
