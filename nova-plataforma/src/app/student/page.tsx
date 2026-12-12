@@ -31,21 +31,13 @@ export default async function StudentDashboardPage() {
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Sua jornada de aprendizagem</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Olá, {name}.</h1>
       <p className="mt-2 text-sm leading-6 text-[#68756d]">Acesse seus cursos, aulas, materiais e acompanhe suas redações.</p>
-      <Link href="/student/redacoes" className="mt-5 inline-flex rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Enviar ou acompanhar redações</Link>
+      <div className="mt-5 flex flex-wrap gap-3"><Link href="/student/redacoes" className="inline-flex rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Enviar ou acompanhar redações</Link><Link href="/student/monitoria" className="inline-flex rounded-xl border border-[#cbd8cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#174638]">Agendar monitoria</Link></div>
       {error ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar suas matrículas: {error.message}</p> :
-      enrollments.length === 0 ? <div className="mt-8 rounded-2xl border border-dashed border-[#cbd8cd] bg-white p-10 text-center">
-        <h2 className="font-semibold text-[#174638]">Você ainda não possui cursos ativos</h2>
-        <p className="mt-2 text-sm text-[#68756d]">Quando o administrador liberar sua matrícula, o curso aparecerá aqui.</p>
-      </div> : <section className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {enrollments.filter(item => item.courses).map(item => <article key={item.id} className="overflow-hidden rounded-2xl border border-[#e1e7df] bg-white">
-          {item.courses!.cover_path ? <img src={supabase.storage.from("platform-visuals").getPublicUrl(item.courses!.cover_path).data.publicUrl} alt={`Capa de ${item.courses!.title}`} className="h-40 w-full object-cover" /> : <div className="h-40 bg-gradient-to-br from-[#174638] via-[#477763] to-[#a5b5a6]" />}
-          <div className="p-6"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#668173]">Matrícula ativa</p>
-          <h2 className="mt-2 text-lg font-semibold text-[#174638]">{item.courses!.title}</h2>
-          {item.courses!.description ? <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#68756d]">{item.courses!.description}</p> : null}
-          <p className="mt-4 text-xs text-[#7b887f]">Acesso desde {new Date(item.starts_at).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}</p>
-          <Link href={`/student/cursos/${item.course_id}`} className="mt-5 inline-flex rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#205b49]">Acessar curso</Link></div>
-        </article>)}
-      </section>}
+      enrollments.length === 0 ? <div className="mt-8 rounded-2xl border border-dashed border-[#cbd8cd] bg-white p-10 text-center"><h2 className="font-semibold text-[#174638]">Você ainda não possui cursos ativos</h2><p className="mt-2 text-sm text-[#68756d]">Quando o administrador liberar sua matrícula, o curso aparecerá aqui.</p></div> :
+      <section className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">{enrollments.filter(item => item.courses).map(item => <article key={item.id} className="overflow-hidden rounded-2xl border border-[#e1e7df] bg-white">
+        {item.courses!.cover_path ? <img src={supabase.storage.from("platform-visuals").getPublicUrl(item.courses!.cover_path).data.publicUrl} alt={`Capa de ${item.courses!.title}`} className="h-40 w-full object-cover" /> : <div className="h-40 bg-gradient-to-br from-[#174638] via-[#477763] to-[#a5b5a6]" />}
+        <div className="p-6"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#668173]">Matrícula ativa</p><h2 className="mt-2 text-lg font-semibold text-[#174638]">{item.courses!.title}</h2>{item.courses!.description ? <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#68756d]">{item.courses!.description}</p> : null}<p className="mt-4 text-xs text-[#7b887f]">Acesso desde {new Date(item.starts_at).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}</p><Link href={`/student/cursos/${item.course_id}`} className="mt-5 inline-flex rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#205b49]">Acessar curso</Link></div>
+      </article>)}</section>}
     </div>
   </main>;
 }
