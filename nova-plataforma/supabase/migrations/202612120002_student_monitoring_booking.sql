@@ -57,7 +57,7 @@ begin
   where idempotency_key = request_key;
   if old_id is not null then
     if old_student <> target_student_id
-       or old_reason not like btrim(adjustment_reason) || ' (limite%'' then
+       or old_reason not like btrim(adjustment_reason) || ' (limite%' then
       raise exception 'A chave já foi utilizada para outra alteração.';
     end if;
     return old_id;
