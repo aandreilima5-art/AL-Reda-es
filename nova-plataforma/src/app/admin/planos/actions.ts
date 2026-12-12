@@ -1,0 +1,64 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+async function requireAdmin() {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (profile?.role !== "admin") throw new Error("Apenas administradores podem gerenciar planos.");
+  return supabase;
+}
+
+function readProduct(formData: FormData) {
+  const title = String(formData.get("title") || "").trim();
+  const description = String(formData.get("description") || "").trim();
+  const productType = String(formData.get("product_type") || "");
+  const price = Number(String(formData.get("price") || "").replace(",", "."));
+  const credits = Number(formData.get("essay_credits"));
+  const intervalUnit = String(formData.get("interval_unit") || "");
+  const intervalCount = Number(formData.get("interval_count") || 1);
+  const isActive = formData.get("is_active") === "on";
+  if (!title || title.length > 100) throw new Error("Informe um nome com até 100 caracteres.");
+  if (!["essay_subscription", "essay_credit_pack"].includes(productType)) throw new Error("Tipo de plano inválido.");
+  if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
+  if (!Number.isInteger(credits) || credits < 1 || credits > 10000) throw new Error("Informe uma quantidade de créditos entre 1 e 10.000.");
+  if (productType === "essay_subscription" && !["week", "month", "year"].includes(intervalUnit)) throw new Error("Selecione a periodicidade.");
+  if (productType === "essay_subscription" && (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 24)) throw new Error("Periodicidade inválida.");
+  return {
+    product_type: productType,
+    title,
+    description: description || null,
+    price,
+    currency: "BRL",
+    essay_credits: credits,
+    interval_unit: productType === "essay_subscription" ? intervalUnit : null,
+    interval_count: productType === "essay_subscription" ? intervalCount : 1,
+    is_active: isActive
+  };
+}
+
+export async function createBillingProduct(formData: FormData) {
+  const supabase = await requireAdmin();
+  const payload = readProduct(formData);
+  const { error } = await supabase.from("billing_products").insert(payload);
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/planos");
+  revalidatePath("/planos");
+  redirect("/admin/planos?saved=1");
+}
+
+export async function updateBillingProduct(formData: FormData) {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) throw new Error("Plano não identificado.");
+  const payload = readProduct(formData);
+  const { error } = await supabase.from("billing_products").update(payload).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/planos");
+  revalidatePath("/planos");
+  redirect("/admin/planos?saved=1");
+}
