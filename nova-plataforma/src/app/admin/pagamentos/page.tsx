@@ -15,8 +15,8 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
     searchParams
   ]);
   const ids = [...new Set((payments || []).map(p => p.student_id))];
-  const { data: profiles } = ids.length ? await supabase.from("profiles").select("id,full_name,email").in("id", ids) : { data: [] };
-  const names = new Map((profiles || []).map(p => [p.id, p.full_name || p.email || "Aluno"]));
+  const { data: profiles } = ids.length ? await supabase.from("profiles").select("id,full_name").in("id", ids) : { data: [] };
+  const names = new Map((profiles || []).map(p => [p.id, p.full_name || "Aluno"]));
   const rows = await Promise.all((payments || []).map(async p => {
     const signed = p.receipt_path ? await supabase.storage.from("pix-proofs").createSignedUrl(p.receipt_path, 3600) : { data: null };
     return { ...p, receiptUrl: signed.data?.signedUrl || null };
