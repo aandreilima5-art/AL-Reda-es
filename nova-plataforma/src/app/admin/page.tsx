@@ -49,7 +49,8 @@ export default async function AdminDashboardPage() {
             { title: "Créditos", description: "Conceder créditos, ajustar saldos e consultar o extrato.", href: "/admin/creditos" },
             { title: "Planos e pacotes", description: "Criar ofertas, editar preços, definir créditos e ativar ou desativar planos.", href: "/admin/planos" },
             { title: "Redações", description: "Acompanhar envios, correções e distribuição.", href: "/admin/redacoes" },
-            { title: "Planos e créditos", description: "Gerenciar produtos, assinaturas e pacotes.", href: "/admin/planos" }
+            { title: "Pagamentos PIX", description: "Conferir comprovantes, aprovar ou recusar solicitações.", href: "/admin/pagamentos" },
+            { title: "Configurar PIX", description: "Definir a chave e os dados para recebimento.", href: "/admin/pix" }
           ].map((item) => (
             <Link key={item.title} href={item.href} className="group rounded-2xl border border-[#e1e7df] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#a9bdb0] hover:shadow-sm">
               <h2 className="text-base font-semibold text-[#174638]">{item.title}</h2>
