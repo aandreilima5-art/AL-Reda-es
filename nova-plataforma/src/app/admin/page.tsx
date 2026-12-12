@@ -47,6 +47,7 @@ export default async function AdminDashboardPage() {
             { title: "Corretores", description: "Gerenciar disponibilidade, especialidades e remuneração.", href: "/admin/corretores" },
             { title: "Alunos", description: "Consultar contas e acompanhar a situação dos alunos.", href: "/admin/alunos" },
             { title: "Redefinir senhas", description: "Atualizar a senha de acesso de um aluno quando necessário.", href: "/admin/senhas" },
+            { title: "Temas e avisos", description: "Publicar o tema semanal e comunicados para os alunos.", href: "/admin/conteudo" },
             { title: "Créditos", description: "Conceder créditos, ajustar saldos e consultar o extrato.", href: "/admin/creditos" },
             { title: "Planos e pacotes", description: "Criar ofertas, editar preços, definir créditos e ativar ou desativar planos.", href: "/admin/planos" },
             { title: "Redações", description: "Acompanhar envios, correções e distribuição.", href: "/admin/redacoes" },
