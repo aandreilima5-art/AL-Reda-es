@@ -74,8 +74,12 @@ begin
   end if;
   if target_receipt_path is null
      or split_part(target_receipt_path, '/', 1) <> current_user_id::text
-     or length(target_receipt_path) > 500 then
-    raise exception 'Comprovante inválido.';
+     or length(target_receipt_path) > 500
+     or not exists (
+       select 1 from storage.objects o
+       where o.bucket_id = 'pix-proofs' and o.name = target_receipt_path
+     ) then
+    raise exception 'Comprovante inválido ou não encontrado.';
   end if;
 
   insert into public.billing_payments (
