@@ -20,8 +20,6 @@ export default async function StudentDashboardPage() {
   const { data: dashboardPosts, error: dashboardError } = await supabase.from("dashboard_content")
     .select("id,content_type,title,body,pinned,starts_at")
     .eq("published", true)
-    .lte("starts_at", new Date().toISOString())
-    .or("ends_at.is.null,ends_at.gt." + new Date().toISOString())
     .order("pinned", { ascending: false })
     .order("starts_at", { ascending: false });
   const posts = dashboardPosts || [];
