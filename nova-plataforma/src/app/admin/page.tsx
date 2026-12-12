@@ -47,6 +47,7 @@ export default async function AdminDashboardPage() {
             { title: "Corretores", description: "Gerenciar disponibilidade, especialidades e remuneração.", href: "/admin/corretores" },
             { title: "Alunos", description: "Consultar contas e acompanhar a situação dos alunos.", href: "/admin/alunos" },
             { title: "Créditos", description: "Conceder créditos, ajustar saldos e consultar o extrato.", href: "/admin/creditos" },
+            { title: "Agenda de monitoria", description: "Liberar horários semanais e acompanhar a disponibilidade para monitorias.", href: "/admin/monitoria" },
             { title: "Redações", description: "Acompanhar envios, correções e distribuição.", href: "/admin/redacoes" },
             { title: "Planos e créditos", description: "Gerenciar produtos, assinaturas e pacotes.", href: "/admin/planos" }
           ].map((item) => (
