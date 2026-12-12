@@ -19,14 +19,14 @@ export default async function StudentMonitoringPage() {
   const now = new Date().toISOString();
   const [slotsResult, ledgerResult] = await Promise.all([
     supabase.from("monitoring_availability_slots")
-      .select("id,starts_at,ends_at,created_by,status")
+      .select("id,starts_at,ends_at,created_by,status,booked_by")
       .gte("starts_at", now).order("starts_at").limit(100),
     supabase.from("monitoring_credit_transactions")
       .select("amount_delta").eq("student_id", user.id)
   ]);
   const slots = slotsResult.data || [];
   const available = slots.filter(slot => slot.status === "available");
-  const booked = slots.filter(slot => slot.status === "booked" && (slot as any).booked_by === user.id);
+  const booked = slots.filter(slot => slot.status === "booked" && slot.booked_by === user.id);
   const balance = (ledgerResult.data || []).reduce((sum, item) => sum + item.amount_delta, 0);
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
