@@ -10,20 +10,20 @@ async function requireCorrector() {
   if (!user) redirect("/login");
   const { data } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (data?.role !== "corrector") throw new Error("Apenas corretores podem acessar a agenda.");
-  return supabase;
+  return { supabase, user };
 }
 
 export async function getMonitoringSlots(start: string, end: string) {
-  const supabase = await requireCorrector();
+  const { supabase, user } = await requireCorrector();
   const { data, error } = await supabase.from("monitoring_availability_slots")
     .select("id,starts_at,ends_at,status")
-    .gte("starts_at", start).lt("starts_at", end).order("starts_at");
+    .eq("created_by", user.id).gte("starts_at", start).lt("starts_at", end).order("starts_at");
   if (error) throw new Error(error.message);
   return data || [];
 }
 
 export async function setMonitoringSlot(start: string, available: boolean) {
-  const supabase = await requireCorrector();
+  const { supabase } = await requireCorrector();
   const { error } = await supabase.rpc("corrector_set_monitoring_slot", {
     slot_start: start,
     make_available: available
