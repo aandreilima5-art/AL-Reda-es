@@ -13,12 +13,16 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
   const [{ data: students, error: studentsError }, { data: ledger, error: ledgerError }, { data: monitoringLedger, error: monitoringError }] = await Promise.all([
     supabase.from("profiles").select("id,full_name,created_at").eq("role", "student").order("full_name", { ascending: true }).limit(500),
     supabase.from("essay_credit_transactions").select("id,student_id,transaction_type,amount_delta,description,created_at").order("created_at", { ascending: false }).limit(5000),
-    supabase.from("monitoring_credit_transactions").select("student_id,amount_delta").limit(10000)
+    supabase.from("monitoring_credit_transactions").select("student_id,amount_delta,transaction_type").limit(10000)
   ]);
   const balance = new Map<string, number>();
   for (const item of ledger || []) balance.set(item.student_id, (balance.get(item.student_id) || 0) + Number(item.amount_delta));
   const monitoringLimit = new Map<string, number>();
   for (const item of monitoringLedger || []) monitoringLimit.set(item.student_id, (monitoringLimit.get(item.student_id) || 0) + Number(item.amount_delta));
+  const monitoringBookings = new Map<string, number>();
+  for (const item of monitoringLedger || []) {
+    if (item.transaction_type === "booking") monitoringBookings.set(item.student_id, (monitoringBookings.get(item.student_id) || 0) + Math.abs(Number(item.amount_delta)));
+  }
   const names = new Map((students || []).map(student => [student.id, student.full_name || "Aluno sem nome"]));
   const params = await searchParams;
 
@@ -33,7 +37,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
         <h2 className="text-lg font-semibold text-[#174638]">Saldo e limites por aluno</h2>
         <div className="mt-5 space-y-4">{(students || []).map(student => <article key={student.id} className="rounded-xl border border-[#e6ebe5] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-[#174638]">{student.full_name || "Aluno sem nome"}</h3><p className="mt-1 text-xs text-[#879187]">Saldo único: <strong className="text-[#477763]">{balance.get(student.id) || 0} crédito(s)</strong> · Limite restante de monitorias: <strong className="text-[#477763]">{monitoringLimit.get(student.id) || 0}</strong></p></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-[#174638]">{student.full_name || "Aluno sem nome"}</h3><p className="mt-1 text-xs text-[#879187]">Saldo único: <strong className="text-[#477763]">{balance.get(student.id) || 0} crédito(s)</strong> · Limite máximo: <strong className="text-[#477763]">{(monitoringLimit.get(student.id) || 0) + (monitoringBookings.get(student.id) || 0)}</strong> · Agendadas: <strong className="text-[#477763]">{monitoringBookings.get(student.id) || 0}</strong> · Restantes: <strong className="text-[#477763]">{monitoringLimit.get(student.id) || 0}</strong></p></div></div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <form action={adjustStudentCredits} className="grid gap-3">
               <input type="hidden" name="student_id" value={student.id}/>
@@ -45,7 +49,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
             <form action={setStudentMonitoringLimit} className="grid gap-3 border-t border-[#e8ece6] pt-4 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
               <input type="hidden" name="student_id" value={student.id}/>
               <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Definir limite máximo de monitorias</p>
-              <label className="text-xs font-medium text-[#53645a]">Número máximo de agendamentos<input name="monitoring_limit" type="number" min="0" max="500" step="1" required defaultValue={monitoringLimit.get(student.id) || 0} className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
+              <label className="text-xs font-medium text-[#53645a]">Número máximo de agendamentos<input name="monitoring_limit" type="number" min="0" max="500" step="1" required defaultValue={(monitoringLimit.get(student.id) || 0) + (monitoringBookings.get(student.id) || 0)} className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
               <label className="text-xs font-medium text-[#53645a]">Motivo da alteração<input name="monitoring_reason" required minLength={4} maxLength={240} placeholder="Ex.: pacote com 3 monitorias" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
               <button className="rounded-lg border border-[#174638] bg-white px-4 py-2.5 text-sm font-semibold text-[#174638] hover:bg-[#f2f6f2]">Salvar limite de monitorias</button>
             </form>
