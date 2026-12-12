@@ -31,7 +31,10 @@ export async function resetStudentPassword(formData: FormData) {
   let targetUser: { id: string } | null = null;
   for (let page = 1; page <= 100; page++) {
     const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) redirect("/admin/senhas?status=lookup_error");
+    if (error) {
+      console.error("Admin password reset: listUsers failed", { name: error.name, status: error.status, message: error.message });
+      redirect("/admin/senhas?status=lookup_error");
+    }
     const match = data.users.find((candidate) => candidate.email?.toLowerCase() === email);
     if (match) { targetUser = { id: match.id }; break; }
     if (data.users.length < 1000) break;
