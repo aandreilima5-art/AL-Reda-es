@@ -18,7 +18,7 @@ export default async function StudentDashboardPage() {
     .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
     .eq("student_id", user.id).eq("status", "active").order("created_at", { ascending: false });
   const { data: dashboardPosts, error: dashboardError } = await supabase.from("dashboard_content")
-    .select("id,content_type,title,body,pinned,starts_at")
+    .select("id,content_type,title,body,pinned,starts_at,course_id")
     .eq("published", true)
     .order("pinned", { ascending: false })
     .order("starts_at", { ascending: false });
