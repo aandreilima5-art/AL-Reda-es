@@ -30,11 +30,12 @@ security definer
 set search_path = ''
 as $$
 declare
-  current_limit bigint;
+  current_remaining bigint;
+  booked_count bigint;
+  desired_remaining bigint;
   delta integer;
   old_id uuid;
   old_student uuid;
-  old_delta integer;
   old_reason text;
   new_id uuid;
 begin
@@ -50,13 +51,13 @@ begin
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(request_key, 41));
-  select id, student_id, amount_delta, description
-    into old_id, old_student, old_delta, old_reason
+  select id, student_id, description
+    into old_id, old_student, old_reason
   from public.monitoring_credit_transactions
   where idempotency_key = request_key;
   if old_id is not null then
     if old_student <> target_student_id
-       or old_reason <> btrim(adjustment_reason) then
+       or old_reason not like btrim(adjustment_reason) || ' (limite definido: %' then
       raise exception 'A chave já foi utilizada para outra alteração.';
     end if;
     return old_id;
@@ -71,13 +72,23 @@ begin
   end if;
 
   select coalesce(sum(amount_delta), 0)
-    into current_limit
+    into current_remaining
   from public.monitoring_credit_transactions
   where student_id = target_student_id;
 
-  delta := target_limit - current_limit;
+  select coalesce(-sum(amount_delta), 0)
+    into booked_count
+  from public.monitoring_credit_transactions
+  where student_id = target_student_id and transaction_type = 'booking';
+
+  if target_limit < booked_count then
+    raise exception 'O limite não pode ser menor que a quantidade de monitorias já agendadas (%).', booked_count;
+  end if;
+
+  desired_remaining := target_limit - booked_count;
+  delta := desired_remaining - current_remaining;
   if delta = 0 then
-    raise exception 'Esse aluno já possui exatamente esse limite de monitorias.';
+    raise exception 'Esse aluno já possui esse limite máximo de monitorias.';
   end if;
 
   insert into public.monitoring_credit_transactions (
@@ -85,7 +96,7 @@ begin
     idempotency_key, created_by
   ) values (
     target_student_id, delta, 'adjustment',
-    btrim(adjustment_reason) || ' (limite definido: ' || target_limit::text || ')',
+    btrim(adjustment_reason) || ' (limite máximo definido: ' || target_limit::text || ')',
     request_key, (select auth.uid())
   )
   returning id into new_id;
