@@ -21,6 +21,8 @@ export async function saveDashboardContent(formData: FormData) {
   const body = String(formData.get("body") || "").trim();
   const startsInput = String(formData.get("starts_at") || "").trim();
   const endsInput = String(formData.get("ends_at") || "").trim();
+  const courseIdInput = String(formData.get("course_id") || "").trim();
+  const courseId = courseIdInput || null;
   const published = formData.get("published") === "on";
   const pinned = formData.get("pinned") === "on";
   if (!["weekly_topic", "announcement"].includes(contentType)) throw new Error("Tipo de publicação inválido.");
@@ -30,8 +32,12 @@ export async function saveDashboardContent(formData: FormData) {
   const endsAt = endsInput ? new Date(endsInput) : null;
   if (Number.isNaN(startsAt.getTime()) || (endsAt && Number.isNaN(endsAt.getTime()))) throw new Error("Informe datas válidas.");
   if (endsAt && endsAt <= startsAt) throw new Error("A data final precisa ser posterior à data inicial.");
+  if (courseId) {
+    const { data: course, error: courseError } = await supabase.from("courses").select("id").eq("id", courseId).maybeSingle();
+    if (courseError || !course) throw new Error("O curso selecionado não foi encontrado.");
+  }
   const payload = {
-    content_type: contentType, title, body, published, pinned,
+    content_type: contentType, title, body, course_id: courseId, published, pinned,
     starts_at: startsAt.toISOString(), ends_at: endsAt?.toISOString() || null,
     updated_at: new Date().toISOString()
   };
