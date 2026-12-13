@@ -274,7 +274,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare current_balance bigint;
 begin
   perform pg_catalog.pg_advisory_xact_lock(
