@@ -38,7 +38,7 @@ export default async function StudentMentorshipPage(){
  if(p?.role!=="student") redirect("/");
  const [{data:rows,error},{data:creditRows, error:creditError}]=await Promise.all([s.from("mentorship_enrollments")
   .select("id,mentor_id,status,starts_at,ends_at,mentorship_plans(title,description,duration_days),mentors:mentor_id(full_name)")
-  .eq("student_id",user.id).order("created_at",{ascending:false}),s.from("mentorship_credit_transactions").select("amount_delta,transaction_type,description,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(30)]);
+  .eq("student_id",user.id).order("created_at",{ascending:false}),s.from("mentorship_credit_transactions").select("amount_delta,transaction_type,description,created_at").eq("student_id",user.id).order("created_at",{ascending:false})]);
  const active=(rows||[]).find((r:any)=>r.status==="active");
  const mentorshipBalance=(creditRows||[]).reduce((sum:any,row:any)=>sum+Number(row.amount_delta),0);
  let study:any=null,goals:any[]=[],sessions:any[]=[],requests:any[]=[],windows:any[]=[];
