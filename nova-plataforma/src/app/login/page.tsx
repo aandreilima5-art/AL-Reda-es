@@ -44,7 +44,6 @@ export default function LoginPage() {
           message: profileError?.message,
           details: profileError?.details,
           hint: profileError?.hint,
-          status: profileError?.status,
           profileFound: Boolean(profile),
         });
         await supabase.auth.signOut();
