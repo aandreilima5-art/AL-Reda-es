@@ -6,7 +6,7 @@ import { createBillingProduct, updateBillingProduct } from "./actions";
 type Product = {
   id: string; product_type: string; title: string; description: string | null;
   price: number; essay_credits: number; monitoring_credits: number; mentorship_credits: number; interval_unit: string | null;
-  interval_count: number; is_active: boolean;
+  interval_count: number; is_active: boolean; display_location: "redacao" | "mentoria" | "both";
 };
 
 const intervals: Record<string, string> = { week: "semana(s)", month: "mês(es)", year: "ano(s)" };
@@ -18,6 +18,7 @@ function ProductFields({ product, prefix }: { product?: Product; prefix: string 
     <div><label htmlFor={prefix+"price"} className="mb-1 block text-xs font-semibold text-[#53645a]">Preço (R$)</label><input id={prefix+"price"} name="price" type="number" min="0.01" max="99999" step="0.01" required defaultValue={product?.price ?? ""} placeholder="49,90" className="w-full rounded-lg border border-[#dce4dc] px-3 py-2.5 text-sm"/></div>
     <div><label htmlFor={prefix+"type"} className="mb-1 block text-xs font-semibold text-[#53645a]">Modalidade</label><select id={prefix+"type"} name="product_type" defaultValue={product?.product_type || "essay_credit_pack"} className="w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2.5 text-sm"><option value="essay_credit_pack">Pacote avulso de créditos</option><option value="essay_subscription">Assinatura recorrente</option></select></div>
     <div><label htmlFor={prefix+"credits"} className="mb-1 block text-xs font-semibold text-[#53645a]">Créditos de correção</label><input id={prefix+"credits"} name="essay_credits" type="number" min="0" max="10000" step="1" required defaultValue={product?.essay_credits ?? 5} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2.5 text-sm"/></div><div><label htmlFor={prefix+"monitorcredits"} className="mb-1 block text-xs font-semibold text-[#53645a]">Créditos de monitoria</label><input id={prefix+"monitorcredits"} name="monitoring_credits" type="number" min="0" max="10000" step="1" required defaultValue={product?.monitoring_credits ?? 0} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2.5 text-sm"/></div><div><label htmlFor={prefix+"mentorcredits"} className="mb-1 block text-xs font-semibold text-[#53645a]">Créditos de mentoria</label><input id={prefix+"mentorcredits"} name="mentorship_credits" type="number" min="0" max="10000" step="1" required defaultValue={product?.mentorship_credits ?? 0} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2.5 text-sm"/></div>
+    <div><label htmlFor={prefix+"displaylocation"} className="mb-1 block text-xs font-semibold text-[#53645a]">Exibir em</label><select id={prefix+"displaylocation"} name="display_location" defaultValue={product?.display_location || "both"} className="w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2.5 text-sm"><option value="redacao">Somente redação</option><option value="mentoria">Somente mentoria</option><option value="both">Ambas</option></select></div>
     <div><label htmlFor={prefix+"interval"} className="mb-1 block text-xs font-semibold text-[#53645a]">Periodicidade (assinaturas)</label><select id={prefix+"interval"} name="interval_unit" defaultValue={product?.interval_unit || "month"} className="w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2.5 text-sm"><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select></div>
     <div><label htmlFor={prefix+"count"} className="mb-1 block text-xs font-semibold text-[#53645a]">A cada quantos períodos</label><input id={prefix+"count"} name="interval_count" type="number" min="1" max="24" step="1" required defaultValue={product?.interval_count ?? 1} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2.5 text-sm"/></div>
     <div className="md:col-span-2"><label htmlFor={prefix+"description"} className="mb-1 block text-xs font-semibold text-[#53645a]">Descrição</label><textarea id={prefix+"description"} name="description" rows={2} maxLength={500} defaultValue={product?.description || ""} placeholder="Explique o que está incluído." className="w-full rounded-lg border border-[#dce4dc] px-3 py-2.5 text-sm"/></div>
@@ -32,7 +33,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") redirect("/");
   const [{ data, error }, params] = await Promise.all([
-    supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count,is_active").order("created_at", { ascending: false }),
+    supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count,is_active,display_location").order("created_at", { ascending: false }),
     searchParams
   ]);
   const products = (data || []) as Product[];
