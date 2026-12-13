@@ -288,7 +288,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger mentorship_request_requires_credit
 before insert on public.mentorship_session_requests
