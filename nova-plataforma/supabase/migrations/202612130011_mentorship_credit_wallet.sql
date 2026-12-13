@@ -268,4 +268,30 @@ after update of status on public.mentorship_sessions
 for each row when (old.status = 'scheduled' and new.status = 'cancelled')
 execute function public.refund_mentorship_session_credit();
 
+
+create or replace function public.ensure_mentorship_credit_for_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare current_balance bigint;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.student_id::text, 8702)
+  );
+  select coalesce(sum(t.amount_delta),0) into current_balance
+  from public.mentorship_credit_transactions t
+  where t.student_id = new.student_id;
+  if current_balance < 1 then
+    raise exception 'Você precisa de pelo menos 1 crédito de mentoria para solicitar um encontro.';
+  end if;
+  return new;
+end;
+$;
+
+create trigger mentorship_request_requires_credit
+before insert on public.mentorship_session_requests
+for each row execute function public.ensure_mentorship_credit_for_request();
+
 commit;
