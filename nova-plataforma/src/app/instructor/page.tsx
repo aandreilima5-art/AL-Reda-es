@@ -36,7 +36,7 @@ export default async function InstructorDashboardPage() {
       <header className="border-b border-[#e1e7df] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">RSA</span>
             <span className="text-sm font-semibold tracking-tight text-[#174638]">Painel do instrutor</span>
           </Link>
           <span className="text-sm text-[#68756d]">{displayName}</span>
