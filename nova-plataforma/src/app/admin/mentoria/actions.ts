@@ -10,9 +10,7 @@ export async function promoteMentor(fd:FormData){
  const {supabase}=await adminClient();
  const profileId=String(fd.get("profile_id")||"");
  if(!profileId) throw new Error("Selecione uma conta.");
- const {data:target}=await supabase.from("profiles").select("id,role").eq("id",profileId).single();
- if(!target||target.role!=="student") throw new Error("Somente uma conta de aluno pode ser convertida em mentor.");
- const {error}=await supabase.from("profiles").update({role:"mentor"}).eq("id",profileId);
+ const {error}=await supabase.rpc("promote_student_to_mentor",{target_user_id:profileId});
  if(error) throw new Error(error.message);
  revalidatePath("/admin/mentoria");
  revalidatePath("/mentor");
