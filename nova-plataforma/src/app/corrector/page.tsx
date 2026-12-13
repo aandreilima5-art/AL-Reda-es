@@ -9,7 +9,8 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
   const {data:profile,error:profileError}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
-  if(profileError||profile?.role!=="corrector") redirect("/");
+  const {data:correctorAccess}=await supabase.from("corrector_profiles").select("profile_id").eq("profile_id",user.id).maybeSingle();
+  if(profileError||!profile||!["corrector","mentor"].includes(profile.role)||!correctorAccess) redirect("/");
   const [{data:rows,error},{count:completedCount}]=await Promise.all([
     supabase.from("essay_assignments").select("id,assigned_at,essays!inner(id,title,submitted_at,course_id,submission_text,storage_path,status)")
       .eq("corrector_id",user.id).eq("status","active").order("assigned_at",{ascending:true}),
