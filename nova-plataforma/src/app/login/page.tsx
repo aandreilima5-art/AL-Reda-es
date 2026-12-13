@@ -96,6 +96,7 @@ export default function LoginPage() {
           <p className="text-[#68756d]">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-[#477763] underline">Cadastre-se como aluno</Link></p>
         </div>
       </section>
+      {testimonials.length ? <section className="mt-10 w-full max-w-5xl"><p className="text-center text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Experiências de alunos</p><h2 className="mt-2 text-center text-2xl font-semibold text-[#173f33]">Quem confia, recomenda.</h2><div className="mt-5 grid gap-4 md:grid-cols-3">{testimonials.map((item) => <article key={item.id} className="rounded-2xl border border-[#e1e7df] bg-white p-5 shadow-sm"><div className="flex items-center gap-3">{item.photo_url ? <img src={item.photo_url} alt={item.student_name} className="h-12 w-12 rounded-full object-cover"/> : null}<div><h3 className="text-sm font-semibold text-[#174638]">{item.student_name}</h3><p className="text-xs text-[#68756d]">{item.course_name || "Aluno"}</p>{item.score_label ? <p className="mt-1 text-xs font-bold text-[#8b62bd]">{item.score_label}</p> : null}</div></div><p className="mt-4 text-sm leading-6 text-[#53645a]">“{item.feedback}”</p></article>)}</div></section> : null}
     </main>
   );
 }
