@@ -52,7 +52,6 @@ export default async function StudentMentorshipPage(){
   study=a.data;goals=b.data||[];sessions=c.data||[];requests=d.data||[];windows=e.data||[];
  }
  const slots=active?.mentor_id?buildAvailableSlots(windows,new Date()):[];
- const weekdays=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
  const requestStatus:any={pending:"Aguardando confirmação",approved:"Confirmada",rejected:"Recusada",cancelled:"Cancelada"};
  return <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-5xl">
   <Link href="/student" className="text-sm">← Área do aluno</Link>
