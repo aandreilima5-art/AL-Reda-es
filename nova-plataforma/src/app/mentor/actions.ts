@@ -68,34 +68,14 @@ export async function deleteWeeklyAvailability(fd:FormData){
 }
 
 export async function respondMentorshipSessionRequest(fd:FormData){
- const {supabase,user,role}=await mentorClient();
+ const {supabase}=await mentorClient();
  const id=String(fd.get("request_id")||"").trim();
  const decision=String(fd.get("decision")||"");
  const note=String(fd.get("mentor_note")||"").trim().slice(0,2000);
  if(!id||!["approved","rejected"].includes(decision)) throw new Error("Solicitação inválida.");
- let q=supabase.from("mentorship_session_requests").select("*").eq("id",id);
- if(role!=="admin") q=q.eq("mentor_id",user.id);
- const {data:req,error:readError}=await q.single();
- if(readError||!req) throw new Error("Solicitação não encontrada ou sem permissão.");
- if(req.status!=="pending") throw new Error("Esta solicitação já foi respondida.");
- if(decision==="rejected"){
-  const {error}=await supabase.from("mentorship_session_requests").update({status:"rejected",mentor_note:note}).eq("id",id);
-  if(error) throw new Error(error.message);
- }else{
-  const start=new Date(req.requested_at), end=new Date(start.getTime()+req.duration_minutes*60000);
-  const {data:enrollments,error:enrollmentError}=await supabase.from("mentorship_enrollments").select("id").eq("mentor_id",req.mentor_id).eq("status","active");
-  if(enrollmentError) throw new Error(enrollmentError.message);
-  const ids=(enrollments||[]).map((x:any)=>x.id);
-  if(ids.length){
-   const {data:existing,error}=await supabase.from("mentorship_sessions").select("scheduled_at,duration_minutes,status").in("enrollment_id",ids).eq("status","scheduled");
-   if(error) throw new Error(error.message);
-   const conflict=(existing||[]).some((x:any)=>{const a=new Date(x.scheduled_at).getTime(),b=a+Number(x.duration_minutes)*60000;return start.getTime()<b&&end.getTime()>a;});
-   if(conflict) throw new Error("Esse horário já foi ocupado por outro encontro. Recuse a solicitação e peça ao aluno para escolher outro.");
-  }
-  const {data:session,error:sessionError}=await supabase.from("mentorship_sessions").insert({enrollment_id:req.enrollment_id,scheduled_at:req.requested_at,duration_minutes:req.duration_minutes,notes:note||req.student_note||null,status:"scheduled",created_by:user.id}).select("id").single();
-  if(sessionError||!session) throw new Error(sessionError?.message||"Não foi possível confirmar o encontro.");
-  const {error:updateError}=await supabase.from("mentorship_session_requests").update({status:"approved",mentor_note:note,session_id:session.id}).eq("id",id);
-  if(updateError) throw new Error(updateError.message);
- }
+ const {error}=await supabase.rpc("mentor_respond_mentorship_session_request",{
+  target_request_id:id,decision,mentor_message:note||null
+ });
+ if(error) throw new Error(error.message);
  revalidatePath("/mentor"); revalidatePath("/mentor/agenda"); revalidatePath("/student/mentoria");
 }
