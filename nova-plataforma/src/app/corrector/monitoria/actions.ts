@@ -10,7 +10,7 @@ async function requireCorrector() {
   if (!user) redirect("/login");
   const { data } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   const { data: correctorAccess } = await supabase.from("corrector_profiles").select("profile_id,is_available").eq("profile_id", user.id).maybeSingle();
-  if (!data || !["corrector","mentor"].includes(data.role) || !correctorAccess?.is_available) throw new Error("Apenas corretores ativos podem acessar a agenda.");
+  if (!data || !["corrector","mentor"].includes(data.role) || !correctorAccess) throw new Error("Apenas corretores habilitados podem acessar a agenda.");
   return { supabase, user };
 }
 
