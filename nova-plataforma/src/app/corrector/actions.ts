@@ -13,7 +13,8 @@ async function requireCorrector() {
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
-  if(profile?.role!=="corrector") throw new Error("Acesso exclusivo para corretores.");
+  const {data:correctorAccess}=await supabase.from("corrector_profiles").select("profile_id,is_available").eq("profile_id",user.id).maybeSingle();
+  if(!profile||!["corrector","mentor"].includes(profile.role)||!correctorAccess?.is_available) throw new Error("Acesso exclusivo para corretores ativos.");
   return {supabase,user};
 }
 
