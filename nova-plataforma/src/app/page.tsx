@@ -1,5 +1,6 @@
 import Link from "next/link";
 import MarketingNav from "@/components/marketing-nav";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const features = [
   ["Temas para praticar", "Propostas direcionadas aos principais concursos e bancas."],
@@ -36,7 +37,7 @@ export default function HomePage() {
         <div className="mt-9 grid gap-4 md:grid-cols-3">{features.map(([title,body],i)=><article key={title} className="rounded-2xl border border-white/10 bg-white/[.045] p-6"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a78bfa]/15 font-black text-[#c4b5fd]">0{i+1}</span><h3 className="mt-5 text-lg font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{body}</p></article>)}</div>
         <div className="mt-12 flex flex-col items-start justify-between gap-5 rounded-3xl border border-[#a78bfa]/25 bg-gradient-to-r from-[#392b5b]/70 to-[#103c50]/70 p-8 md:flex-row md:items-center"><div><p className="text-sm font-bold text-[#c4b5fd]">Precisa de orientação nos estudos?</p><h2 className="mt-2 text-2xl font-bold">Conheça nossa área de mentoria.</h2></div><Link href="/mentoria" className="rounded-full bg-[#a78bfa] px-6 py-3 font-bold text-[#1d1530] hover:bg-[#c4b5fd]">Explorar mentoria →</Link></div>
       </section>
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} Redações S.A. • Educação e preparação.</footer>
+      {reviews.length ? <section className="border-t border-white/10 bg-[#081b2d] px-6 py-16"><div className="mx-auto max-w-7xl"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#a78bfa]">Quem já estudou com a gente</p><h2 className="mt-3 text-3xl font-bold text-white sm:text-4xl">Histórias reais. Resultados que inspiram.</h2><div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{reviews.map((item) => <article key={item.id} className="rounded-2xl border border-white/10 bg-white/[.06] p-6"><div className="flex items-center gap-4">{item.photo_url ? <img src={item.photo_url} alt={item.student_name} className="h-14 w-14 rounded-full border-2 border-[#20d6a0]/50 object-cover"/> : null}<div><h3 className="font-bold text-white">{item.student_name}</h3><p className="text-xs text-slate-400">{item.course_name || "Aluno Redações S.A."}</p>{item.score_label ? <p className="mt-1 text-sm font-bold text-[#69f0c4]">{item.score_label}</p> : null}</div></div><p className="mt-5 text-sm leading-7 text-slate-300">“{item.feedback}”</p></article>)}</div></div></section> : null}\n      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} Redações S.A. • Educação e preparação.</footer>
     </main>
   );
 }
