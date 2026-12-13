@@ -34,7 +34,7 @@ export default function SignupPage() {
   }
 
   return <main className="flex min-h-screen items-center justify-center bg-[#f5f6f1] px-5 py-12"><section className="w-full max-w-md rounded-3xl border border-[#e1e7df] bg-white p-8 shadow-sm sm:p-10">
-    <Link href="/" className="mb-8 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#174638] text-lg font-semibold text-[#f3f1e9]">AM</Link>
+    <Link href="/" className="mb-8 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#174638] text-lg font-semibold text-[#f3f1e9]">RSA</Link>
     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Nova conta</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Crie seu acesso.</h1>
     <p className="mt-2 text-sm leading-6 text-[#68756d]">O cadastro público cria uma conta de aluno. Outros perfis são liberados somente pelo administrador.</p>
     <form onSubmit={submit} className="mt-7 space-y-4">
