@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MarketingNav from "@/components/marketing-nav";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const money = (value: number) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -11,7 +12,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
       .eq("is_active", true).in("product_type", ["essay_subscription", "essay_credit_pack"]).order("price", { ascending: true }),
     searchParams
   ]);
-  return <main className="min-h-screen bg-[#f5f6f1] px-6 py-14 text-[#20382d]"><div className="mx-auto max-w-6xl">
+  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><MarketingNav active="redacao" /><div className="mx-auto max-w-6xl px-6 py-14">
     <Link href="/" className="text-sm font-semibold text-[#477763]">← Voltar ao início</Link>
     <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Redações S.A.</p>
     <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#173f33]">Escolha seu plano</h1>
