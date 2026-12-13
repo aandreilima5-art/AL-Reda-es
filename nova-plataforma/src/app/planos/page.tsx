@@ -16,31 +16,22 @@ type Product = {
   mentorship_credits: number;
   interval_unit: string | null;
   interval_count: number;
+  display_location: "redacao" | "mentoria" | "both";
 };
 
 export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; aba?: string }> }) {
   const supabase = await createSupabaseServerClient();
   const [{ data }, params] = await Promise.all([
-    supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count")
+    supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count,display_location")
       .eq("is_active", true).in("product_type", ["essay_subscription", "essay_credit_pack", "mentorship_credit_pack"]).order("price", { ascending: true }),
     searchParams
   ]);
 
   const products = (data || []) as Product[];
   const activeTab = params.aba === "mentoria" ? "mentoria" : "redacao";
-  const essayProducts = products.filter(product =>
-    product.product_type === "essay_subscription" ||
-    product.product_type === "essay_credit_pack" &&
-      (product.essay_credits > 0 || product.monitoring_credits > 0)
+  const visibleProducts = products.filter(product =>
+    product.display_location === "both" || product.display_location === activeTab
   );
-  const mentorshipProducts = products.filter(product =>
-    product.product_type === "mentorship_credit_pack" ||
-    (product.product_type === "essay_credit_pack" &&
-      product.essay_credits === 0 &&
-      product.monitoring_credits === 0 &&
-      product.mentorship_credits > 0)
-  );
-  const visibleProducts = activeTab === "mentoria" ? mentorshipProducts : essayProducts;
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
     <MarketingNav active="redacao" />
