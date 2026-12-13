@@ -13,7 +13,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   ]);
   return <main className="min-h-screen bg-[#f5f6f1] px-6 py-14 text-[#20382d]"><div className="mx-auto max-w-6xl">
     <Link href="/" className="text-sm font-semibold text-[#477763]">← Voltar ao início</Link>
-    <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">AM Redações</p>
+    <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Redações S.A.</p>
     <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#173f33]">Escolha seu plano</h1>
     <p className="mt-3 max-w-2xl text-sm leading-6 text-[#68756d]">Escolha sua oferta, faça o PIX e envie o comprovante. A liberação ocorre após a conferência do pagamento.</p>
     {params.submitted ? <p role="status" className="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">Comprovante enviado! Seu pedido está aguardando análise.</p> : null}
