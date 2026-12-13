@@ -5,28 +5,102 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const money = (value: number) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const intervals: Record<string, string> = { week: "semana", month: "mês", year: "ano" };
 
-export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
+type Product = {
+  id: string;
+  product_type: string;
+  title: string;
+  description: string | null;
+  price: number | string;
+  essay_credits: number;
+  monitoring_credits: number;
+  mentorship_credits: number;
+  interval_unit: string | null;
+  interval_count: number;
+};
+
+export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; aba?: string }> }) {
   const supabase = await createSupabaseServerClient();
   const [{ data }, params] = await Promise.all([
     supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count")
       .eq("is_active", true).in("product_type", ["essay_subscription", "essay_credit_pack", "mentorship_credit_pack"]).order("price", { ascending: true }),
     searchParams
   ]);
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><MarketingNav active="redacao" /><div className="mx-auto max-w-6xl px-6 py-14">
-    <Link href="/" className="text-sm font-semibold text-[#477763]">← Voltar ao início</Link>
-    <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Redações S.A.</p>
-    <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#173f33]">Escolha seu plano</h1>
-    <p className="mt-3 max-w-2xl text-sm leading-6 text-[#68756d]">Escolha sua oferta, faça o PIX e envie o comprovante. A liberação ocorre após a conferência do pagamento.</p>
-    {params.submitted ? <p role="status" className="mt-6 rounded-xl bg-green-50 p-4 text-sm text-green-800">Comprovante enviado! Seu pedido está aguardando análise.</p> : null}
-    <div className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{(data || []).map(product => <article key={product.id} className="rounded-2xl border border-[#e1e7df] bg-white p-6 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">{product.product_type === "essay_subscription" ? "Renovação manual" : "Pacote de créditos"}</p>
-      <h2 className="mt-2 text-xl font-semibold text-[#174638]">{product.title}</h2>
-      <p className="mt-2 min-h-12 text-sm leading-6 text-[#68756d]">{product.description || "Créditos independentes para correção, monitoria e mentoria."}</p>
-      <p className="mt-5 text-3xl font-semibold text-[#174638]">{money(Number(product.price))}</p>
-      <p className="mt-2 text-sm text-[#53645a]">{product.essay_credits+" correção · "+product.monitoring_credits+" monitoria · "+product.mentorship_credits+" mentoria"}{product.product_type === "essay_subscription" ? " por "+(product.interval_count > 1 ? product.interval_count+" " : "")+intervals[product.interval_unit || "month"] : " sem recorrência"}</p>
-      <Link href={"/planos/comprar/"+product.id} className="mt-6 inline-flex w-full justify-center rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Comprar por PIX</Link>
-    </article>)}</div>
-    {!data?.length ? <p className="mt-8 rounded-2xl border border-dashed border-[#cbd8cd] bg-white p-8 text-center text-sm text-[#68756d]">Os planos estarão disponíveis em breve.</p> : null}
-    <p className="mt-8 text-xs text-[#78857b]">Os planos com periodicidade não têm cobrança automática: cada renovação deverá ser paga manualmente por PIX e aprovada pela equipe.</p>
-  </div></main>;
+
+  const products = (data || []) as Product[];
+  const activeTab = params.aba === "mentoria" ? "mentoria" : "redacao";
+  const essayProducts = products.filter(product =>
+    product.product_type === "essay_subscription" ||
+    product.product_type === "essay_credit_pack" &&
+      (product.essay_credits > 0 || product.monitoring_credits > 0)
+  );
+  const mentorshipProducts = products.filter(product =>
+    product.product_type === "mentorship_credit_pack" ||
+    (product.product_type === "essay_credit_pack" &&
+      product.essay_credits === 0 &&
+      product.monitoring_credits === 0 &&
+      product.mentorship_credits > 0)
+  );
+  const visibleProducts = activeTab === "mentoria" ? mentorshipProducts : essayProducts;
+
+  return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
+    <MarketingNav active="redacao" />
+    <div className="mx-auto max-w-6xl px-6 py-14">
+      <Link href="/" className="text-sm font-semibold text-[#087F9B] hover:underline">← Voltar ao início</Link>
+      <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]">Redações S.A.</p>
+      <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#173B4A]">Planos e serviços</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#58717B]">Escolha entre os planos de redação e os planos de mentoria. Cada modalidade tem sua própria área e seus créditos são independentes.</p>
+
+      {params.submitted ? <p role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Comprovante enviado! Seu pedido está aguardando análise.</p> : null}
+
+      <div className="mt-9 inline-flex rounded-2xl border border-[#D4E8ED] bg-white p-1.5 shadow-sm" role="tablist" aria-label="Categoria de planos">
+        <Link href="/planos?aba=redacao" role="tab" aria-selected={activeTab === "redacao"}
+          className={`rounded-xl px-6 py-3 text-sm font-semibold transition ${activeTab === "redacao" ? "bg-[#087F9B] text-white shadow-sm" : "text-[#58717B] hover:bg-[#EFF8FA]"}`}>
+          Planos de redação
+        </Link>
+        <Link href="/planos?aba=mentoria" role="tab" aria-selected={activeTab === "mentoria"}
+          className={`rounded-xl px-6 py-3 text-sm font-semibold transition ${activeTab === "mentoria" ? "bg-[#8A70B8] text-white shadow-sm" : "text-[#58717B] hover:bg-[#F4F0FA]"}`}>
+          Planos de mentoria
+        </Link>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-[#D4E8ED] bg-white/80 p-5">
+        <p className="text-sm font-semibold text-[#173B4A]">{activeTab === "mentoria" ? "Mentoria individual" : "Correção e monitoria de redação"}</p>
+        <p className="mt-1 text-sm leading-6 text-[#58717B]">
+          {activeTab === "mentoria"
+            ? "Adquira créditos exclusivos para agendar seus encontros de mentoria. Eles não se misturam aos créditos de redação."
+            : "Escolha créditos para correção e monitoria. Os saldos são independentes e ficam disponíveis na sua conta após a aprovação do pagamento."}
+        </p>
+      </div>
+
+      <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {visibleProducts.map(product => <article key={product.id} className="rounded-2xl border border-[#D4E8ED] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+          <p className={`text-xs font-semibold uppercase tracking-wide ${activeTab === "mentoria" ? "text-[#8A70B8]" : "text-[#087F9B]"}`}>
+            {product.product_type === "essay_subscription" ? "Plano periódico" : "Pacote de créditos"}
+          </p>
+          <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
+          <p className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">{product.description || (activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para utilizar nos serviços de redação.")}</p>
+          <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
+          <div className="mt-3 space-y-1 text-sm text-[#58717B]">
+            {activeTab === "mentoria" ? <>
+              <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p>
+              <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p>
+            </> : <>
+              <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p>
+              <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria</p>
+              {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos adicionais de mentoria</p> : null}
+              {product.product_type === "essay_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
+            </>}
+          </div>
+          <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>Comprar por PIX</Link>
+        </article>)}
+      </div>
+
+      {!visibleProducts.length ? <div className="mt-6 rounded-2xl border border-dashed border-[#BFD9E0] bg-white p-10 text-center">
+        <p className="font-semibold text-[#173B4A]">Planos disponíveis em breve</p>
+        <p className="mt-2 text-sm text-[#58717B]">{activeTab === "mentoria" ? "Ainda não há pacotes de mentoria publicados." : "Ainda não há planos de redação publicados."}</p>
+      </div> : null}
+
+      <p className="mt-8 text-xs leading-5 text-[#71858D]">Os pagamentos são realizados por PIX. O acesso e os créditos são liberados após a conferência e aprovação do comprovante pela equipe.</p>
+    </div>
+  </main>;
 }
