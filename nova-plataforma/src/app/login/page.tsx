@@ -10,7 +10,15 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);\n  const [testimonials, setTestimonials] = useState<any[]>([]);\n\n  useEffect(() => {\n    const supabase = createSupabaseBrowserClient();\n    supabase.from("student_testimonials").select("id, student_name, course_name, feedback, score_label, photo_path").eq("is_published", true).eq("show_login", true).order("sort_order").order("created_at", { ascending: false }).limit(3).then(({ data }) => {\n      if (data) setTestimonials(data.map((item) => ({ ...item, photo_url: item.photo_path ? supabase.storage.from("student-testimonials").getPublicUrl(item.photo_path).data.publicUrl : null })));\n    });\n  }, []);
+  const [loading, setLoading] = useState(false);
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    supabase.from("student_testimonials").select("id, student_name, course_name, feedback, score_label, photo_path").eq("is_published", true).eq("show_login", true).order("sort_order").order("created_at", { ascending: false }).limit(3).then(({ data }) => {
+      if (data) setTestimonials(data.map((item) => ({ ...item, photo_url: item.photo_path ? supabase.storage.from("student-testimonials").getPublicUrl(item.photo_path).data.publicUrl : null })));
+    });
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
