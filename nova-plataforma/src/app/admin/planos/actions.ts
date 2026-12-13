@@ -18,14 +18,17 @@ function readProduct(formData: FormData) {
   const description = String(formData.get("description") || "").trim();
   const productType = String(formData.get("product_type") || "");
   const price = Number(String(formData.get("price") || "").replace(",", "."));
-  const credits = Number(formData.get("essay_credits"));
+  const essayCredits = Number(formData.get("essay_credits"));
+  const mentorshipCredits = Number(formData.get("mentorship_credits"));
   const intervalUnit = String(formData.get("interval_unit") || "");
   const intervalCount = Number(formData.get("interval_count") || 1);
   const isActive = formData.get("is_active") === "on";
   if (!title || title.length > 100) throw new Error("Informe um nome com até 100 caracteres.");
-  if (!["essay_subscription", "essay_credit_pack"].includes(productType)) throw new Error("Tipo de plano inválido.");
+  if (!["essay_subscription", "essay_credit_pack", "mentorship_credit_pack"].includes(productType)) throw new Error("Tipo de plano inválido.");
   if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
-  if (!Number.isInteger(credits) || credits < 1 || credits > 10000) throw new Error("Informe uma quantidade de créditos entre 1 e 10.000.");
+  if (productType === "mentorship_credit_pack") {
+    if (!Number.isInteger(mentorshipCredits) || mentorshipCredits < 1 || mentorshipCredits > 10000) throw new Error("Informe de 1 a 10.000 créditos de mentoria.");
+  } else if (!Number.isInteger(essayCredits) || essayCredits < 1 || essayCredits > 10000) throw new Error("Informe de 1 a 10.000 créditos de correção.");
   if (productType === "essay_subscription" && !["week", "month", "year"].includes(intervalUnit)) throw new Error("Selecione a periodicidade.");
   if (productType === "essay_subscription" && (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 24)) throw new Error("Periodicidade inválida.");
   return {
@@ -34,7 +37,8 @@ function readProduct(formData: FormData) {
     description: description || null,
     price,
     currency: "BRL",
-    essay_credits: credits,
+    essay_credits: productType === "mentorship_credit_pack" ? 0 : essayCredits,
+    mentorship_credits: productType === "mentorship_credit_pack" ? mentorshipCredits : 0,
     interval_unit: productType === "essay_subscription" ? intervalUnit : null,
     interval_count: productType === "essay_subscription" ? intervalCount : 1,
     is_active: isActive
