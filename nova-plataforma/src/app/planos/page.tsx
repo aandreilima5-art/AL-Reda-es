@@ -9,7 +9,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   const supabase = await createSupabaseServerClient();
   const [{ data }, params] = await Promise.all([
     supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count")
-      .eq("is_active", true).in("product_type", ["essay_subscription", "essay_credit_pack"]).order("price", { ascending: true }),
+      .eq("is_active", true).in("product_type", ["essay_subscription", "essay_credit_pack", "mentorship_credit_pack"]).order("price", { ascending: true }),
     searchParams
   ]);
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><MarketingNav active="redacao" /><div className="mx-auto max-w-6xl px-6 py-14">
