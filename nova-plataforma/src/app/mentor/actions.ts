@@ -48,6 +48,18 @@ export async function saveWeeklyAvailability(fd:FormData){
  const ends=String(fd.get("ends_at")||"");
  const slot=Number(fd.get("slot_minutes")||30);
  if(!Number.isInteger(weekday)||weekday<0||weekday>6||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(starts)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(ends)||ends<=starts||![30,45,60,90,120].includes(slot)) throw new Error("Confira o dia, os horários e a duração.");
+ let overlapQuery=supabase.from("mentorship_weekly_availability").select("id,starts_at,ends_at").eq("mentor_id",user.id).eq("weekday",weekday).eq("active",true);
+ if(id) overlapQuery=overlapQuery.neq("id",id);
+ const {data:existing,error:overlapError}=await overlapQuery;
+ if(overlapError) throw new Error(overlapError.message);
+ const startMinutes=Number(starts.slice(0,2))*60+Number(starts.slice(3,5));
+ const endMinutes=Number(ends.slice(0,2))*60+Number(ends.slice(3,5));
+ const hasOverlap=(existing||[]).some((x:any)=>{
+  const a=Number(String(x.starts_at).slice(0,2))*60+Number(String(x.starts_at).slice(3,5));
+  const b=Number(String(x.ends_at).slice(0,2))*60+Number(String(x.ends_at).slice(3,5));
+  return startMinutes<b&&endMinutes>a;
+ });
+ if(hasOverlap) throw new Error("Essa faixa se sobrepõe a outra disponibilidade do mesmo dia.");
  const payload={mentor_id:user.id,weekday,starts_at:starts,ends_at:ends,slot_minutes:slot,active:true};
  const result=id
   ? await supabase.from("mentorship_weekly_availability").update(payload).eq("id",id).eq("mentor_id",user.id)
