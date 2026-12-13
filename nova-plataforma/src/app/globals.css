@@ -47,29 +47,29 @@ body{background-image:radial-gradient(ellipse at 12% 0%,rgba(32,214,160,.10),tra
 body::before{opacity:.055}
 main.min-h-screen{background:transparent!important}
 main:not([class*="bg-[#0b2238]"]){color:#edf4fa}
-main [class*="bg-white"],main [class*="bg-gray-50"],main [class*="bg-slate-50"],main [class*="bg-[#fff"],main [class*="bg-[#f"]{
+main:not(.rsa-marketing-page) [class*="bg-white"],main:not(.rsa-marketing-page) [class*="bg-gray-50"],main:not(.rsa-marketing-page) [class*="bg-slate-50"],main:not(.rsa-marketing-page) [class*="bg-[#fff"],main:not(.rsa-marketing-page) [class*="bg-[#f"]{
   background-color:#132f49!important;
   color:#edf4fa;
 }
-main [class*="border-gray"],main [class*="border-slate"],main [class*="border-[#"]{border-color:var(--rsa-border)!important}
-main [class*="text-gray-"],main [class*="text-slate-500"],main [class*="text-slate-600"],main [class*="text-slate-700"],main [class*="text-[#526"],main [class*="text-[#687"]{color:#b6c6d3!important}
-main [class*="text-black"],main [class*="text-[#1"],main [class*="text-[#2"]{color:#edf4fa}
-main input,main textarea,main select{
+main:not(.rsa-marketing-page) [class*="border-gray"],main:not(.rsa-marketing-page) [class*="border-slate"],main:not(.rsa-marketing-page) [class*="border-[#"]{border-color:var(--rsa-border)!important}
+main:not(.rsa-marketing-page) [class*="text-gray-"],main:not(.rsa-marketing-page) [class*="text-slate-500"],main:not(.rsa-marketing-page) [class*="text-slate-600"],main:not(.rsa-marketing-page) [class*="text-slate-700"],main:not(.rsa-marketing-page) [class*="text-[#526"],main:not(.rsa-marketing-page) [class*="text-[#687"]{color:#b6c6d3!important}
+main:not(.rsa-marketing-page) [class*="text-black"],main:not(.rsa-marketing-page) [class*="text-[#1"],main:not(.rsa-marketing-page) [class*="text-[#2"]{color:#edf4fa}
+main:not(.rsa-marketing-page) input,main:not(.rsa-marketing-page) textarea,main:not(.rsa-marketing-page) select{
   background:#0b2238!important;color:#f1f6fb!important;border:1px solid rgba(190,211,231,.22)!important;border-radius:10px;
 }
-main input::placeholder,main textarea::placeholder{color:#8298aa!important}
-main input:focus,main textarea:focus,main select:focus{outline:2px solid rgba(167,139,250,.45);border-color:#a78bfa!important}
-main button:not([class*="bg-[#20d6a0]"]):not([class*="bg-[#a78bfa]"]):not([class*="bg-[#087f9b]"]){
+main:not(.rsa-marketing-page) input::placeholder,main:not(.rsa-marketing-page) textarea::placeholder{color:#8298aa!important}
+main:not(.rsa-marketing-page) input:focus,main:not(.rsa-marketing-page) textarea:focus,main:not(.rsa-marketing-page) select:focus{outline:2px solid rgba(167,139,250,.45);border-color:#a78bfa!important}
+main:not(.rsa-marketing-page) button:not([class*="bg-[#20d6a0]"]):not([class*="bg-[#a78bfa]"]):not([class*="bg-[#087f9b]"]){
   border-color:var(--rsa-border);
 }
-main a{transition:color .18s ease,background-color .18s ease,border-color .18s ease}
-main table{color:#edf4fa}
-main th{color:#dce8f1}
-main td,main th{border-color:var(--rsa-border)}
-main [class*="shadow"]{--tw-shadow-color:rgba(0,0,0,.22)}
-main [class*="rounded"][class*="border"]{border-color:var(--rsa-border)}
-main [class*="bg-[#087f9b]"],main [class*="bg-[#174638]"]{color:white!important}
-main [class*="bg-[#eee8f7]"],main [class*="bg-[#e5f1f5]"]{background-color:rgba(167,139,250,.14)!important}
+main:not(.rsa-marketing-page) a{transition:color .18s ease,background-color .18s ease,border-color .18s ease}
+main:not(.rsa-marketing-page) table{color:#edf4fa}
+main:not(.rsa-marketing-page) th{color:#dce8f1}
+main:not(.rsa-marketing-page) td,main:not(.rsa-marketing-page) th{border-color:var(--rsa-border)}
+main:not(.rsa-marketing-page) [class*="shadow"]{--tw-shadow-color:rgba(0,0,0,.22)}
+main:not(.rsa-marketing-page) [class*="rounded"][class*="border"]{border-color:var(--rsa-border)}
+main:not(.rsa-marketing-page) [class*="bg-[#087f9b]"],main:not(.rsa-marketing-page) [class*="bg-[#174638]"]{color:white!important}
+main:not(.rsa-marketing-page) [class*="bg-[#eee8f7]"],main:not(.rsa-marketing-page) [class*="bg-[#e5f1f5]"]{background-color:rgba(167,139,250,.14)!important}
 @media(prefers-reduced-motion:no-preference){
-  main a,main button{transition-duration:180ms}
+  main:not(.rsa-marketing-page) a,main:not(.rsa-marketing-page) button{transition-duration:180ms}
 }
