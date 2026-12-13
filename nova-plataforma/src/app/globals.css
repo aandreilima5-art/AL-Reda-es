@@ -73,3 +73,33 @@ main:not(.rsa-marketing-page) [class*="bg-[#eee8f7]"],main:not(.rsa-marketing-pa
 @media(prefers-reduced-motion:no-preference){
   main:not(.rsa-marketing-page) a,main:not(.rsa-marketing-page) button{transition-duration:180ms}
 }
+
+/* Camada visual tecnológica — dashboards, planos e autenticação */
+:root{--rsa-bg:#081d30;--rsa-surface:#102b43;--rsa-surface-2:#153650;--rsa-line:rgba(174,205,229,.16);--rsa-text:#edf5fb;--rsa-sub:#a9bdcc;--rsa-green:#20d6a0;--rsa-purple:#a78bfa}
+html,body{background-color:var(--rsa-bg)!important;color:var(--rsa-text)}
+body{background-image:radial-gradient(ellipse at 12% 4%,rgba(32,214,160,.10),transparent 32%),radial-gradient(ellipse at 88% 12%,rgba(167,139,250,.12),transparent 30%),linear-gradient(145deg,#0b2238 0%,#081d30 72%,#111f3a 100%)!important}
+body::before{background-image:linear-gradient(rgba(182,211,233,.12) 1px,transparent 1px)!important;background-size:100% 42px!important;opacity:.16!important}
+main:not(.rsa-marketing-page){background:transparent!important;color:var(--rsa-text)!important}
+main:not(.rsa-marketing-page) header{background:rgba(7,25,42,.88)!important;border-bottom:1px solid var(--rsa-line)!important;backdrop-filter:blur(16px)}
+main:not(.rsa-marketing-page) header a{color:#f4f8fc!important}
+main:not(.rsa-marketing-page) h1,main:not(.rsa-marketing-page) h2,main:not(.rsa-marketing-page) h3{color:#f2f7fb!important;letter-spacing:-.025em}
+main:not(.rsa-marketing-page) p{color:var(--rsa-sub)}
+main:not(.rsa-marketing-page) [class*="rounded-2xl"][class*="border"],main:not(.rsa-marketing-page) [class*="rounded-3xl"][class*="border"],main:not(.rsa-marketing-page) article{background:linear-gradient(145deg,rgba(19,48,73,.96),rgba(12,35,56,.96))!important;border-color:var(--rsa-line)!important;box-shadow:0 16px 38px rgba(0,0,0,.16)}
+main:not(.rsa-marketing-page) [class*="bg-white"],main:not(.rsa-marketing-page) [class*="bg-[#f5f6f1]"],main:not(.rsa-marketing-page) [class*="bg-[#eef4ee]"],main:not(.rsa-marketing-page) [class*="bg-[#f3f1e9]"]{background-color:var(--rsa-surface)!important;color:var(--rsa-text)!important}
+main:not(.rsa-marketing-page) [class*="text-[#174638]"],main:not(.rsa-marketing-page) [class*="text-[#173f33]"],main:not(.rsa-marketing-page) [class*="text-[#20382d]"],main:not(.rsa-marketing-page) [class*="text-[#34483d]"]{color:#eaf4fa!important}
+main:not(.rsa-marketing-page) [class*="text-[#477763]"],main:not(.rsa-marketing-page) [class*="text-[#668173]"],main:not(.rsa-marketing-page) [class*="text-[#68756d]"],main:not(.rsa-marketing-page) [class*="text-[#53645a]"],main:not(.rsa-marketing-page) [class*="text-[#7b887f]"]{color:#a9bdcc!important}
+main:not(.rsa-marketing-page) [class*="border-[#e1e7df]"],main:not(.rsa-marketing-page) [class*="border-[#cbd8cd]"],main:not(.rsa-marketing-page) [class*="border-[#dce4dc]"]{border-color:var(--rsa-line)!important}
+main:not(.rsa-marketing-page) a[class*="bg-[#174638]"],main:not(.rsa-marketing-page) button[class*="bg-[#174638]"]{background:linear-gradient(110deg,#20d6a0,#16b88f)!important;color:#05283a!important;border:0!important;box-shadow:0 8px 22px rgba(32,214,160,.16)}
+main:not(.rsa-marketing-page) a[class*="bg-[#174638]"]:hover,main:not(.rsa-marketing-page) button[class*="bg-[#174638]"]:hover{filter:brightness(1.08);transform:translateY(-1px)}
+main:not(.rsa-marketing-page) a[class*="border"][class*="bg-white"]{background:rgba(255,255,255,.045)!important;color:#eaf4fa!important}
+main:not(.rsa-marketing-page) input,main:not(.rsa-marketing-page) textarea,main:not(.rsa-marketing-page) select{background:#091f33!important;color:#f2f7fb!important;border:1px solid rgba(174,205,229,.22)!important;border-radius:12px}
+main:not(.rsa-marketing-page) input::placeholder,main:not(.rsa-marketing-page) textarea::placeholder{color:#8199aa!important}
+main:not(.rsa-marketing-page) input:focus,main:not(.rsa-marketing-page) textarea:focus,main:not(.rsa-marketing-page) select:focus{outline:2px solid rgba(167,139,250,.48);border-color:#a78bfa!important}
+main:not(.rsa-marketing-page) table{color:#eaf4fa!important}
+main:not(.rsa-marketing-page) th{color:#c7d8e5!important;background:rgba(255,255,255,.035)}
+main:not(.rsa-marketing-page) td,main:not(.rsa-marketing-page) th{border-color:var(--rsa-line)!important}
+main:not(.rsa-marketing-page) [class*="bg-red-50"],main:not(.rsa-marketing-page) [class*="bg-green-50"]{background:rgba(255,255,255,.06)!important;color:#f2f7fb!important}
+main:not(.rsa-marketing-page) [class*="text-red-700"],main:not(.rsa-marketing-page) [class*="text-green-800"]{color:#ffb4b0!important}
+main:not(.rsa-marketing-page) [class*="bg-[#174638]"]{background:linear-gradient(110deg,#20d6a0,#16b88f)!important;color:#05283a!important}
+main:not(.rsa-marketing-page) [class*="bg-[#eef4ee]"],main:not(.rsa-marketing-page) [class*="bg-[#edf2ec]"]{background:rgba(167,139,250,.12)!important}
+@media(max-width:640px){main:not(.rsa-marketing-page) header>div{gap:12px}main:not(.rsa-marketing-page) [class*="px-6"]{padding-left:1rem;padding-right:1rem}}
