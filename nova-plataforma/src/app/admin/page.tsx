@@ -43,6 +43,7 @@ export default async function AdminDashboardPage() {
             { title: "Gestão de mentoria", description: "Criar planos, matricular alunos e atribuir mentores.", href: "/admin/mentoria" },
             { title: "Cursos", description: "Criar cursos, editar informações, capas e controlar publicação.", href: "/admin/cursos" },
             { title: "Identidade visual", description: "Personalizar o fundo geral da plataforma.", href: "/admin/visual" },
+            { title: "Depoimentos de alunos", description: "Adicionar fotos, feedbacks e notas para a página inicial e login.", href: "/admin/depoimentos" },
             { title: "Matrículas", description: "Vincular alunos aos cursos e gerenciar acessos.", href: "/admin/matriculas" },
             { title: "Instrutores", description: "Cadastrar permissões e associar instrutores aos cursos.", href: "/admin/instrutores" },
             { title: "Corretores", description: "Gerenciar disponibilidade, especialidades e remuneração.", href: "/admin/corretores" },
