@@ -27,7 +27,7 @@ export default function LoginPage() {
         setError("Não foi possível identificar o perfil desta conta. Contate o administrador.");
         return;
       }
-      const destinations: Record<string, string> = { admin: "/admin", instructor: "/instructor", student: "/student", corrector: "/corrector" };
+      const destinations: Record<string, string> = { admin: "/admin", instructor: "/instructor", student: "/student", corrector: "/corrector", mentor: "/mentor" };
       router.replace(destinations[profile.role] || "/");
       router.refresh();
     } catch {
