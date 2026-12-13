@@ -20,17 +20,43 @@ export default function LoginPage() {
       const supabase = createSupabaseBrowserClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) { setError("Não foi possível entrar. Confira seu e-mail e sua senha."); return; }
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user?.id || "").single();
+
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error("[LOGIN] Falha ao recuperar usuário autenticado:", {
+          message: userError?.message,
+          status: userError?.status,
+        });
+        await supabase.auth.signOut();
+        setError("Não foi possível confirmar a sessão desta conta. Tente entrar novamente.");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
       if (profileError || !profile) {
+        console.error("[LOGIN] Falha ao consultar perfil:", {
+          code: profileError?.code,
+          message: profileError?.message,
+          details: profileError?.details,
+          hint: profileError?.hint,
+          status: profileError?.status,
+          profileFound: Boolean(profile),
+        });
         await supabase.auth.signOut();
         setError("Não foi possível identificar o perfil desta conta. Contate o administrador.");
         return;
       }
+
       const destinations: Record<string, string> = { admin: "/admin", instructor: "/instructor", student: "/student", corrector: "/corrector", mentor: "/mentor" };
       router.replace(destinations[profile.role] || "/");
       router.refresh();
-    } catch {
+    } catch (caughtError) {
+      console.error("[LOGIN] Erro inesperado durante a autenticação:", caughtError);
       setError("Não foi possível conectar. Tente novamente em instantes.");
     } finally { setLoading(false); }
   }
