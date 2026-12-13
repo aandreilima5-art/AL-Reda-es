@@ -29,3 +29,47 @@ body > *{position:relative;z-index:1}
 [class~="bg-[#e5f1e9]"]{background-color:#eee8f7!important}
 [class~="text-[#68756d]"],[class~="text-[#53645a]"],[class~="text-[#758278]"],[class~="text-[#849087]"]{color:#526b75!important}
 [class~="ring-[#477763]"]{--tw-ring-color:#9b83c5!important}
+
+/* Identidade unificada Redações S.A. — áreas públicas e autenticadas */
+:root{
+  color-scheme:dark;
+  --rsa-navy:#0b2238;
+  --rsa-navy-2:#102d49;
+  --rsa-panel:#132f49;
+  --rsa-panel-soft:#173a56;
+  --rsa-mint:#20d6a0;
+  --rsa-violet:#a78bfa;
+  --rsa-border:rgba(190,211,231,.16);
+  --rsa-muted:#a9bbca;
+}
+html,body{background:#0b2238;color:#edf4fa}
+body{background-image:radial-gradient(ellipse at 12% 0%,rgba(32,214,160,.10),transparent 34%),radial-gradient(ellipse at 88% 8%,rgba(167,139,250,.13),transparent 32%),linear-gradient(145deg,#0b2238,#0a1d30 72%,#111f3a);font-family:Arial,Helvetica,sans-serif}
+body::before{opacity:.055}
+main.min-h-screen{background:transparent!important}
+main:not([class*="bg-[#0b2238]"]){color:#edf4fa}
+main [class*="bg-white"],main [class*="bg-gray-50"],main [class*="bg-slate-50"],main [class*="bg-[#fff"],main [class*="bg-[#f"]{
+  background-color:#132f49!important;
+  color:#edf4fa;
+}
+main [class*="border-gray"],main [class*="border-slate"],main [class*="border-[#"]{border-color:var(--rsa-border)!important}
+main [class*="text-gray-"],main [class*="text-slate-500"],main [class*="text-slate-600"],main [class*="text-slate-700"],main [class*="text-[#526"],main [class*="text-[#687"]{color:#b6c6d3!important}
+main [class*="text-black"],main [class*="text-[#1"],main [class*="text-[#2"]{color:#edf4fa}
+main input,main textarea,main select{
+  background:#0b2238!important;color:#f1f6fb!important;border:1px solid rgba(190,211,231,.22)!important;border-radius:10px;
+}
+main input::placeholder,main textarea::placeholder{color:#8298aa!important}
+main input:focus,main textarea:focus,main select:focus{outline:2px solid rgba(167,139,250,.45);border-color:#a78bfa!important}
+main button:not([class*="bg-[#20d6a0]"]):not([class*="bg-[#a78bfa]"]):not([class*="bg-[#087f9b]"]){
+  border-color:var(--rsa-border);
+}
+main a{transition:color .18s ease,background-color .18s ease,border-color .18s ease}
+main table{color:#edf4fa}
+main th{color:#dce8f1}
+main td,main th{border-color:var(--rsa-border)}
+main [class*="shadow"]{--tw-shadow-color:rgba(0,0,0,.22)}
+main [class*="rounded"][class*="border"]{border-color:var(--rsa-border)}
+main [class*="bg-[#087f9b]"],main [class*="bg-[#174638]"]{color:white!important}
+main [class*="bg-[#eee8f7]"],main [class*="bg-[#e5f1f5]"]{background-color:rgba(167,139,250,.14)!important}
+@media(prefers-reduced-motion:no-preference){
+  main a,main button{transition-duration:180ms}
+}
