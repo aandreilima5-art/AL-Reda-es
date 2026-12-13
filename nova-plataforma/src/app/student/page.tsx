@@ -32,7 +32,7 @@ export default async function StudentDashboardPage() {
   const name = profile.full_name?.trim() || "Estudante";
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-      <Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">RSA</span><span className="text-sm font-semibold text-[#174638]">Área do aluno</span></Link>
+      <Link href="/" className="flex items-center gap-3"><img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" /><span className="text-sm font-semibold text-[#174638]">Área do aluno</span></Link>
       <div className="flex items-center gap-4"><Link href="/student/redacoes" className="text-sm font-semibold text-[#477763]">Minhas redações</Link><span className="text-sm text-[#68756d]">{name}</span></div>
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-12">
