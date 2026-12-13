@@ -9,7 +9,7 @@ const steps = [
 
 export default function MentoriaPage() {
   return (
-    <main className="min-h-screen overflow-hidden bg-[#0b2238] text-white">
+    <main className="rsa-marketing-page min-h-screen overflow-hidden bg-[#0b2238] text-white">
       <MarketingNav active="mentoria" />
       <section className="relative isolate border-b border-white/10 bg-[linear-gradient(115deg,#172744_0%,#0b2238_58%,#25304e_100%)]">
         <div className="pointer-events-none absolute inset-0 -z-10 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px)",backgroundSize:"100% 42px"}} />
