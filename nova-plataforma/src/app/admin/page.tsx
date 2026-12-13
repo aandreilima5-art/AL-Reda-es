@@ -23,7 +23,7 @@ export default async function AdminDashboardPage() {
       <header className="border-b border-[#e1e7df] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">RSA</span>
+            <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold tracking-tight text-[#174638]">Painel administrativo</span>
           </Link>
           <span className="text-sm text-[#68756d]">{displayName}</span>
