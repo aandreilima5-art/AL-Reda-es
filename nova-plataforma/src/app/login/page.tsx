@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -10,7 +10,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);\n  const [testimonials, setTestimonials] = useState<any[]>([]);\n\n  useEffect(() => {\n    const supabase = createSupabaseBrowserClient();\n    supabase.from("student_testimonials").select("id, student_name, course_name, feedback, score_label, photo_path").eq("is_published", true).eq("show_login", true).order("sort_order").order("created_at", { ascending: false }).limit(3).then(({ data }) => {\n      if (data) setTestimonials(data.map((item) => ({ ...item, photo_url: item.photo_path ? supabase.storage.from("student-testimonials").getPublicUrl(item.photo_path).data.publicUrl : null })));\n    });\n  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,7 +61,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f6f1] px-5 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#f5f6f1] px-5 py-12">
       <section className="w-full max-w-md rounded-3xl border border-[#e1e7df] bg-white p-8 shadow-sm sm:p-10">
         <Link href="/" className="mb-9 inline-flex">
           <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-14 w-14 rounded-full object-contain" />
