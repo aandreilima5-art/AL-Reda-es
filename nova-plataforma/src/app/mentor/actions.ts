@@ -30,13 +30,46 @@ export async function createMentorshipGoal(fd:FormData){
  if(error) throw new Error(error.message); revalidatePath("/mentor"); revalidatePath("/student/mentoria");
 }
 export async function createMentorshipSession(fd:FormData){
- const {supabase,user,role}=await mentorClient(); const enrollment=String(fd.get("enrollment_id")||"");
+ const {supabase,user,role}=await mentorClient();
+ const enrollment=String(fd.get("enrollment_id")||"");
  const scheduled=String(fd.get("scheduled_at")||""), duration=Number(fd.get("duration_minutes")||30);
  const meeting=String(fd.get("meeting_url")||"").trim(), notes=String(fd.get("notes")||"").trim();
- if(!enrollment||!scheduled||!Number.isInteger(duration)||duration<10||duration>240) throw new Error("Confira data, horário e duração.");
+ if(!enrollment||!scheduled||!Number.isInteger(duration)||duration<15||duration>240) throw new Error("Confira data, horário e duração.");
  await verifyEnrollment(supabase,enrollment,user.id,role);
- const {error}=await supabase.from("mentorship_sessions").insert({enrollment_id:enrollment,scheduled_at:new Date(scheduled).toISOString(),duration_minutes:duration,meeting_url:meeting||null,notes,status:"scheduled"});
- if(error) throw new Error(error.message); revalidatePath("/mentor"); revalidatePath("/student/mentoria");
+ const startsAt=new Date(scheduled+":00-03:00");
+ if(Number.isNaN(startsAt.getTime())) throw new Error("Data e horário inválidos.");
+ const {error}=await supabase.rpc("mentor_create_session",{
+  target_enrollment_id:enrollment,target_start:startsAt.toISOString(),target_duration:duration,
+  target_meeting_url:meeting||null,target_notes:notes||null
+ });
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria");
+}
+
+export async function updateMentorshipSession(fd:FormData){
+ const {supabase}=await mentorClient();
+ const id=String(fd.get("session_id")||"").trim();
+ const scheduled=String(fd.get("scheduled_at")||"");
+ const duration=Number(fd.get("duration_minutes")||30);
+ const meeting=String(fd.get("meeting_url")||"").trim(),notes=String(fd.get("notes")||"").trim();
+ if(!id||!scheduled||!Number.isInteger(duration)||duration<15||duration>240) throw new Error("Confira os dados do encontro.");
+ const startsAt=new Date(scheduled+":00-03:00");
+ if(Number.isNaN(startsAt.getTime())) throw new Error("Data e horário inválidos.");
+ const {error}=await supabase.rpc("mentor_update_session",{
+  target_session_id:id,target_start:startsAt.toISOString(),target_duration:duration,
+  target_meeting_url:meeting||null,target_notes:notes||null
+ });
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria");
+}
+
+export async function cancelMentorshipSession(fd:FormData){
+ const {supabase}=await mentorClient();
+ const id=String(fd.get("session_id")||"").trim();
+ if(!id) throw new Error("Encontro não informado.");
+ const {error}=await supabase.rpc("mentor_cancel_session",{target_session_id:id});
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria");
 }
 
 export async function saveWeeklyAvailability(fd:FormData){
