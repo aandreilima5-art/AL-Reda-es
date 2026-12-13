@@ -16,3 +16,15 @@ export async function promoteMentor(fd:FormData){
  revalidatePath("/mentor");
  redirect("/admin/mentoria?mentor=1");
 }
+
+export async function assignMentorshipMentor(fd:FormData){
+ const {supabase}=await adminClient();
+ const enrollmentId=String(fd.get("enrollment_id")||"").trim();
+ const mentorId=String(fd.get("mentor_id")||"").trim();
+ if(!enrollmentId||!mentorId) throw new Error("Selecione a matrícula e o mentor.");
+ const {data:mentor}=await supabase.from("profiles").select("id,role").eq("id",mentorId).single();
+ if(mentor?.role!=="mentor") throw new Error("A conta selecionada não é um mentor.");
+ const {error}=await supabase.from("mentorship_enrollments").update({mentor_id:mentorId}).eq("id",enrollmentId);
+ if(error) throw new Error(error.message);
+ revalidatePath("/admin/mentoria"); revalidatePath("/mentor"); revalidatePath("/mentor/agenda"); revalidatePath("/student/mentoria");
+}
