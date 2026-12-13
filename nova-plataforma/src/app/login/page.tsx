@@ -53,7 +53,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#f5f6f1] px-5 py-12">
       <section className="w-full max-w-md rounded-3xl border border-[#e1e7df] bg-white p-8 shadow-sm sm:p-10">
         <Link href="/" className="mb-9 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#174638] text-lg font-semibold text-[#f3f1e9]">
-          AM
+          RSA
         </Link>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Área de acesso</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Bem-vindo de volta.</h1>
