@@ -40,11 +40,25 @@ alter table public.billing_products
       and interval_unit is not null)
   );
 
-alter table public.monitoring_credit_transactions
-  drop constraint if exists monitoring_credit_transactions_transaction_type_check;
-alter table public.monitoring_credit_transactions
-  add constraint monitoring_credit_transactions_transaction_type_check
-  check (transaction_type in ('adjustment','booking','refund','expiration','purchase'));
+create table if not exists public.monitoring_wallet_transactions (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.profiles(id) on delete restrict,
+  amount_delta integer not null check (amount_delta <> 0),
+  transaction_type text not null check (transaction_type in ('purchase','debit','refund','adjustment','expiration')),
+  description text not null,
+  payment_id uuid references public.billing_payments(id) on delete restrict,
+  idempotency_key text unique,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists monitoring_wallet_transactions_student_idx
+  on public.monitoring_wallet_transactions(student_id, created_at desc);
+alter table public.monitoring_wallet_transactions enable row level security;
+drop policy if exists monitoring_wallet_read_own_or_admin on public.monitoring_wallet_transactions;
+create policy monitoring_wallet_read_own_or_admin
+on public.monitoring_wallet_transactions for select to authenticated
+using (student_id = (select auth.uid()) or public.is_admin());
+grant select on public.monitoring_wallet_transactions to authenticated;
 
 create or replace function public.snapshot_billing_payment_product()
 returns trigger
@@ -151,13 +165,13 @@ begin
   end if;
 
   if selected_payment.monitoring_credits_snapshot > 0 then
-    insert into public.monitoring_credit_transactions(
-      student_id, transaction_type, amount_delta, description, idempotency_key, created_by
+    insert into public.monitoring_wallet_transactions(
+      student_id, transaction_type, amount_delta, description, payment_id, idempotency_key, created_by
     ) values (
       selected_payment.student_id, 'purchase',
       selected_payment.monitoring_credits_snapshot,
       'Créditos de monitoria liberados: ' || selected_payment.product_title_snapshot,
-      'payment-monitoring:' || selected_payment.id::text, (select auth.uid())
+      selected_payment.id, 'payment-monitoring:' || selected_payment.id::text, (select auth.uid())
     ) on conflict (idempotency_key) do nothing;
   end if;
 
@@ -181,5 +195,65 @@ begin
   return created_transaction_id;
 end;
 $$;
+
+-- Monitoria spends its own wallet, separately from correction credits and
+-- separately from the per-student booking limit ledger.
+create or replace function public.book_monitoring_slot(target_slot_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  actor uuid := (select auth.uid());
+  slot_row public.monitoring_availability_slots%rowtype;
+  wallet_balance bigint;
+  remaining_limit bigint;
+  transaction_id uuid;
+begin
+  if actor is null then raise exception 'Faça login para agendar a monitoria.'; end if;
+  if not exists (select 1 from public.profiles where id = actor and role = 'student'::public.app_role) then
+    raise exception 'Apenas alunos podem agendar monitorias.';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text, 3));
+  select * into slot_row from public.monitoring_availability_slots where id = target_slot_id for update;
+  if not found then raise exception 'Esse horário não existe mais.'; end if;
+  if slot_row.status <> 'available' then raise exception 'Esse horário já foi reservado.'; end if;
+  if slot_row.starts_at <= now() then raise exception 'Não é possível reservar um horário passado.'; end if;
+
+  select coalesce(sum(amount_delta),0) into wallet_balance
+  from public.monitoring_wallet_transactions where student_id = actor;
+  if wallet_balance < 1 then raise exception 'Você não possui créditos de monitoria disponíveis.'; end if;
+
+  select coalesce(sum(amount_delta),0) into remaining_limit
+  from public.monitoring_credit_transactions where student_id = actor;
+  if remaining_limit < 1 then raise exception 'Você atingiu o limite de monitorias definido para sua conta.'; end if;
+
+  update public.monitoring_availability_slots
+  set status = 'booked', booked_by = actor
+  where id = target_slot_id and status = 'available';
+  if not found then raise exception 'Esse horário acabou de ser reservado por outra pessoa.'; end if;
+
+  insert into public.monitoring_wallet_transactions(
+    student_id, amount_delta, transaction_type, description, idempotency_key, created_by
+  ) values (
+    actor, -1, 'debit',
+    'Crédito de monitoria utilizado em ' || to_char(slot_row.starts_at at time zone 'America/Recife', 'DD/MM/YYYY HH24:MI'),
+    'monitoring-wallet-debit:' || target_slot_id::text, actor
+  ) returning id into transaction_id;
+
+  insert into public.monitoring_credit_transactions(
+    student_id, amount_delta, transaction_type, description, idempotency_key, created_by
+  ) values (
+    actor, -1, 'booking',
+    'Uso do limite de monitoria em ' || to_char(slot_row.starts_at at time zone 'America/Recife', 'DD/MM/YYYY HH24:MI'),
+    'monitoring-booking-limit:' || target_slot_id::text, actor
+  );
+  return transaction_id;
+end;
+$;
+revoke all on function public.book_monitoring_slot(uuid) from public, anon;
+grant execute on function public.book_monitoring_slot(uuid) to authenticated;
 
 commit;
