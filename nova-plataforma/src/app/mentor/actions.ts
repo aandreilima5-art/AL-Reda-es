@@ -124,3 +124,26 @@ export async function respondMentorshipSessionRequest(fd:FormData){
  if(error) throw new Error(error.message);
  revalidatePath("/mentor"); revalidatePath("/mentor/agenda"); revalidatePath("/student/mentoria");
 }
+
+export async function updateMentorshipGoalStatus(fd:FormData){
+ const {supabase,user,role}=await mentorClient();
+ const enrollment=String(fd.get("enrollment_id")||"").trim();
+ const goal=String(fd.get("goal_id")||"").trim();
+ const status=String(fd.get("status")||"");
+ if(!enrollment||!goal||!["pending","in_progress","completed"].includes(status)) throw new Error("Meta ou situação inválida.");
+ await verifyEnrollment(supabase,enrollment,user.id,role);
+ const {error}=await supabase.from("mentorship_goals").update({status}).eq("id",goal).eq("enrollment_id",enrollment);
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria");
+}
+
+export async function completeMentorshipSession(fd:FormData){
+ const {supabase,user,role}=await mentorClient();
+ const enrollment=String(fd.get("enrollment_id")||"").trim();
+ const session=String(fd.get("session_id")||"").trim();
+ if(!enrollment||!session) throw new Error("Encontro não informado.");
+ await verifyEnrollment(supabase,enrollment,user.id,role);
+ const {error}=await supabase.from("mentorship_sessions").update({status:"completed"}).eq("id",session).eq("enrollment_id",enrollment).eq("status","scheduled");
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria");
+}
