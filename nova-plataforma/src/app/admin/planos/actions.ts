@@ -24,7 +24,9 @@ function readProduct(formData: FormData) {
   const intervalUnit = String(formData.get("interval_unit") || "");
   const intervalCount = Number(formData.get("interval_count") || 1);
   const isActive = formData.get("is_active") === "on";
+  const displayLocation = String(formData.get("display_location") || "both");
   if (!title || title.length > 100) throw new Error("Informe um nome com até 100 caracteres.");
+  if (!["redacao", "mentoria", "both"].includes(displayLocation)) throw new Error("Escolha onde o plano será exibido.");
   if (!["essay_subscription", "essay_credit_pack"].includes(productType)) throw new Error("Tipo de plano inválido.");
   if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
   if (![essayCredits, monitoringCredits, mentorshipCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
@@ -44,7 +46,8 @@ function readProduct(formData: FormData) {
     mentorship_credits: mentorshipCredits,
     interval_unit: productType === "essay_subscription" ? intervalUnit : null,
     interval_count: productType === "essay_subscription" ? intervalCount : 1,
-    is_active: isActive
+    is_active: isActive,
+    display_location: displayLocation
   };
 }
 
