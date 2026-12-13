@@ -11,8 +11,8 @@ as $$
 declare slot_id uuid; actor uuid;
 begin
   actor := auth.uid();
-  if actor is null or not public.is_public_corrector(actor) then
-    raise exception 'Apenas corretores ativos podem alterar a agenda de monitoria.';
+  if actor is null or not public.is_corrector_account(actor) then
+    raise exception 'Apenas contas habilitadas como corretor podem alterar a agenda de monitoria.';
   end if;
   if slot_start is null or extract(minute from slot_start)::integer not in (0,30)
      or extract(second from slot_start) <> 0 then
