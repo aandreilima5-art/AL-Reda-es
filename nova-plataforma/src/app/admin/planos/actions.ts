@@ -29,6 +29,7 @@ function readProduct(formData: FormData) {
   if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
   if (![essayCredits, monitoringCredits, mentorshipCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
   if (productType === "essay_subscription" && essayCredits < 1) throw new Error("Assinaturas precisam incluir créditos de correção.");
+  if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso para combinar as três carteiras.");
   if (productType === "essay_credit_pack" && essayCredits + monitoringCredits + mentorshipCredits < 1) throw new Error("O pacote precisa incluir ao menos um crédito.");
   if (productType === "essay_subscription" && !["week", "month", "year"].includes(intervalUnit)) throw new Error("Selecione a periodicidade.");
   if (productType === "essay_subscription" && (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 24)) throw new Error("Periodicidade inválida.");
