@@ -17,7 +17,7 @@ export async function setCorrectorRole(formData:FormData) {
   const userId=String(formData.get("user_id")||"").trim();
   const makeCorrector=String(formData.get("make_corrector")||"true")==="true";
   if(!userId) throw new Error("Selecione uma conta.");
-  const {error}=await supabase.rpc("admin_set_profile_role",{target_user_id:userId,new_role:makeCorrector?"corrector":"student"});
+  const {error}=await supabase.rpc("admin_set_corrector_access",{target_user_id:userId,should_enable:makeCorrector});
   if(error) throw new Error(error.message);
   revalidatePath("/admin/corretores");
 }
