@@ -15,7 +15,8 @@ export default async function AdminCorrectorsPage() {
     supabase.from("corrector_specialties").select("id,name,active").eq("active",true).order("name"),
     supabase.from("corrector_rates").select("id,corrector_id,amount,effective_at").order("effective_at",{ascending:false})
   ]);
-  const enabledIds=new Set((correctorRows||[]).map((c:any)=>c.profile_id));\n  const students=(people||[]).filter(p=>(p.role==="student"||p.role==="mentor")&&!enabledIds.has(p.id));
+  const enabledIds=new Set((correctorRows||[]).map((c:any)=>c.profile_id));
+  const students=(people||[]).filter(p=>(p.role==="student"||p.role==="mentor")&&!enabledIds.has(p.id));
   const correctors=(correctorRows||[]) as any[];
   const specialtyList=specialties||[];
   const rateList=rates||[];
