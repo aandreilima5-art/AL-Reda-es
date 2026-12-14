@@ -36,7 +36,7 @@ export function MaterialsSection({
       <div className="mb-4">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Biblioteca do curso</p>
         <h2 className="mt-2 text-xl font-semibold text-[#174638]">Materiais didáticos</h2>
-        <p className="mt-1 text-sm text-[#68756d]">Arquivos privados ou links externos, vinculados ao curso ou a uma aula.</p>
+        <p className="mt-1 text-sm text-[#68756d]">Envie um arquivo ou cole um link do Google Drive. Vídeos, PDFs, Docs, Slides e Planilhas compatíveis podem aparecer incorporados na sala do aluno.</p>
       </div>
 
       <div className="rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
@@ -61,11 +61,11 @@ export function MaterialsSection({
           <div>
             <label htmlFor="material-file" className="mb-1.5 block text-sm font-medium">Arquivo (máximo 25 MB)</label>
             <input id="material-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx" className="w-full rounded-xl border border-[#dce4dc] bg-white px-3 py-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf2ed] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#315e49]" />
-            <p className="mt-1 text-xs text-[#7b887f]">PDF, JPG, PNG, TXT, DOC ou DOCX.</p>
+            <p className="mt-1 text-xs text-[#7b887f]">PDF, JPG, PNG, TXT, DOC ou DOCX. Para outros formatos, use um link do Google Drive.</p>
           </div>
           <div>
-            <label htmlFor="material-url" className="mb-1.5 block text-sm font-medium">Ou link externo HTTPS</label>
-            <input id="material-url" name="external_url" type="url" placeholder="https://" className="w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm outline-none focus:border-[#477763]" />
+            <label htmlFor="material-url" className="mb-1.5 block text-sm font-medium">Link do Google Drive ou externo HTTPS</label>
+            <input id="material-url" name="external_url" type="url" placeholder="Cole aqui o link de compartilhamento do Drive" className="w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm outline-none focus:border-[#477763]" />
           </div>
           <div>
             <label htmlFor="material-status" className="mb-1.5 block text-sm font-medium">Publicação</label>
