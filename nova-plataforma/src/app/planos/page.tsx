@@ -35,6 +35,40 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   const visibleProducts = products.filter(product =>
     product.product_type === "course_subscription" || product.display_location === "both" || product.display_location === activeTab
   );
+  const courseProducts = visibleProducts.filter(product => product.product_type === "course_subscription");
+  const standaloneProducts = visibleProducts.filter(product => product.product_type !== "course_subscription");
+  const courseGroups = Array.from(
+    courseProducts.reduce((groups, product) => {
+      const courseTitle = product.courses?.[0]?.title || "Curso";
+      const key = product.course_id || courseTitle;
+      const existing = groups.get(key);
+      if (existing) existing.products.push(product);
+      else groups.set(key, { title: courseTitle, products: [product] });
+      return groups;
+    }, new Map<string, { title: string; products: Product[] }>())
+  ).map(([key, group]) => ({ key, ...group })).sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+
+  const renderProduct = (product: Product) => <article key={product.id} className="rounded-2xl border border-[#D4E8ED] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <p className={`text-xs font-semibold uppercase tracking-wide ${activeTab === "mentoria" ? "text-[#8A70B8]" : "text-[#087F9B]"}`}>
+      {product.product_type === "course_subscription" ? "Matrícula em curso" : product.product_type === "essay_subscription" ? "Plano periódico" : "Pacote de créditos"}
+    </p>
+    <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
+    <div className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">
+      {product.product_type === "course_subscription" ? <p className="font-medium text-[#173B4A]">Curso: {product.courses?.[0]?.title || "curso selecionado"}</p> : null}
+      {product.description ? <p className={product.product_type === "course_subscription" ? "mt-1" : ""}>{product.description}</p> : product.product_type !== "course_subscription" ? <p>{activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados."}</p> : null}
+    </div>
+    <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
+    <div className="mt-3 space-y-1 text-sm text-[#58717B]">
+      {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p> : null}
+      {product.monitoring_credits > 0 ? <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p> : null}
+      {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
+      {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
+      {product.mentorship_credits > 0 ? <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p> : null}
+      {product.product_type === "essay_subscription" || product.product_type === "course_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
+      {product.product_type === "course_subscription" ? <p className="mt-2 text-xs">A matrícula e os créditos incluídos são liberados após a confirmação do pagamento.</p> : null}
+    </div>
+    <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Matricular-se" : "Comprar por PIX"}</Link>
+  </article>;
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
     <MarketingNav active="redacao" />
@@ -67,29 +101,22 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </p>
       </div>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {visibleProducts.map(product => <article key={product.id} className="rounded-2xl border border-[#D4E8ED] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-          <p className={`text-xs font-semibold uppercase tracking-wide ${activeTab === "mentoria" ? "text-[#8A70B8]" : "text-[#087F9B]"}`}>
-            {product.product_type === "course_subscription" ? "Matrícula em curso" : product.product_type === "essay_subscription" ? "Plano periódico" : "Pacote de créditos"}
-          </p>
-          <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
-          <div className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">
-            {product.product_type === "course_subscription" ? <p className="font-medium text-[#173B4A]">Curso: {product.courses?.[0]?.title || "curso selecionado"}</p> : null}
-            {product.description ? <p className={product.product_type === "course_subscription" ? "mt-1" : ""}>{product.description}</p> : product.product_type !== "course_subscription" ? <p>{activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados."}</p> : null}
-          </div>
-          <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
-          <div className="mt-3 space-y-1 text-sm text-[#58717B]">
-            {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p> : null}
-            {product.monitoring_credits > 0 ? <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p> : null}
-            {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
-            {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
-            {product.mentorship_credits > 0 ? <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p> : null}
-            {product.product_type === "essay_subscription" || product.product_type === "course_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
-            {product.product_type === "course_subscription" ? <p className="mt-2 text-xs">A matrícula e os créditos incluídos são liberados após a confirmação do pagamento.</p> : null}
-          </div>
-          <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Matricular-se" : "Comprar por PIX"}</Link>
-        </article>)}
-      </div>
+      {courseGroups.map(group => <section key={group.key} className="mt-10">
+        <div className="mb-5 border-b border-[#D4E8ED] pb-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#087F9B]">Planos do curso</p>
+          <h2 className="mt-1 text-2xl font-semibold text-[#173B4A]">{group.title}</h2>
+          <p className="mt-1 text-sm text-[#58717B]">Escolha o plano para este curso. Os planos de outros cursos aparecem em seções separadas.</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{group.products.map(renderProduct)}</div>
+      </section>)}
+
+      {standaloneProducts.length > 0 ? <section className="mt-10">
+        <div className="mb-5 border-b border-[#D4E8ED] pb-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#087F9B]">Sem vínculo com curso específico</p>
+          <h2 className="mt-1 text-2xl font-semibold text-[#173B4A]">Pacotes e planos avulsos</h2>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{standaloneProducts.map(renderProduct)}</div>
+      </section> : null}
 
       {!visibleProducts.length ? <div className="mt-6 rounded-2xl border border-dashed border-[#BFD9E0] bg-white p-10 text-center">
         <p className="font-semibold text-[#173B4A]">Planos disponíveis em breve</p>
