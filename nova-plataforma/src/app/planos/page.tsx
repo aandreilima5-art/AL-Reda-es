@@ -37,34 +37,30 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   );
   const courseProducts = visibleProducts.filter(product => product.product_type === "course_subscription");
   const standaloneProducts = visibleProducts.filter(product => product.product_type !== "course_subscription");
-  const productLabel = (product: Product) => [
-    product.title,
-    product.description,
-    product.courses?.[0]?.title
-  ].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase();
+  const courseGroups = Array.from(
+    courseProducts.reduce((groups, product) => {
+      const courseTitle = product.courses?.[0]?.title || "Curso";
+      const key = product.course_id || courseTitle;
+      const existing = groups.get(key);
+      if (existing) existing.products.push(product);
+      else groups.set(key, { title: courseTitle, products: [product] });
+      return groups;
+    }, new Map<string, { title: string; products: Product[] }>())
+  ).map(([key, group]) => ({ key, ...group })).sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
 
-  // Três colunas fixas: PM-PE, ENEM e demais cursos atuais/futuros.
   const planColumns = [
-    {
-      key: "pmpe",
-      title: "PM-PE",
-      description: "Todos os planos relacionados à preparação para a Polícia Militar de Pernambuco.",
-      products: visibleProducts.filter(product => /PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(productLabel(product)))
-    },
-    {
-      key: "enem",
-      title: "ENEM",
-      description: "Planos e pacotes voltados à preparação para o ENEM.",
-      products: visibleProducts.filter(product => /ENEM/.test(productLabel(product)) && !/PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(productLabel(product)))
-    },
-    {
-      key: "other",
-      title: "Outros cursos",
-      description: "Os cursos que você criar e publicar futuramente aparecerão automaticamente aqui.",
-      products: visibleProducts.filter(product =>
-        !/ENEM|PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(productLabel(product))
-      )
-    }
+    ...courseGroups.map(group => ({
+      key: String(group.key),
+      title: group.title,
+      description: `Planos e opções disponíveis para ${group.title}.`,
+      products: group.products
+    })),
+    ...(standaloneProducts.length ? [{
+      key: "standalone",
+      title: "Pacotes avulsos",
+      description: "Planos e créditos que não estão vinculados a um curso específico.",
+      products: standaloneProducts
+    }] : [])
   ];
 
   const renderProduct = (product: Product) => <article key={product.id} className="rounded-2xl border border-[#D4E8ED] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -120,7 +116,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </p>
       </div>
 
-      <div className="mt-8 grid items-start gap-5 lg:grid-cols-3">
+      <div className="mt-8 grid grid-flow-col auto-cols-[minmax(300px,340px)] items-start gap-5 overflow-x-auto pb-4">
         {planColumns.map(column => <section key={column.key} className="min-w-0 rounded-2xl border border-[#D4E8ED] bg-white/50 p-3">
           <div className="mb-4 border-b border-[#D4E8ED] px-2 pb-3">
             <p className="text-lg font-bold text-[#173B4A]">{column.title}</p>
