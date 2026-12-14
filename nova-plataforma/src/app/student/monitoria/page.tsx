@@ -42,8 +42,8 @@ export default async function StudentMonitoringPage() {
     </div></header>
     <div className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acompanhamento individual</p>
-      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Agendar monitoria</h1>
-      <p className="mt-2 text-sm text-[#68756d]">Os créditos de monitoria têm carteira própria, independente dos créditos de correção. O limite de marcações também é controlado separadamente.</p>
+      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Agendar monitoria de redação</h1>
+      <p className="mt-2 text-sm text-[#68756d]">Esta agenda utiliza exclusivamente créditos de monitoria de redação. Os créditos de acompanhamento/mentoria ficam em outra carteira e são usados na área Minha mentoria.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-[#dce5dc] bg-white p-5">
           <p className="text-sm text-[#68756d]">Saldo de créditos de correção</p>
@@ -51,7 +51,7 @@ export default async function StudentMonitoringPage() {
           <p className="mt-1 text-xs text-[#879187]">Utilizados exclusivamente para envio de redações.</p>
         </div>
         <div className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-          <p className="text-sm text-[#68756d]">Créditos de monitoria disponíveis</p>
+          <p className="text-sm text-[#68756d]">Créditos de monitoria de redação disponíveis</p>
           <p className="mt-1 text-3xl font-semibold text-[#174638]">{Math.max(0, monitoringBalance)}</p>
           <p className="mt-1 text-xs text-[#879187]">Carteira independente; cada agendamento consome 1 crédito.</p>
         </div>
@@ -68,7 +68,7 @@ export default async function StudentMonitoringPage() {
                 <input type="hidden" name="slot_id" value={slot.id} />
                 <button disabled={!canBook} className="w-full rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Reservar horário</button>
               </form>
-              {!canBook ? <p className="mt-2 text-xs text-[#9a5b35]">{monitoringBalance < 1 ? "Você não possui créditos de monitoria disponíveis." : "Você atingiu o limite de monitorias definido para sua conta."}</p> : null}
+              {!canBook ? <p className="mt-2 text-xs text-[#9a5b35]">{monitoringBalance < 1 ? "Você não possui créditos de monitoria de redação disponíveis." : "Você atingiu o limite de monitorias definido para sua conta."}</p> : null}
             </article>)}
           </div>}
       </section>
