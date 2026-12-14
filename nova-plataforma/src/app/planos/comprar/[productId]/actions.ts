@@ -41,6 +41,9 @@ export async function submitPixProof(formData: FormData) {
   revalidatePath("/admin/pagamentos");
   revalidatePath("/admin/creditos");
   revalidatePath("/student");
-  if (!payment) {\n    if (receiptPath) await supabase.storage.from("pix-proofs").remove([receiptPath]);\n    redirect("/planos?scholarship=1");\n  }
+  if (!payment) {
+    if (receiptPath) await supabase.storage.from("pix-proofs").remove([receiptPath]);
+    redirect("/planos?scholarship=1");
+  }
   redirect("/planos?submitted=1");
 }
