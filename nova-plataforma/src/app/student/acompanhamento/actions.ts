@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -12,8 +13,18 @@ export async function bookAccompanimentSlot(formData: FormData) {
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="student") throw new Error("Ação exclusiva para alunos.");
-  const {error}=await supabase.rpc("book_accompaniment_slot",{target_slot_id:slotId});
-  if(error) throw new Error(error.message);
+  const file=formData.get("simulado");
+  const notes=String(formData.get("student_notes")||"").trim();
+  if(!(file instanceof File)||file.size===0) throw new Error("Anexe o arquivo do simulado para o monitor analisar.");
+  if(file.size>15*1024*1024) throw new Error("O arquivo deve ter até 15 MB.");
+  const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
+  if(!allowed.includes(file.type)) throw new Error("Envie o simulado em PDF, JPG, PNG ou WEBP.");
+  const ext=file.type==="application/pdf"?"pdf":file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path=user.id+"/"+randomUUID()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("simulado-acompanhamento").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError) throw new Error("Não foi possível enviar o simulado: "+uploadError.message);
+  const {error}=await supabase.rpc("book_accompaniment_slot",{target_slot_id:slotId,target_simulado_path:path,target_student_notes:notes});
+  if(error){await supabase.storage.from("simulado-acompanhamento").remove([path]);throw new Error(error.message);}
   revalidatePath("/student/acompanhamento");
   revalidatePath("/student");
   redirect("/student/acompanhamento?booked=1");
