@@ -58,7 +58,7 @@ export default async function AdminCoursesPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">\n        <div className="mb-6 flex justify-end"><Link href="/admin/visual" className="rounded-xl border border-white/10 bg-[#102b43] px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-[#20d6a0]/40">Personalizar fundo geral →</Link></div>
+      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">         <div className="mb-6 flex justify-end"><Link href="/admin/visual" className="rounded-xl border border-white/10 bg-[#102b43] px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-[#20d6a0]/40">Personalizar fundo geral →</Link></div>
         <div className="relative isolate overflow-hidden rounded-[2rem] border border-[#20d6a0]/20 bg-[linear-gradient(115deg,#102f49,#10263e_60%,#292448)] p-7 shadow-[0_24px_70px_rgba(0,0,0,.25)] sm:p-9"><div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[#20d6a0]/15 blur-3xl"/><div className="pointer-events-none absolute bottom-[-7rem] right-1/3 -z-10 h-64 w-64 rounded-full bg-[#a78bfa]/20 blur-3xl"/><p className="text-[11px] font-bold uppercase tracking-[.24em] text-[#69f0c4]">Central de gestão acadêmica</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">Cursos</h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">Crie experiências de aprendizagem, personalize as capas e organize aulas, materiais e encontros em um só lugar.</p><div className="mt-6 flex flex-wrap gap-2"><span className="rounded-full border border-white/15 bg-white/[.06] px-3 py-2 text-xs font-semibold text-slate-200">✦ Gestão de cursos</span><span className="rounded-full border border-white/15 bg-white/[.06] px-3 py-2 text-xs font-semibold text-slate-200">Conteúdo e materiais</span><span className="rounded-full border border-white/15 bg-white/[.06] px-3 py-2 text-xs font-semibold text-slate-200">Publicação controlada</span></div></div>
@@ -72,12 +72,12 @@ export default async function AdminCoursesPage() {
               <input id="new-title" name="title" required maxLength={120} placeholder="Ex.: Redação para FPS" className="w-full rounded-xl border border-white/10 bg-[#081f33] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-[#20d6a0]" />
             </div>
             <div>
-              <label htmlFor="new-slug" className="mb-2 block text-sm font-medium">Endereço (opcional)</label>
+              <label htmlFor="new-slug" className="mb-2 block text-sm font-semibold text-slate-300">Endereço (opcional)</label>
               <input id="new-slug" name="slug" placeholder="redacao-para-fps" className="w-full rounded-xl border border-white/10 bg-[#081f33] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-[#20d6a0]" />
             </div>
             <div className="md:col-span-2">
               <label htmlFor="new-description" className="mb-2 block text-sm font-medium">Descrição</label>
-              <textarea id="new-description" name="description" rows={3} placeholder="Apresente o curso e o que o aluno encontrará nele." className="w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm outline-none focus:border-[#477763]" />
+              <textarea id="new-description" name="description" rows={3} placeholder="Apresente o curso e o que o aluno encontrará nele." className="w-full rounded-xl border border-white/10 bg-[#081f33] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-[#20d6a0]" />
             </div>
             <div>
               <label htmlFor="new-start" className="mb-2 block text-sm font-medium">Data de início (opcional)</label>
@@ -88,7 +88,7 @@ export default async function AdminCoursesPage() {
               <input id="new-end" name="ends_at" type="date" className="w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm outline-none focus:border-[#477763]" />
             </div>
             <div className="md:col-span-2">
-              <button type="submit" className="rounded-xl bg-[#174638] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#205b49]">Cadastrar curso</button>
+              <button type="submit" className="rounded-xl bg-[#20d6a0] px-5 py-3 text-sm font-extrabold text-[#06283a] shadow-lg shadow-[#20d6a0]/10 transition hover:bg-[#69f0c4]">Cadastrar curso</button>
             </div>
           </form>
         </section>
@@ -100,11 +100,11 @@ export default async function AdminCoursesPage() {
           </div>
 
           {error ? (
-            <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os cursos: {error.message}</p>
+            <p className="rounded-xl border border-red-400/20 bg-red-950/40 p-4 text-sm text-red-200">Não foi possível carregar os cursos: {error.message}</p>
           ) : courses.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#cbd8cd] bg-white/70 p-10 text-center">
-              <p className="font-medium text-[#174638]">Nenhum curso cadastrado ainda.</p>
-              <p className="mt-1 text-sm text-[#68756d]">Use o formulário acima para criar o primeiro curso.</p>
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#102b43] p-10 text-center">
+              <p className="font-semibold text-white">Nenhum curso cadastrado ainda.</p>
+              <p className="mt-1 text-sm text-slate-400">Use o formulário acima para criar o primeiro curso.</p>
             </div>
           ) : (
             <div className="grid gap-5 lg:grid-cols-2">
@@ -117,20 +117,20 @@ export default async function AdminCoursesPage() {
                       <Link href={`/admin/cursos/${course.id}`} className="mt-3 inline-flex rounded-lg border border-[#20d6a0]/25 bg-[#20d6a0]/10 px-3 py-2 text-xs font-bold text-[#69f0c4] transition hover:bg-[#20d6a0]/20">Gerenciar módulos e aulas →</Link>
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      course.status === "published" ? "bg-[#e5f1e9] text-[#276044]" :
-                      course.status === "archived" ? "bg-[#edf0ed] text-[#69756d]" :
-                      "bg-[#f7f0df] text-[#8a6a25]"
+                      course.status === "published" ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300" :
+                      course.status === "archived" ? "border-slate-400/20 bg-slate-400/10 text-slate-300" :
+                      "border-amber-400/20 bg-amber-400/10 text-amber-300"
                     }`}>{statusLabels[course.status]}</span>
                   </div>
-                  <form action={saveCourseCover} className="mb-5 grid gap-3 grid gap-4 rounded-2xl border border-white/10 bg-[#081f33]/80 p-4 sm:grid-cols-[180px_1fr] sm:items-center">\n                    <div className="h-28 overflow-hidden rounded-lg bg-[#132f48]">{course.cover_path ? <img src={supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl} alt={`Capa de ${course.title}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-400">Sem capa</div>}</div>\n                    <div><input type="hidden" name="course_id" value={course.id} /><label htmlFor={`cover-${course.id}`} className="mb-2 block text-xs font-semibold text-slate-300">Imagem de capa (JPG, PNG ou WEBP; até 8 MB)</label><input id={`cover-${course.id}`} name="cover" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#173a55] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#b8d5e5]" /><button className="mt-3 rounded-lg bg-[#20d6a0] px-4 py-2 text-xs font-extrabold text-[#06283a]">Salvar capa</button></div>\n                  </form>\n                  <form action={saveCourse} className="grid gap-4 md:grid-cols-2">
+                  <form action={saveCourseCover} className="mb-5 grid gap-4 rounded-2xl border border-white/10 bg-[#081f33]/80 p-4 sm:grid-cols-[180px_1fr] sm:items-center">                     <div className="h-28 overflow-hidden rounded-lg bg-[#132f48]">{course.cover_path ? <img src={supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl} alt={`Capa de ${course.title}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-400">Sem capa</div>}</div>                     <div><input type="hidden" name="course_id" value={course.id} /><label htmlFor={`cover-${course.id}`} className="mb-2 block text-xs font-semibold text-slate-300">Imagem de capa (JPG, PNG ou WEBP; até 8 MB)</label><input id={`cover-${course.id}`} name="cover" type="file" accept="image/jpeg,image/png,image/webp" required className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-[#173a55] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#b8d5e5]" /><button className="mt-3 rounded-lg bg-[#20d6a0] px-4 py-2 text-xs font-extrabold text-[#06283a]">Salvar capa</button></div>                   </form>                   <form action={saveCourse} className="grid gap-4 md:grid-cols-2">
                     <input type="hidden" name="id" value={course.id} />
                     <div>
-                      <label htmlFor={`title-${course.id}`} className="mb-2 block text-xs font-semibold text-[#53645a]">Nome</label>
+                      <label htmlFor={`title-${course.id}`} className="mb-2 block text-xs font-semibold text-slate-300">Nome</label>
                       <input id={`title-${course.id}`} name="title" required maxLength={120} defaultValue={course.title} className="w-full rounded-xl border border-white/10 bg-[#081f33] px-3 py-2.5 text-sm text-white outline-none focus:border-[#20d6a0]" />
                     </div>
                     <div>
                       <label htmlFor={`slug-${course.id}`} className="mb-2 block text-xs font-semibold text-[#53645a]">Endereço</label>
-                      <input id={`slug-${course.id}`} name="slug" required defaultValue={course.slug} className="w-full rounded-xl border border-[#dce4dc] px-3 py-2.5 text-sm outline-none focus:border-[#477763]" />
+                      <input id={`slug-${course.id}`} name="slug" required defaultValue={course.slug} className="w-full rounded-xl border border-white/10 bg-[#081f33] px-3 py-2.5 text-sm text-white outline-none focus:border-[#20d6a0]" />
                     </div>
                     <div className="md:col-span-2">
                       <label htmlFor={`description-${course.id}`} className="mb-2 block text-xs font-semibold text-[#53645a]">Descrição</label>
