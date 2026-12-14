@@ -73,16 +73,20 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
             {product.product_type === "course_subscription" ? "Matrícula em curso" : product.product_type === "essay_subscription" ? "Plano periódico" : "Pacote de créditos"}
           </p>
           <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
-          <p className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">{product.product_type === "course_subscription" ? "Acesso ao curso: " + (product.courses?.[0]?.title || "curso selecionado") + "." : product.description || (activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados.")}</p>
+          <div className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">
+            {product.product_type === "course_subscription" ? <p className="font-medium text-[#173B4A]">Curso: {product.courses?.[0]?.title || "curso selecionado"}</p> : null}
+            {product.description ? <p className={product.product_type === "course_subscription" ? "mt-1" : ""}>{product.description}</p> : product.product_type !== "course_subscription" ? <p>{activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados."}</p> : null}
+          </div>
           <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
-          {product.product_type !== "course_subscription" ? <div className="mt-3 space-y-1 text-sm text-[#58717B]">
+          <div className="mt-3 space-y-1 text-sm text-[#58717B]">
             {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p> : null}
             {product.monitoring_credits > 0 ? <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p> : null}
             {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
             {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
             {product.mentorship_credits > 0 ? <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p> : null}
-            {product.product_type === "essay_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
-          </div> : <p className="mt-3 text-sm text-[#58717B]">A matrícula é liberada automaticamente após a confirmação do pagamento.</p>}
+            {product.product_type === "essay_subscription" || product.product_type === "course_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
+            {product.product_type === "course_subscription" ? <p className="mt-2 text-xs">A matrícula e os créditos incluídos são liberados após a confirmação do pagamento.</p> : null}
+          </div>
           <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Matricular-se" : "Comprar por PIX"}</Link>
         </article>)}
       </div>
