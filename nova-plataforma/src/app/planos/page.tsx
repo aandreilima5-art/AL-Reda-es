@@ -19,7 +19,7 @@ type Product = {
   display_location: "redacao" | "mentoria" | "both";
 };
 
-export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; aba?: string }> }) {
+export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; scholarship?: string; aba?: string }> }) {
   const supabase = await createSupabaseServerClient();
   const [{ data }, params] = await Promise.all([
     supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,interval_unit,interval_count,display_location")
@@ -41,7 +41,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
       <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#173B4A]">Planos e serviços</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#58717B]">Escolha entre os planos de redação e os planos de mentoria. Cada modalidade tem sua própria área e seus créditos são independentes.</p>
 
-      {params.submitted ? <p role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Comprovante enviado! Seu pedido está aguardando análise.</p> : null}
+      {params.scholarship ? <p role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Bolsa integral aplicada! Seus créditos foram liberados automaticamente na sua conta.</p> : null}\n      {params.submitted ? <p role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Comprovante enviado com o desconto aplicado! Seu pedido está aguardando análise.</p> : null}
 
       <div className="mt-9 inline-flex rounded-2xl border border-[#D4E8ED] bg-white p-1.5 shadow-sm" role="tablist" aria-label="Categoria de planos">
         <Link href="/planos?aba=redacao" role="tab" aria-selected={activeTab === "redacao"}
