@@ -29,9 +29,11 @@ create table public.discount_coupon_redemptions (
   final_amount numeric(10,2) not null check (final_amount >= 0),
   status text not null check (status in ('pending','paid','cancelled')),
   created_at timestamptz not null default now(),
-  unique (coupon_id, student_id),
   unique (payment_id)
 );
+create unique index discount_coupon_one_active_redemption_per_student
+  on public.discount_coupon_redemptions(coupon_id, student_id)
+  where status in ('pending','paid');
 
 alter table public.billing_payments
   add column coupon_id uuid references public.discount_coupons(id) on delete set null,
@@ -67,8 +69,9 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare selected_product public.billing_products%rowtype;
-declare calculated_discount numeric(10,2);
+declare
+  selected_product public.billing_products%rowtype;
+  calculated_discount numeric(10,2);
 begin
   select * into selected_product
   from public.billing_products p
