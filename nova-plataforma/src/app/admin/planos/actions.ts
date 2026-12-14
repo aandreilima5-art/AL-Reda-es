@@ -21,6 +21,7 @@ function readProduct(formData: FormData) {
   const essayCredits = Number(formData.get("essay_credits"));
   const monitoringCredits = Number(formData.get("monitoring_credits"));
   const mentorshipCredits = Number(formData.get("mentorship_credits"));
+  const accompanimentCredits = Number(formData.get("accompaniment_credits"));
   const intervalUnit = String(formData.get("interval_unit") || "");
   const intervalCount = Number(formData.get("interval_count") || 1);
   const isActive = formData.get("is_active") === "on";
@@ -29,10 +30,10 @@ function readProduct(formData: FormData) {
   if (!["redacao", "mentoria", "both"].includes(displayLocation)) throw new Error("Escolha onde o plano será exibido.");
   if (!["essay_subscription", "essay_credit_pack"].includes(productType)) throw new Error("Tipo de plano inválido.");
   if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
-  if (![essayCredits, monitoringCredits, mentorshipCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
+  if (![essayCredits, monitoringCredits, mentorshipCredits, accompanimentCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
   if (productType === "essay_subscription" && essayCredits < 1) throw new Error("Assinaturas precisam incluir créditos de correção.");
-  if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso para combinar as três carteiras.");
-  if (productType === "essay_credit_pack" && essayCredits + monitoringCredits + mentorshipCredits < 1) throw new Error("O pacote precisa incluir ao menos um crédito.");
+  if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0 || accompanimentCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso para combinar as três carteiras.");
+  if (productType === "essay_credit_pack" && essayCredits + monitoringCredits + mentorshipCredits + accompanimentCredits < 1) throw new Error("O pacote precisa incluir ao menos um crédito.");
   if (productType === "essay_subscription" && !["week", "month", "year"].includes(intervalUnit)) throw new Error("Selecione a periodicidade.");
   if (productType === "essay_subscription" && (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 24)) throw new Error("Periodicidade inválida.");
   return {
@@ -44,6 +45,7 @@ function readProduct(formData: FormData) {
     essay_credits: essayCredits,
     monitoring_credits: monitoringCredits,
     mentorship_credits: mentorshipCredits,
+    accompaniment_credits: accompanimentCredits,
     interval_unit: productType === "essay_subscription" ? intervalUnit : null,
     interval_count: productType === "essay_subscription" ? intervalCount : 1,
     is_active: isActive,
