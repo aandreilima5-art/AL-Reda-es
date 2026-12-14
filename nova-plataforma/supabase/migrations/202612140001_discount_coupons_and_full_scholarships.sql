@@ -61,7 +61,7 @@ using (student_id = (select auth.uid()) or public.is_admin());
 
 grant select, insert, update, delete on public.discount_coupons to authenticated;
 grant select on public.discount_coupon_redemptions to authenticated;
-revoke all on public.discount_coupon_redemptions from anon, authenticated;
+revoke insert, update, delete on public.discount_coupon_redemptions from anon, authenticated;
 
 create or replace function public.snapshot_billing_payment_product()
 returns trigger
