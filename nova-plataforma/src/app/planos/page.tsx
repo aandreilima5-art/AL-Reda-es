@@ -58,8 +58,8 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         <p className="text-sm font-semibold text-[#173B4A]">{activeTab === "mentoria" ? "Mentoria individual" : "Correção e monitoria de redação"}</p>
         <p className="mt-1 text-sm leading-6 text-[#58717B]">
           {activeTab === "mentoria"
-            ? "Adquira créditos exclusivos para agendar seus encontros de mentoria. Eles não se misturam aos créditos de redação."
-            : "Escolha créditos para correção e monitoria. Os saldos são independentes e ficam disponíveis na sua conta após a aprovação do pagamento."}
+            ? "Adquira créditos exclusivos para acompanhamento individual e encontros de mentoria. Eles não se misturam aos créditos de correção nem aos de monitoria de redação."
+            : "Escolha créditos para correção e monitoria de redação. Os créditos de acompanhamento/mentoria são uma carteira separada."}
         </p>
       </div>
 
@@ -73,12 +73,12 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
           <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
           <div className="mt-3 space-y-1 text-sm text-[#58717B]">
             {activeTab === "mentoria" ? <>
-              <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p>
+              <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de acompanhamento/mentoria</p>
               <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p>
             </> : <>
               <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p>
-              <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria</p>
-              {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos adicionais de mentoria</p> : null}
+              <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p>
+              {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos adicionais de acompanhamento/mentoria</p> : null}
               {product.product_type === "essay_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
             </>}
           </div>
@@ -88,7 +88,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
 
       {!visibleProducts.length ? <div className="mt-6 rounded-2xl border border-dashed border-[#BFD9E0] bg-white p-10 text-center">
         <p className="font-semibold text-[#173B4A]">Planos disponíveis em breve</p>
-        <p className="mt-2 text-sm text-[#58717B]">{activeTab === "mentoria" ? "Ainda não há pacotes de mentoria publicados." : "Ainda não há planos de redação publicados."}</p>
+        <p className="mt-2 text-sm text-[#58717B]">{activeTab === "mentoria" ? "Ainda não há pacotes de acompanhamento/mentoria publicados." : "Ainda não há planos de redação publicados."}</p>
       </div> : null}
 
       <p className="mt-8 text-xs leading-5 text-[#71858D]">Os pagamentos são realizados por PIX. O acesso e os créditos são liberados após a conferência e aprovação do comprovante pela equipe.</p>
