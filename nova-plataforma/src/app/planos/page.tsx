@@ -40,8 +40,8 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   const inferCourseTitle = (product: Product) => {
     const linkedTitle = product.courses?.[0]?.title?.trim();
     if (linkedTitle) return linkedTitle;
-    const label = `${product.title} ${product.description || ""}`.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase();
-    if (/PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(label)) return "PM-PE";
+    const label = `${product.title} ${product.description || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    if (/PM\s*[-–]?\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(label)) return "PM-PE";
     if (/ENEM/.test(label)) return "ENEM";
     return "Curso";
   };
