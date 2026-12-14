@@ -60,7 +60,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         <p className="text-sm font-semibold text-[#173B4A]">{activeTab === "mentoria" ? "Mentoria individual" : "Correção e monitoria de redação"}</p>
         <p className="mt-1 text-sm leading-6 text-[#58717B]">
           {activeTab === "mentoria"
-            ? "Adquira créditos exclusivos para acompanhamento individual e encontros de mentoria. Eles não se misturam aos créditos de correção nem aos de monitoria de redação."
+            ? "Adquira créditos exclusivos para encontros individuais com seu mentor. Eles não se misturam aos créditos de correção, monitoria de redação ou acompanhamento de simulados."
             : "Escolha créditos para correção e monitoria de redação. Os créditos de acompanhamento de simulados e de mentoria são carteiras separadas."}
         </p>
       </div>
