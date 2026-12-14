@@ -37,16 +37,35 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   );
   const courseProducts = visibleProducts.filter(product => product.product_type === "course_subscription");
   const standaloneProducts = visibleProducts.filter(product => product.product_type !== "course_subscription");
-  const courseGroups = Array.from(
-    courseProducts.reduce((groups, product) => {
-      const courseTitle = product.courses?.[0]?.title || "Curso";
-      const key = product.course_id || courseTitle;
-      const existing = groups.get(key);
-      if (existing) existing.products.push(product);
-      else groups.set(key, { title: courseTitle, products: [product] });
-      return groups;
-    }, new Map<string, { title: string; products: Product[] }>())
-  ).map(([key, group]) => ({ key, ...group })).sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+  const productLabel = (product: Product) => [
+    product.title,
+    product.description,
+    product.courses?.[0]?.title
+  ].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase();
+
+  // Três colunas fixas: PM-PE, ENEM e demais cursos atuais/futuros.
+  const planColumns = [
+    {
+      key: "pmpe",
+      title: "PM-PE",
+      description: "Todos os planos relacionados à preparação para a Polícia Militar de Pernambuco.",
+      products: visibleProducts.filter(product => /PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(productLabel(product)))
+    },
+    {
+      key: "enem",
+      title: "ENEM",
+      description: "Planos e pacotes voltados à preparação para o ENEM.",
+      products: visibleProducts.filter(product => /ENEM/.test(productLabel(product)) && !/PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(productLabel(product)))
+    },
+    {
+      key: "other",
+      title: "Outros cursos",
+      description: "Os cursos que você criar e publicar futuramente aparecerão automaticamente aqui.",
+      products: visibleProducts.filter(product =>
+        !/ENEM|PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(productLabel(product))
+      )
+    }
+  ];
 
   const renderProduct = (product: Product) => <article key={product.id} className="rounded-2xl border border-[#D4E8ED] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
     <p className={`text-xs font-semibold uppercase tracking-wide ${activeTab === "mentoria" ? "text-[#8A70B8]" : "text-[#087F9B]"}`}>
@@ -101,22 +120,17 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </p>
       </div>
 
-      {courseGroups.map(group => <section key={group.key} className="mt-10">
-        <div className="mb-5 border-b border-[#D4E8ED] pb-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#087F9B]">Planos do curso</p>
-          <h2 className="mt-1 text-2xl font-semibold text-[#173B4A]">{group.title}</h2>
-          <p className="mt-1 text-sm text-[#58717B]">Escolha o plano para este curso. Os planos de outros cursos aparecem em seções separadas.</p>
-        </div>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{group.products.map(renderProduct)}</div>
-      </section>)}
-
-      {standaloneProducts.length > 0 ? <section className="mt-10">
-        <div className="mb-5 border-b border-[#D4E8ED] pb-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#087F9B]">Sem vínculo com curso específico</p>
-          <h2 className="mt-1 text-2xl font-semibold text-[#173B4A]">Pacotes e planos avulsos</h2>
-        </div>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{standaloneProducts.map(renderProduct)}</div>
-      </section> : null}
+      <div className="mt-8 grid items-start gap-5 lg:grid-cols-3">
+        {planColumns.map(column => <section key={column.key} className="min-w-0 rounded-2xl border border-[#D4E8ED] bg-white/50 p-3">
+          <div className="mb-4 border-b border-[#D4E8ED] px-2 pb-3">
+            <p className="text-lg font-bold text-[#173B4A]">{column.title}</p>
+            <p className="mt-1 text-xs leading-5 text-[#58717B]">{column.description}</p>
+          </div>
+          <div className="space-y-4">
+            {column.products.length ? column.products.map(renderProduct) : <p className="rounded-xl border border-dashed border-[#BFD9E0] bg-white/70 p-4 text-sm text-[#71858D]">Novos planos desta categoria aparecerão aqui quando forem publicados.</p>}
+          </div>
+        </section>)}
+      </div>
 
       {!visibleProducts.length ? <div className="mt-6 rounded-2xl border border-dashed border-[#BFD9E0] bg-white p-10 text-center">
         <p className="font-semibold text-[#173B4A]">Planos disponíveis em breve</p>
