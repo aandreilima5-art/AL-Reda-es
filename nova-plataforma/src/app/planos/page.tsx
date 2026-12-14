@@ -19,7 +19,7 @@ type Product = {
   interval_count: number;
   display_location: "redacao" | "mentoria" | "both";
   course_id?: string | null;
-  courses?: { title: string } | null;
+  courses?: { title: string }[] | null;
 };
 
 export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; scholarship?: string; aba?: string }> }) {
@@ -73,7 +73,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
             {product.product_type === "course_subscription" ? "Matrícula em curso" : product.product_type === "essay_subscription" ? "Plano periódico" : "Pacote de créditos"}
           </p>
           <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
-          <p className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">{product.product_type === "course_subscription" ? "Acesso ao curso: " + (product.courses?.title || "curso selecionado") + "." : product.description || (activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados.")}</p>
+          <p className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">{product.product_type === "course_subscription" ? "Acesso ao curso: " + (product.courses?.[0]?.title || "curso selecionado") + "." : product.description || (activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados.")}</p>
           <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
           {product.product_type !== "course_subscription" ? <div className="mt-3 space-y-1 text-sm text-[#58717B]">
             {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p> : null}
