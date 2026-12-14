@@ -18,10 +18,16 @@ function readProduct(formData: FormData) {
   const description = String(formData.get("description") || "").trim();
   const productType = String(formData.get("product_type") || "");
   const price = Number(String(formData.get("price") || "").replace(",", "."));
-  const essayCredits = Number(formData.get("essay_credits"));
-  const monitoringCredits = Number(formData.get("monitoring_credits"));
-  const mentorshipCredits = Number(formData.get("mentorship_credits"));
-  const accompanimentCredits = Number(formData.get("accompaniment_credits"));
+  const essayCreditsInput = Number(formData.get("essay_credits"));
+  const monitoringCreditsInput = Number(formData.get("monitoring_credits"));
+  const mentorshipCreditsInput = Number(formData.get("mentorship_credits"));
+  const accompanimentCreditsInput = Number(formData.get("accompaniment_credits"));
+  // Course products do not carry service credits; normalize old package values automatically.
+  const isCourseProduct = productType === "course_subscription";
+  const essayCredits = isCourseProduct ? 0 : essayCreditsInput;
+  const monitoringCredits = isCourseProduct ? 0 : monitoringCreditsInput;
+  const mentorshipCredits = isCourseProduct ? 0 : mentorshipCreditsInput;
+  const accompanimentCredits = isCourseProduct ? 0 : accompanimentCreditsInput;
   const intervalUnit = String(formData.get("interval_unit") || "");
   const intervalCount = Number(formData.get("interval_count") || 1);
   const isActive = formData.get("is_active") === "on";
@@ -33,7 +39,6 @@ function readProduct(formData: FormData) {
   if (productType === "course_subscription" && !courseId) throw new Error("Selecione o curso ao qual este produto dará acesso.");
   if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
   if (![essayCredits, monitoringCredits, mentorshipCredits, accompanimentCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
-  if (productType === "course_subscription" && (essayCredits + monitoringCredits + mentorshipCredits + accompanimentCredits !== 0)) throw new Error("Produtos de curso não podem incluir créditos de outras modalidades.");
   if (productType === "essay_subscription" && essayCredits < 1) throw new Error("Assinaturas precisam incluir créditos de correção.");
   if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0 || accompanimentCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso para combinar as quatro carteiras.");
   if (productType === "essay_credit_pack" && essayCredits + monitoringCredits + mentorshipCredits + accompanimentCredits < 1) throw new Error("O pacote precisa incluir ao menos um crédito.");
