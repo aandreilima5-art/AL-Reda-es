@@ -93,7 +93,7 @@ export default async function InstructorCoursePage({ params }: { params: Promise
                   <input name="duration_seconds" type="number" min="0" defaultValue={lesson.duration_seconds ?? ""} placeholder="Duração em segundos" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/>
                   <textarea name="description" rows={2} defaultValue={lesson.description || ""} placeholder="Descrição" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm md:col-span-2"/>
                   <textarea name="content" rows={3} defaultValue={lesson.content || ""} placeholder="Conteúdo textual" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm md:col-span-2"/>
-                  <input name="external_url" type="url" defaultValue={lesson.external_url || ""} placeholder="Link externo HTTPS" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/>
+                  <input name="external_url" type="url" defaultValue={lesson.external_url || ""} placeholder="Link do Google Drive ou externo HTTPS" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/>
                   <select name="status" defaultValue={lesson.status} className="rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm"><option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option></select>
                   <button className="rounded-lg border border-[#cbd8cd] px-4 py-2 text-sm font-semibold text-[#174638] md:col-span-2">Salvar aula</button>
                 </form>
