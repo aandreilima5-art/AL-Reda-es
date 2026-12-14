@@ -10,7 +10,7 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { data: product } = await supabase.from("billing_products")
-    .select("id,title,description,price,essay_credits,monitoring_credits,mentorship_credits,product_type,interval_unit,interval_count")
+    .select("id,title,description,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,product_type,interval_unit,interval_count")
     .eq("id", productId).eq("is_active", true).single();
   if (!product) notFound();
   const { data: profile } = user ? await supabase.from("profiles").select("role").eq("id", user.id).single() : { data: null };
@@ -23,9 +23,9 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
     <section className="mt-7 rounded-3xl border border-[#e1e7df] bg-white p-7 sm:p-9">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Pagamento por PIX</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{product.title}</h1>
-      <p className="mt-2 text-sm text-[#68756d]">{product.description || "Créditos independentes para correção, monitoria de redação e acompanhamento/mentoria."}</p>
+      <p className="mt-2 text-sm text-[#68756d]">{product.description || "Créditos independentes para correção, monitoria de redação, acompanhamento de simulados e mentoria."}</p>
       <p className="mt-5 text-3xl font-semibold text-[#174638]">{money(Number(product.price))}</p>
-      <p className="mt-1 text-sm text-[#68756d]">{product.essay_credits+" correção · "+product.monitoring_credits+" monitoria de redação · "+product.mentorship_credits+" acompanhamento/mentoria"}</p>
+      <p className="mt-1 text-sm text-[#68756d]">{product.essay_credits+" correção · "+product.monitoring_credits+" monitoria de redação · "+product.mentorship_credits+" mentoria · "+product.accompaniment_credits+" acompanhamento de simulados"}</p>
       <div className="mt-7 rounded-2xl bg-[#f3f6f1] p-5">
         <h2 className="font-semibold text-[#174638]">Dados para transferência</h2>
         {pix?.pix_key ? <><p className="mt-3 text-sm text-[#53645a]">Chave PIX ({pix.pix_key_type || "tipo não informado"})</p><p className="mt-1 break-all text-lg font-semibold text-[#174638]">{pix.pix_key}</p>{pix.pix_holder ? <p className="mt-2 text-sm text-[#53645a]">Titular: {pix.pix_holder}</p> : null}{pix.pix_bank ? <p className="text-sm text-[#53645a]">Instituição: {pix.pix_bank}</p> : null}</> : <p className="mt-3 text-sm text-[#68756d]">Os dados do PIX ainda não foram configurados. Entre em contato com o administrador.</p>}
