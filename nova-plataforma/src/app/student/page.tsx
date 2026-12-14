@@ -13,7 +13,8 @@ export default async function StudentDashboardPage() {
   if (!user) redirect("/login");
   const { data: profile, error: profileError } = await supabase.from("profiles")
     .select("full_name,role").eq("id", user.id).single();
-  if (profileError || profile?.role !== "student") redirect("/");\n  const { data: accompanimentMonitorAccess } = await supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
+  if (profileError || profile?.role !== "student") redirect("/");
+  const { data: accompanimentMonitorAccess } = await supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
   const { data: rows, error } = await supabase.from("course_enrollments")
     .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
     .eq("student_id", user.id).eq("status", "active").order("created_at", { ascending: false });
