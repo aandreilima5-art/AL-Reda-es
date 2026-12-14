@@ -31,8 +31,8 @@ export function InstructorMaterialsSection({ courseId, lessons, materials }: {
         <label className="text-xs font-medium text-[#53645a]">Arquivo (máximo 25 MB)
           <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx" className="mt-1 block w-full rounded-lg border border-[#dce4dc] bg-white p-2 text-sm"/>
         </label>
-        <label className="text-xs font-medium text-[#53645a]">Ou link externo HTTPS
-          <input name="external_url" type="url" placeholder="https://" className="mt-1 block w-full rounded-lg border border-[#dce4dc] px-3 py-3 text-sm"/>
+        <label className="text-xs font-medium text-[#53645a]">Link do Google Drive ou externo HTTPS
+          <input name="external_url" type="url" placeholder="Cole aqui o link de compartilhamento do Drive" className="mt-1 block w-full rounded-lg border border-[#dce4dc] px-3 py-3 text-sm"/>
         </label>
         <select name="status" defaultValue="draft" className="rounded-xl border border-[#dce4dc] bg-white px-3 py-3 text-sm">
           <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option>
