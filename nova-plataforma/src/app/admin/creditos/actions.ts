@@ -69,3 +69,22 @@ export async function setStudentMonitoringLimit(formData: FormData) {
   revalidatePath("/student/monitoria");
   redirect("/admin/creditos?limit_updated=1");
 }
+export async function adjustStudentAccompanimentCredits(formData: FormData) {
+  const studentId = String(formData.get("student_id") || "").trim();
+  const delta = Number(formData.get("accompaniment_credits_delta"));
+  const reason = String(formData.get("accompaniment_reason") || "").trim();
+  if (!studentId) throw new Error("Selecione um aluno.");
+  if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 500) throw new Error("Informe uma quantidade inteira entre -500 e 500.");
+  if (reason.length < 4 || reason.length > 240) throw new Error("Informe um motivo entre 4 e 240 caracteres.");
+  const supabase = await requireAdmin();
+  const { error } = await supabase.rpc("admin_adjust_accompaniment_credits", {
+    target_student_id: studentId,
+    credits_delta: delta,
+    adjustment_reason: reason,
+    request_key: randomUUID()
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/creditos");
+  revalidatePath("/student/acompanhamento");
+  redirect("/admin/creditos?accompaniment_updated=1");
+}
