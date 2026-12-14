@@ -43,7 +43,7 @@ export default async function StudentMonitoringPage() {
     <div className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acompanhamento individual</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Agendar monitoria de redação</h1>
-      <p className="mt-2 text-sm text-[#68756d]">Esta agenda utiliza exclusivamente créditos de monitoria de redação. Os créditos de acompanhamento/mentoria ficam em outra carteira e são usados na área Minha mentoria.</p>
+      <p className="mt-2 text-sm text-[#68756d]">Esta agenda utiliza exclusivamente créditos de monitoria de redação. Os créditos de acompanhamento de simulados ficam em uma carteira própria, na área Acompanhamento de simulados. Os créditos de mentoria também são independentes.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-[#dce5dc] bg-white p-5">
           <p className="text-sm text-[#68756d]">Saldo de créditos de correção</p>
