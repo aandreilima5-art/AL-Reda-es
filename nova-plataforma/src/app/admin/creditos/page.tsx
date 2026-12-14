@@ -13,7 +13,8 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
   const [{ data: students, error: studentsError }, { data: ledger, error: ledgerError }, { data: monitoringLedger, error: monitoringError }, { data: accompanimentLedger, error: accompanimentError }] = await Promise.all([
     supabase.from("profiles").select("id,full_name,created_at").eq("role", "student").order("full_name", { ascending: true }).limit(500),
     supabase.from("essay_credit_transactions").select("id,student_id,transaction_type,amount_delta,description,created_at").order("created_at", { ascending: false }).limit(5000),
-    supabase.from("monitoring_credit_transactions").select("student_id,amount_delta,transaction_type").limit(10000),\n    supabase.from("accompaniment_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000)
+    supabase.from("monitoring_credit_transactions").select("student_id,amount_delta,transaction_type").limit(10000),
+    supabase.from("accompaniment_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000)
   ]);
   const balance = new Map<string, number>();
   for (const item of ledger || []) balance.set(item.student_id, (balance.get(item.student_id) || 0) + Number(item.amount_delta));
@@ -23,7 +24,9 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
   for (const item of monitoringLedger || []) {
     if (item.transaction_type === "booking") monitoringBookings.set(item.student_id, (monitoringBookings.get(item.student_id) || 0) + Math.abs(Number(item.amount_delta)));
   }
-  const accompanimentBalance = new Map<string, number>();\n  for (const item of accompanimentLedger || []) accompanimentBalance.set(item.student_id, (accompanimentBalance.get(item.student_id) || 0) + Number(item.amount_delta));\n  const names = new Map((students || []).map(student => [student.id, student.full_name || "Aluno sem nome"]));
+  const accompanimentBalance = new Map<string, number>();
+  for (const item of accompanimentLedger || []) accompanimentBalance.set(item.student_id, (accompanimentBalance.get(item.student_id) || 0) + Number(item.amount_delta));
+  const names = new Map((students || []).map(student => [student.id, student.full_name || "Aluno sem nome"]));
   const params = await searchParams;
 
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
@@ -31,7 +34,8 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
     <div className="mx-auto max-w-7xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão financeira</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Créditos e limite de monitorias</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Correção, monitoria de redação, acompanhamento de simulados e mentoria possuem carteiras independentes. Você pode conceder ou retirar créditos de acompanhamento manualmente.</p>
       {params.updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Ajuste de créditos registrado com sucesso.</p> : null}
-      {params.limit_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Limite de monitorias atualizado com sucesso.</p> : null}\n      {params.accompaniment_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de acompanhamento ajustados com sucesso.</p> : null}
+      {params.limit_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Limite de monitorias atualizado com sucesso.</p> : null}
+      {params.accompaniment_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de acompanhamento ajustados com sucesso.</p> : null}
       {studentsError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{studentsError.message}</p> : null}
       {ledgerError || monitoringError || accompanimentError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar todos os extratos de créditos.</p> : null}
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
