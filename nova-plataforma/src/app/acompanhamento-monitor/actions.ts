@@ -10,7 +10,7 @@ async function requireMonitor() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data } = await supabase.from("accompaniment_monitor_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle();
-  if (!data?.is_enabled) redirect("/");
+  if (!data) redirect("/");
   return { supabase, user };
 }
 
