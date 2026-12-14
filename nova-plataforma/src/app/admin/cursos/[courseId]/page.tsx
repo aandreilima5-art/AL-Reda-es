@@ -196,7 +196,7 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
                                   <div className="md:col-span-2"><label htmlFor={`edit-lesson-content-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Conteúdo textual</label><textarea id={`edit-lesson-content-${lesson.id}`} name="content" rows={3} defaultValue={lesson.content || ""} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
                                   <div><label htmlFor={`edit-lesson-url-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Link do Google Drive ou externo</label><input id={`edit-lesson-url-${lesson.id}`} name="external_url" type="url" defaultValue={lesson.external_url || ""} className="w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm" /></div>
                                   <div><label htmlFor={`edit-lesson-status-${lesson.id}`} className="mb-1 block text-xs font-semibold text-[#53645a]">Publicação</label><select id={`edit-lesson-status-${lesson.id}`} name="status" defaultValue={lesson.status} className="w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm"><option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option></select></div>
-                                  <div className="md:col-span-2"><button className="rounded-lg border border-[#cbd8cd] px-4 py-2 text-xs font-semibold text-[#174638] hover:bg-white">Salvar aula</button></div>
+                                  <div className="md:col-span-2 pt-2"><button type="submit" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#20d6a0] px-6 py-3 text-sm font-extrabold text-[#06283a] shadow-lg shadow-[#20d6a0]/20 transition hover:-translate-y-0.5 hover:bg-[#69f0c4] focus:outline-none focus:ring-4 focus:ring-[#20d6a0]/30 sm:w-auto"><span aria-hidden="true">✓</span> Salvar aula</button><p className="mt-2 text-xs text-slate-400">Clique para gravar as alterações desta aula.</p></div>
                                 </form>
                               </details>
                             </li>
@@ -246,7 +246,7 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
                             <option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option>
                           </select>
                         </div>
-                        <div className="md:col-span-2"><button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#205b49]">Cadastrar aula</button></div>
+                        <div className="md:col-span-2 pt-2"><button type="submit" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#20d6a0] px-6 py-3 text-sm font-extrabold text-[#06283a] shadow-lg shadow-[#20d6a0]/20 transition hover:-translate-y-0.5 hover:bg-[#69f0c4] focus:outline-none focus:ring-4 focus:ring-[#20d6a0]/30 sm:w-auto"><span aria-hidden="true">＋</span> Cadastrar aula</button></div>
                       </form>
                     </details>
                   </article>
