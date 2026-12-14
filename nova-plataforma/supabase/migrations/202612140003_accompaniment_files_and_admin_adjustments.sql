@@ -121,7 +121,7 @@ declare actor uuid := (select auth.uid());
 begin
   if actor is null or not exists (
     select 1 from public.accompaniment_monitor_profiles
-    where profile_id = actor and is_enabled = true
+    where profile_id = actor
   ) then raise exception 'Apenas monitores habilitados podem enviar devolutivas.'; end if;
 
   if target_corrected_file_path is not null and (
