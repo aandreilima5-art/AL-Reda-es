@@ -12,7 +12,7 @@ export default async function AccompanimentMonitorPage() {
     supabase.from("profiles").select("full_name").eq("id",user.id).single(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
   ]);
-  if(!access?.is_enabled) redirect("/");
+  if(!access) redirect("/");
   const {data:bookings,error}=await supabase.from("accompaniment_bookings")
     .select("id,status,student_notes,monitor_feedback,simulado_path,corrected_file_path,created_at,profiles!accompaniment_bookings_student_id_fkey(full_name),accompaniment_availability_slots(starts_at,ends_at)")
     .eq("monitor_id",user.id).order("created_at",{ascending:false});
