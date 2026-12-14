@@ -25,7 +25,7 @@ create table public.discount_coupon_redemptions (
   code_snapshot text not null,
   discount_percent integer not null check (discount_percent between 1 and 100),
   original_amount numeric(10,2) not null check (original_amount > 0),
-  discount_amount numeric(10,2) not null check (discount_amount > 0),
+  discount_amount numeric(10,2) not null check (discount_amount >= 0),
   final_amount numeric(10,2) not null check (final_amount >= 0),
   status text not null check (status in ('pending','paid','cancelled')),
   created_at timestamptz not null default now(),
