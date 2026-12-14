@@ -37,13 +37,24 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
   );
   const courseProducts = visibleProducts.filter(product => product.product_type === "course_subscription");
   const standaloneProducts = visibleProducts.filter(product => product.product_type !== "course_subscription");
+  const inferCourseTitle = (product: Product) => {
+    const linkedTitle = product.courses?.[0]?.title?.trim();
+    if (linkedTitle) return linkedTitle;
+    const label = `${product.title} ${product.description || ""}`.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase();
+    if (/PM\\s*[-–]?\\s*PE|POLICIA MILITAR DE PERNAMBUCO/.test(label)) return "PM-PE";
+    if (/ENEM/.test(label)) return "ENEM";
+    return "Curso";
+  };
+
   const courseGroups = Array.from(
     courseProducts.reduce((groups, product) => {
-      const courseTitle = product.courses?.[0]?.title || "Curso";
+      const courseTitle = inferCourseTitle(product);
       const key = product.course_id || courseTitle;
       const existing = groups.get(key);
-      if (existing) existing.products.push(product);
-      else groups.set(key, { title: courseTitle, products: [product] });
+      if (existing) {
+        existing.products.push(product);
+        if (existing.title === "Curso" && courseTitle !== "Curso") existing.title = courseTitle;
+      } else groups.set(key, { title: courseTitle, products: [product] });
       return groups;
     }, new Map<string, { title: string; products: Product[] }>())
   ).map(([key, group]) => ({ key, ...group })).sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
@@ -69,7 +80,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     </p>
     <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
     <div className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">
-      {product.product_type === "course_subscription" ? <p className="font-medium text-[#173B4A]">Curso: {product.courses?.[0]?.title || "curso selecionado"}</p> : null}
+      {product.product_type === "course_subscription" ? <p className="font-medium text-[#173B4A]">Curso: {inferCourseTitle(product)}</p> : null}
       {product.description ? <p className={product.product_type === "course_subscription" ? "mt-1" : ""}>{product.description}</p> : product.product_type !== "course_subscription" ? <p>{activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados."}</p> : null}
     </div>
     <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
