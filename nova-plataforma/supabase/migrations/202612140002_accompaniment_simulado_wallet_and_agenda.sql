@@ -114,6 +114,9 @@ create policy accompaniment_monitor_profile_admin on public.accompaniment_monito
 drop policy if exists accompaniment_monitor_profile_self on public.accompaniment_monitor_profiles;
 create policy accompaniment_monitor_profile_self on public.accompaniment_monitor_profiles
   for select to authenticated using (profile_id = (select auth.uid()) and is_enabled);
+drop policy if exists accompaniment_monitor_profile_read_enabled on public.accompaniment_monitor_profiles;
+create policy accompaniment_monitor_profile_read_enabled on public.accompaniment_monitor_profiles
+  for select to authenticated using (is_enabled = true);
 
 drop policy if exists accompaniment_wallet_read_own_admin on public.accompaniment_wallet_transactions;
 create policy accompaniment_wallet_read_own_admin on public.accompaniment_wallet_transactions
@@ -263,6 +266,8 @@ begin
   else
     update public.accompaniment_monitor_profiles set is_enabled = false
     where profile_id = target_user_id;
+    delete from public.accompaniment_availability_slots
+    where monitor_id = target_user_id and status = 'available';
   end if;
 end;
 $$;
