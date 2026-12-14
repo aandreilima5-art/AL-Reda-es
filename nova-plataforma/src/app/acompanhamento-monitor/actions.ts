@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -38,11 +39,28 @@ export async function updateAccompanimentBooking(formData: FormData) {
   const id = String(formData.get("booking_id") || "");
   const feedback = String(formData.get("monitor_feedback") || "").trim().slice(0, 5000);
   const status = String(formData.get("status") || "scheduled");
+  const file = formData.get("corrected_file");
   if (!id || !["scheduled","completed"].includes(status)) throw new Error("Dados do atendimento inválidos.");
-  const { error } = await supabase.from("accompaniment_bookings")
-    .update({ monitor_feedback: feedback || null, status, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("monitor_id", user.id);
-  if (error) throw new Error(error.message);
+  let correctedPath: string | null = null;
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 15 * 1024 * 1024) throw new Error("O arquivo corrigido deve ter até 15 MB.");
+    const allowed = ["application/pdf","image/jpeg","image/png","image/webp"];
+    if (!allowed.includes(file.type)) throw new Error("Envie o arquivo corrigido em PDF, JPG, PNG ou WEBP.");
+    const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    correctedPath = user.id + "/" + randomUUID() + "." + ext;
+    const { error: uploadError } = await supabase.storage.from("simulado-acompanhamento").upload(correctedPath, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw new Error("Não foi possível enviar o arquivo corrigido: " + uploadError.message);
+  }
+  const { error } = await supabase.rpc("monitor_save_accompaniment_feedback", {
+    target_booking_id: id,
+    target_feedback: feedback,
+    target_corrected_file_path: correctedPath,
+    mark_completed: status === "completed"
+  });
+  if (error) {
+    if (correctedPath) await supabase.storage.from("simulado-acompanhamento").remove([correctedPath]);
+    throw new Error(error.message);
+  }
   revalidatePath("/acompanhamento-monitor");
   revalidatePath("/student/acompanhamento");
 }
