@@ -22,12 +22,11 @@ function readProduct(formData: FormData) {
   const monitoringCreditsInput = Number(formData.get("monitoring_credits"));
   const mentorshipCreditsInput = Number(formData.get("mentorship_credits"));
   const accompanimentCreditsInput = Number(formData.get("accompaniment_credits"));
-  // Course products do not carry service credits; normalize old package values automatically.
-  const isCourseProduct = productType === "course_subscription";
-  const essayCredits = isCourseProduct ? 0 : essayCreditsInput;
-  const monitoringCredits = isCourseProduct ? 0 : monitoringCreditsInput;
-  const mentorshipCredits = isCourseProduct ? 0 : mentorshipCreditsInput;
-  const accompanimentCredits = isCourseProduct ? 0 : accompanimentCreditsInput;
+  // A course plan may also include any combination of the four independent credit wallets.
+  const essayCredits = essayCreditsInput;
+  const monitoringCredits = monitoringCreditsInput;
+  const mentorshipCredits = mentorshipCreditsInput;
+  const accompanimentCredits = accompanimentCreditsInput;
   const intervalUnit = String(formData.get("interval_unit") || "");
   const intervalCount = Number(formData.get("interval_count") || 1);
   const isActive = formData.get("is_active") === "on";
