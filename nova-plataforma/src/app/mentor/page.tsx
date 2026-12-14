@@ -10,7 +10,8 @@ function toRecifeInput(value:string){
 export default async function MentorDashboard(){
  const s=await createSupabaseServerClient(); const {data:{user}}=await s.auth.getUser(); if(!user) redirect("/login");
  const {data:p}=await s.from("profiles").select("role,full_name").eq("id",user.id).single(); if(p?.role!=="mentor" && p?.role!=="admin") redirect("/");
- const {data:accompanimentAccess}=await s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();\n const {data:correctorAccess}=await s.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id",user.id).maybeSingle();
+ const {data:accompanimentAccess}=await s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
+ const {data:correctorAccess}=await s.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id",user.id).maybeSingle();
  let query=s.from("mentorship_enrollments").select("id,status,created_at,profiles:profiles!mentorship_enrollments_student_id_fkey(full_name),mentorship_plans(title),mentorship_study_plans(title,objective,content),mentorship_goals(id,title,description,due_date,status),mentorship_sessions(id,scheduled_at,duration_minutes,meeting_url,notes,status)").order("created_at",{ascending:false});
  if(p.role!=="admin") query=query.eq("mentor_id",user.id); const {data:rows,error}=await query;
  return <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-5xl"><Link href="/" className="text-sm">Redações S.A.</Link>
