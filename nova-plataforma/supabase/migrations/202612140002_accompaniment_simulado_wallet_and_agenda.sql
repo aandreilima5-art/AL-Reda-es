@@ -113,7 +113,7 @@ create policy accompaniment_monitor_profile_admin on public.accompaniment_monito
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists accompaniment_monitor_profile_self on public.accompaniment_monitor_profiles;
 create policy accompaniment_monitor_profile_self on public.accompaniment_monitor_profiles
-  for select to authenticated using (profile_id = (select auth.uid()) and is_enabled);
+  for select to authenticated using (profile_id = (select auth.uid()));
 drop policy if exists accompaniment_monitor_profile_read_enabled on public.accompaniment_monitor_profiles;
 create policy accompaniment_monitor_profile_read_enabled on public.accompaniment_monitor_profiles
   for select to authenticated using (is_enabled = true);
