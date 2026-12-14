@@ -74,15 +74,12 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
           <p className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">{product.description || (activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados.")}</p>
           <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
           <div className="mt-3 space-y-1 text-sm text-[#58717B]">
-            {activeTab === "mentoria" ? <>
-              <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de acompanhamento/mentoria</p>
-              <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p>
-            </> : <>
-              <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p>
-              <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p>
-              {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
-              {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}{product.product_type === "essay_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
-            </>}
+            {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p> : null}
+            {product.monitoring_credits > 0 ? <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p> : null}
+            {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
+            {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
+            {product.mentorship_credits > 0 ? <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p> : null}
+            {product.product_type === "essay_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
           </div>
           <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>Comprar por PIX</Link>
         </article>)}
