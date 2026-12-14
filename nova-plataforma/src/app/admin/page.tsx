@@ -45,7 +45,8 @@ export default async function AdminDashboardPage() {
       title: "Redação e mentoria",
       description: "Acompanhe a operação dos serviços oferecidos pela Redações S.A.",
       items: [
-        { title: "Gestão de mentoria", description: "Crie planos, matricule alunos e atribua mentores.", href: "/admin/mentoria", icon: "✧", accent: "violet" },\n        { title: "Monitores de simulados", description: "Promova monitores e gerencie a equipe de acompanhamento.", href: "/admin/acompanhamento", icon: "◷", accent: "mint" },
+        { title: "Gestão de mentoria", description: "Crie planos, matricule alunos e atribua mentores.", href: "/admin/mentoria", icon: "✧", accent: "violet" },
+        { title: "Monitores de simulados", description: "Promova monitores e gerencie a equipe de acompanhamento.", href: "/admin/acompanhamento", icon: "◷", accent: "mint" },
         { title: "Redações", description: "Acompanhe envios, correções e distribuição.", href: "/admin/redacoes", icon: "✎", accent: "mint" },
         { title: "Corretores", description: "Gerencie disponibilidade, especialidades e remuneração.", href: "/admin/corretores", icon: "✓", accent: "blue" }
       ]
