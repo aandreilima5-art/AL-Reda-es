@@ -56,6 +56,7 @@ export default async function AdminDashboardPage() {
       description: "Configure ofertas, acompanhe pagamentos e administre os créditos.",
       items: [
         { title: "Planos e pacotes", description: "Defina preços, créditos, modalidades e publicação das ofertas.", href: "/admin/planos", icon: "▱", accent: "mint" },
+        { title: "Cupons e bolsas", description: "Crie descontos promocionais e bolsas integrais de até 100%.", href: "/admin/cupons", icon: "%", accent: "violet" },
         { title: "Pagamentos PIX", description: "Analise comprovantes e aprove ou recuse solicitações.", href: "/admin/pagamentos", icon: "＄", accent: "blue" },
         { title: "Configurar PIX", description: "Atualize a chave e os dados para recebimento.", href: "/admin/pix", icon: "⌁", accent: "violet" },
         { title: "Créditos", description: "Conceda créditos, ajuste saldos e consulte extratos.", href: "/admin/creditos", icon: "◉", accent: "blue" }
