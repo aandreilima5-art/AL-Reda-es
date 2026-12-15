@@ -24,7 +24,7 @@ export default function SignupPage() {
     try {
       const supabase = createSupabaseBrowserClient();
       const requestedNext = new URLSearchParams(window.location.search).get("next");
-      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : "/planos";
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/planos";
       const { data, error: signupError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(), password,
         options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}` }
