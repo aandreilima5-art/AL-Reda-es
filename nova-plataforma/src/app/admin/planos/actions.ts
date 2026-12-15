@@ -71,6 +71,32 @@ export async function createBillingProduct(formData: FormData) {
   redirect("/admin/planos?saved=1");
 }
 
+export async function deleteBillingProduct(formData: FormData) {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) throw new Error("Plano não identificado.");
+
+  const { data, error } = await supabase
+    .from("billing_products")
+    .delete()
+    .eq("id", id)
+    .eq("is_active", false)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23503") {
+      throw new Error("Este plano possui histórico de compras ou vínculos e não pode ser excluído. Mantenha-o inativo para preservar o histórico.");
+    }
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error("Somente planos inativos podem ser excluídos. Atualize a página e tente novamente.");
+
+  revalidatePath("/admin/planos");
+  revalidatePath("/planos");
+  redirect("/admin/planos?deleted=1");
+}
+
 export async function updateBillingProduct(formData: FormData) {
   const supabase = await requireAdmin();
   const id = String(formData.get("id") || "").trim();
