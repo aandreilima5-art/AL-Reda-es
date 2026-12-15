@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
       }
 
       const { data: localSubscription, error: subscriptionError } = await supabase.from("billing_subscriptions")
-        .select("id,student_id,product_id").eq("provider", "asaas")
+        .select("id,student_id,product_id,coupon_id,coupon_code_snapshot,discount_percent_snapshot,discount_amount_snapshot").eq("provider", "asaas")
         .eq("provider_subscription_id", payload.payment.subscription).maybeSingle();
       if (subscriptionError) throw subscriptionError;
       if (!localSubscription) {
@@ -202,7 +202,11 @@ export async function POST(request: NextRequest) {
         product_title_snapshot: "Assinatura Asaas",
         product_type_snapshot: "essay_subscription",
         essay_credits_snapshot: 0,
-        payment_mode: "recurring"
+        payment_mode: "recurring",
+        coupon_id: localSubscription.coupon_id,
+        coupon_code_snapshot: localSubscription.coupon_code_snapshot,
+        discount_percent_snapshot: localSubscription.discount_percent_snapshot || 0,
+        discount_amount_snapshot: localSubscription.discount_amount_snapshot || 0
       }).select("id").single();
       if (createError || !newPayment) throw createError || new Error("Não foi possível registrar a cobrança recorrente.");
 
