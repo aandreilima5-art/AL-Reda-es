@@ -14,7 +14,8 @@ export default async function AdminAdministratorsPage() {
     supabase.from("profiles").select("id,full_name,role,created_at").neq("role", "admin").order("full_name", { ascending: true }).limit(1000),
     supabase.from("profiles")
     .select("id,full_name,created_at").eq("role", "admin")
-    .order("created_at", { ascending: true }).limit(250)\n  ]);
+    .order("created_at", { ascending: true }).limit(250)
+  ]);
 
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
