@@ -24,10 +24,10 @@ export default function SignupPage() {
       const supabase = createSupabaseBrowserClient();
       const { data, error: signupError } = await supabase.auth.signUp({
         email: email.trim(), password,
-        options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/student` }
+        options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/planos` }
       });
       if (signupError) { setError(signupError.message); return; }
-      if (data.session) { router.replace("/student"); router.refresh(); }
+      if (data.session) { router.replace("/planos"); router.refresh(); }
       else setMessage("Conta criada! Confira seu e-mail para confirmar o cadastro antes de entrar.");
     } catch { setError("Não foi possível concluir o cadastro. Tente novamente."); }
     finally { setLoading(false); }
@@ -36,7 +36,7 @@ export default function SignupPage() {
   return <main className="flex min-h-screen items-center justify-center bg-[#f5f6f1] px-5 py-12"><section className="w-full max-w-md rounded-3xl border border-[#e1e7df] bg-white p-8 shadow-sm sm:p-10">
     <Link href="/" className="mb-8 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#174638] text-lg font-semibold text-[#f3f1e9]">RSA</Link>
     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Nova conta</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Crie seu acesso.</h1>
-    <p className="mt-2 text-sm leading-6 text-[#68756d]">O cadastro público cria uma conta de aluno. Outros perfis são liberados somente pelo administrador.</p>
+    <p className="mt-2 text-sm leading-6 text-[#68756d]">O cadastro cria apenas uma conta de acesso. Seu perfil de aluno e o acesso aos serviços serão liberados após a confirmação da primeira compra.</p>
     <form onSubmit={submit} className="mt-7 space-y-4">
       <label className="block text-sm font-medium text-[#34483d]">Nome completo<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       <label className="block text-sm font-medium text-[#34483d]">E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
@@ -44,7 +44,7 @@ export default function SignupPage() {
       <label className="block text-sm font-medium text-[#34483d]">Confirmar senha<input required type="password" minLength={8} value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       {error ? <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
       {message ? <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-800">{message}</p> : null}
-      <button disabled={loading} className="w-full rounded-xl bg-[#174638] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{loading ? "Criando conta..." : "Criar conta de aluno"}</button>
+      <button disabled={loading} className="w-full rounded-xl bg-[#174638] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{loading ? "Criando conta..." : "Criar conta"}</button>
     </form>
     <p className="mt-6 text-center text-sm text-[#68756d]">Já possui conta? <Link href="/login" className="font-semibold text-[#477763] underline">Entrar</Link></p>
   </section></main>;
