@@ -70,6 +70,7 @@ export default async function AdminDashboardPage() {
       title: "Acesso e suporte",
       description: "Resolva necessidades de acesso às contas dos estudantes.",
       items: [
+        { title: "Administradores", description: "Conceda acesso administrativo a qualquer conta cadastrada e consulte a equipe.", href: "/admin/administradores", icon: "♙", accent: "mint" },
         { title: "Redefinir senhas", description: "Atualize a senha de acesso de um aluno quando necessário.", href: "/admin/senhas", icon: "⌑", accent: "violet" }
       ]
     }
