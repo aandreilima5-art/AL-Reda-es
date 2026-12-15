@@ -101,7 +101,7 @@ export default function LoginPage() {
       }
 
       const requestedNext = new URLSearchParams(window.location.search).get("next");
-      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : null;
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : null;
       const destinations: Record<string, string> = {
         admin: "/admin",
         instructor: "/instructor",
