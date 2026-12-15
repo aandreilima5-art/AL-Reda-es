@@ -72,14 +72,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
 
   const productId = String(formData.get("product_id") || "");
   const requestedMode = String(formData.get("payment_mode") || "detached");
-  const couponCode = String(formData.get("coupon_code") || "").trim();
-
-  if (couponCode) {
-    throw new Error("No momento, cupons estão disponíveis somente para pagamentos por PIX. Remova o cupom ou escolha PIX.");
-  }
-
-  // A compra pode ser feita por qualquer conta autenticada.
-  // O cadastro continua obrigatório para vincular o pagamento e os créditos ao comprador.
+  const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase();
 
   const { data: product, error: productError } = await supabase.from("billing_products")
     .select("id,title,description,price,product_type,interval_unit,interval_count")
@@ -99,56 +92,44 @@ export async function startAsaasCardCheckout(formData: FormData) {
   const apiKey = process.env.ASAAS_API_KEY;
   if (!apiKey) throw new Error("A integração com cartão ainda não está configurada. Entre em contato com a equipe.");
 
+  // RPC valida o cupom, limita usos e cria pedido/assinatura/reserva atomicamente.
+  const { data: orderData, error: orderError } = await supabase.rpc("create_asaas_card_checkout_order", {
+    target_product_id: product.id,
+    target_payment_mode: paymentMode,
+    target_coupon_code: couponCode || null
+  });
+  if (orderError || !orderData) {
+    throw new Error(orderError?.message || "Não foi possível preparar o pedido.");
+  }
+
+  const order = orderData as {
+    payment_id: string;
+    subscription_id: string | null;
+    amount: number;
+    original_amount: number;
+    discount_percent: number;
+    discount_amount: number;
+    coupon_code: string | null;
+  };
+
   const admin = createSupabaseAdminClient();
-  let subscriptionId: string | null = null;
-  if (paymentMode === "recurring") {
-    const { data: subscription, error: subscriptionError } = await admin.from("billing_subscriptions").insert({
-      student_id: user.id,
-      product_id: product.id,
-      provider: "asaas",
-      status: "pending",
-      payment_mode: "recurring"
-    }).select("id").single();
-    if (subscriptionError || !subscription) throw new Error("Não foi possível preparar a assinatura: " + (subscriptionError?.message || "erro desconhecido"));
-    subscriptionId = subscription.id;
-  }
-
-  const { data: payment, error: paymentError } = await admin.from("billing_payments").insert({
-    student_id: user.id,
-    product_id: product.id,
-    subscription_id: subscriptionId,
-    provider: "asaas",
-    status: "pending",
-    amount: Number(product.price),
-    currency: "BRL",
-    product_title_snapshot: product.title,
-    product_type_snapshot: product.product_type,
-    essay_credits_snapshot: 0,
-    payment_mode: paymentMode
-  }).select("id,amount,product_title_snapshot").single();
-
-  if (paymentError || !payment) {
-    if (subscriptionId) await admin.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", subscriptionId);
-    throw new Error("Não foi possível registrar o pedido: " + (paymentError?.message || "erro desconhecido"));
-  }
-
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://al-reda-es.vercel.app").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.redacaosa.com.br").replace(/\\/$/, "");
   const chargeTypes = paymentMode === "recurring" ? ["RECURRENT"] : paymentMode === "installment" ? ["INSTALLMENT"] : ["DETACHED"];
   const body: Record<string, unknown> = {
     billingTypes: ["CREDIT_CARD"],
     chargeTypes,
     minutesToExpire: 60,
-    externalReference: payment.id,
+    externalReference: order.payment_id,
     callback: {
       successUrl: siteUrl + "/planos?checkout=success",
       cancelUrl: siteUrl + "/planos?checkout=cancelled",
       expiredUrl: siteUrl + "/planos?checkout=expired"
     },
     items: [{
-      name: product.title,
+      name: product.title + (order.discount_percent > 0 ? " (cupom " + order.coupon_code + ")" : ""),
       description: product.description || product.title,
       quantity: 1,
-      value: Number(payment.amount)
+      value: Number(order.amount)
     }]
   };
 
@@ -157,7 +138,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
   } else if (paymentMode === "recurring") {
     body.subscription = {
       cycle: asaasCycle(product.interval_unit as string, Number(product.interval_count || 1)),
-      externalReference: payment.id,
+      externalReference: order.payment_id,
       nextDueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10)
     };
   }
@@ -186,16 +167,20 @@ export async function startAsaasCardCheckout(formData: FormData) {
     checkout = result;
     if (!checkout.id || !checkout.link) throw new Error("O Asaas não retornou o link do checkout.");
   } catch (error) {
-    await admin.from("billing_payments").update({ status: "failed" }).eq("id", payment.id);
-    if (subscriptionId) await admin.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", subscriptionId);
+    await admin.from("billing_payments").update({ status: "failed" }).eq("id", order.payment_id);
+    if (order.subscription_id) await admin.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", order.subscription_id);
     throw new Error(error instanceof Error ? error.message : "Não foi possível criar o checkout no Asaas.");
   }
 
   const { error: updateError } = await admin.from("billing_payments").update({
     asaas_checkout_id: checkout.id,
     asaas_checkout_url: checkout.link
-  }).eq("id", payment.id);
-  if (updateError) throw new Error("Checkout criado, mas não foi possível salvar o vínculo do pedido. Contate o suporte antes de tentar novamente.");
+  }).eq("id", order.payment_id);
+  if (updateError) {
+    await admin.from("billing_payments").update({ status: "failed" }).eq("id", order.payment_id);
+    if (order.subscription_id) await admin.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", order.subscription_id);
+    throw new Error("Checkout criado, mas não foi possível salvar o vínculo do pedido. A tentativa foi cancelada; tente novamente.");
+  }
 
   redirect(checkout.link as string);
 }
