@@ -93,7 +93,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
       {product.product_type === "essay_subscription" || product.product_type === "course_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
       {product.product_type === "course_subscription" ? <p className="mt-2 text-xs">A matrícula e os créditos incluídos são liberados após a confirmação do pagamento.</p> : null}
     </div>
-    <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Matricular-se" : "Comprar por PIX"}</Link>
+    <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Ver opções de matrícula" : "Ver opções de pagamento"}</Link>
   </article>;
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
@@ -144,7 +144,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         <p className="mt-2 text-sm text-[#58717B]">{activeTab === "mentoria" ? "Ainda não há pacotes de acompanhamento/mentoria publicados." : "Ainda não há planos de redação publicados."}</p>
       </div> : null}
 
-      <p className="mt-8 text-xs leading-5 text-[#71858D]">Os pagamentos são realizados por PIX. O acesso e os créditos são liberados após a conferência e aprovação do comprovante pela equipe.</p>
+      <p className="mt-8 text-xs leading-5 text-[#71858D]">Você pode pagar por PIX, com análise do comprovante pela equipe, ou por cartão de crédito em checkout seguro do Asaas. Créditos e matrículas são liberados após a confirmação do pagamento.</p>
     </div>
   </main>;
 }
