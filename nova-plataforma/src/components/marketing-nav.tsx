@@ -1,6 +1,14 @@
 import Link from "next/link";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default function MarketingNav({ active }: { active: "redacao" | "mentoria" }) {
+export default async function MarketingNav({ active }: { active: "redacao" | "mentoria" }) {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const fullName = typeof user?.user_metadata?.full_name === "string"
+    ? user.user_metadata.full_name.trim()
+    : "";
+  const accountLabel = fullName ? fullName.split(/\s+/)[0] : user?.email?.split("@")[0] || "Minha conta";
+
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b2238]/95 px-4 py-3 text-white backdrop-blur-xl">
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4">
@@ -14,10 +22,20 @@ export default function MarketingNav({ active }: { active: "redacao" | "mentoria
         </div>
         <div className="hidden items-center gap-5 text-sm text-slate-300 md:flex">
           <Link href="/planos" className="hover:text-white">Planos</Link>
-          <Link href="/login" className="hover:text-white">Entrar</Link>
-          <Link href="/cadastro" className="rounded-full bg-[#20d6a0] px-5 py-2.5 font-bold text-[#06283a] transition hover:bg-[#49e8b9]">Começar grátis <span aria-hidden="true">→</span></Link>
+          {user ? (
+            <span className="max-w-40 truncate font-semibold text-white" title={fullName || user.email || "Minha conta"}>{accountLabel}</span>
+          ) : (
+            <>
+              <Link href="/login" className="hover:text-white">Entrar</Link>
+              <Link href="/cadastro" className="rounded-full bg-[#20d6a0] px-5 py-2.5 font-bold text-[#06283a] transition hover:bg-[#49e8b9]">Começar grátis <span aria-hidden="true">→</span></Link>
+            </>
+          )}
         </div>
-        <Link href="/login" className="rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-white md:hidden">Entrar</Link>
+        {user ? (
+          <span className="max-w-28 truncate rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-white md:hidden" title={fullName || user.email || "Minha conta"}>{accountLabel}</span>
+        ) : (
+          <Link href="/login" className="rounded-full border border-white/20 px-3 py-2 text-xs font-semibold text-white md:hidden">Entrar</Link>
+        )}
       </nav>
     </header>
   );
