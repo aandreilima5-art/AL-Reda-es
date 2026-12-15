@@ -100,13 +100,13 @@ export async function startAsaasCardCheckout(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   let subscriptionId: string | null = null;
-  if (paymentMode === "recurring" || paymentMode === "installment") {
+  if (paymentMode === "recurring") {
     const { data: subscription, error: subscriptionError } = await admin.from("billing_subscriptions").insert({
       student_id: user.id,
       product_id: product.id,
       provider: "asaas",
       status: "pending",
-      payment_mode: paymentMode
+      payment_mode: "recurring"
     }).select("id").single();
     if (subscriptionError || !subscription) throw new Error("Não foi possível preparar a assinatura: " + (subscriptionError?.message || "erro desconhecido"));
     subscriptionId = subscription.id;
@@ -156,6 +156,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
   } else if (paymentMode === "recurring") {
     body.subscription = {
       cycle: asaasCycle(product.interval_unit as string, Number(product.interval_count || 1)),
+      externalReference: payment.id,
       nextDueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10)
     };
   }
