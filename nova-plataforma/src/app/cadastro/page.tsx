@@ -23,9 +23,11 @@ export default function SignupPage() {
     setLoading(true);
     try {
       const supabase = createSupabaseBrowserClient();
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : "/planos";
       const { data, error: signupError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(), password,
-        options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/planos` }
+        options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}` }
       });
       if (signupError) {
         const duplicate = signupError.code === "user_already_exists" || /already registered|already exists|user already/i.test(signupError.message);
@@ -44,7 +46,7 @@ export default function SignupPage() {
         setError("Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha; não é necessário criar outro cadastro.");
         return;
       }
-      if (data.session) { router.replace("/planos"); router.refresh(); }
+      if (data.session) { router.replace(safeNext); router.refresh(); }
       else setMessage("Conta criada! Confira seu e-mail para confirmar o cadastro antes de entrar.");
     } catch { setError("Não foi possível concluir o cadastro. Tente novamente."); }
     finally { setLoading(false); }
