@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccountMenu from "@/components/account-menu";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function MarketingNav({ active }: { active: "redacao" | "mentoria" }) {
@@ -38,7 +39,7 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
           <Link href="/planos" className="hover:text-white">Planos</Link>
           {user ? (
             <>
-              <span className="max-w-40 truncate font-semibold text-white" title={fullName || user.email || "Minha conta"}>{accountLabel}</span>
+              <AccountMenu label={accountLabel} fullName={fullName} email={user.email || ""} />
               <Link href={platformHref} className="rounded-full bg-[#20d6a0] px-5 py-2.5 font-bold text-[#06283a] transition hover:bg-[#49e8b9]">Acessar plataforma <span aria-hidden="true">→</span></Link>
             </>
           ) : (
@@ -50,7 +51,7 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
         </div>
         {user ? (
           <div className="flex items-center gap-2 md:hidden">
-            <span className="max-w-20 truncate text-xs font-semibold text-white" title={fullName || user.email || "Minha conta"}>{accountLabel}</span>
+            <AccountMenu compact label={accountLabel} fullName={fullName} email={user.email || ""} />
             <Link href={platformHref} className="rounded-full bg-[#20d6a0] px-3 py-2 text-xs font-bold text-[#06283a]">Acessar</Link>
           </div>
         ) : (
