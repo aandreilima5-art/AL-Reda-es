@@ -116,14 +116,13 @@ export async function startAsaasCardCheckout(formData: FormData) {
     redirect("/planos?scholarship=1");
   }
 
+  const admin = createSupabaseAdminClient();
   const apiKey = process.env.ASAAS_API_KEY;
   if (!apiKey) {
-    await supabase.from("billing_payments").update({ status: "failed" }).eq("id", order.payment_id);
-    if (order.subscription_id) await supabase.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", order.subscription_id);
+    await admin.from("billing_payments").update({ status: "failed" }).eq("id", order.payment_id);
+    if (order.subscription_id) await admin.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", order.subscription_id);
     throw new Error("A integração com cartão ainda não está configurada. Entre em contato com a equipe.");
   }
-
-  const admin = createSupabaseAdminClient();
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.redacaosa.com.br";
   const siteUrl = configuredSiteUrl.endsWith("/") ? configuredSiteUrl.slice(0, -1) : configuredSiteUrl;
   const chargeTypes = paymentMode === "recurring" ? ["RECURRENT"] : paymentMode === "installment" ? ["INSTALLMENT"] : ["DETACHED"];
