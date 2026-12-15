@@ -13,20 +13,37 @@ export default function SignupPage() {
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [existingAccount, setExistingAccount] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(""); setMessage("");
+    event.preventDefault(); setError(""); setMessage(""); setExistingAccount(false);
     if (password.length < 8) { setError("A senha precisa ter pelo menos 8 caracteres."); return; }
     if (password !== confirmation) { setError("As senhas não coincidem."); return; }
     setLoading(true);
     try {
       const supabase = createSupabaseBrowserClient();
       const { data, error: signupError } = await supabase.auth.signUp({
-        email: email.trim(), password,
+        email: email.trim().toLowerCase(), password,
         options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/planos` }
       });
-      if (signupError) { setError(signupError.message); return; }
+      if (signupError) {
+        const duplicate = signupError.code === "user_already_exists" || /already registered|already exists|user already/i.test(signupError.message);
+        if (duplicate) {
+          setExistingAccount(true);
+          setError("Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha; não é necessário criar outro cadastro.");
+        } else {
+          setError(signupError.message);
+        }
+        return;
+      }
+      // Supabase can intentionally return an empty identities array for an existing
+      // confirmed email when email confirmations are enabled, without an error.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setExistingAccount(true);
+        setError("Este e-mail já está cadastrado. Entre na sua conta ou recupere sua senha; não é necessário criar outro cadastro.");
+        return;
+      }
       if (data.session) { router.replace("/planos"); router.refresh(); }
       else setMessage("Conta criada! Confira seu e-mail para confirmar o cadastro antes de entrar.");
     } catch { setError("Não foi possível concluir o cadastro. Tente novamente."); }
@@ -42,7 +59,7 @@ export default function SignupPage() {
       <label className="block text-sm font-medium text-[#34483d]">E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       <label className="block text-sm font-medium text-[#34483d]">Senha<input required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       <label className="block text-sm font-medium text-[#34483d]">Confirmar senha<input required type="password" minLength={8} value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
-      {error ? <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+      {error ? <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"><p>{error}</p>{existingAccount ? <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 font-semibold"><Link href="/login" className="underline underline-offset-2">Entrar na minha conta</Link><Link href="/recuperar-senha" className="underline underline-offset-2">Recuperar senha</Link></div> : null}</div> : null}
       {message ? <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-800">{message}</p> : null}
       <button disabled={loading} className="w-full rounded-xl bg-[#174638] px-4 py-3.5 text-sm font-semibold text-white disabled:opacity-60">{loading ? "Criando conta..." : "Criar conta"}</button>
     </form>
