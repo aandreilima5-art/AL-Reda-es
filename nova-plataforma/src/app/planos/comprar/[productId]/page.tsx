@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { submitPixProof } from "./actions";
+import { submitPixProof, startAsaasCardCheckout } from "./actions";
 
 const money = (value: number) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -19,7 +19,7 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-12 text-[#20382d]"><div className="mx-auto max-w-2xl">
     <Link href="/planos" className="text-sm font-semibold text-[#477763]">← Voltar aos planos</Link>
     <section className="mt-7 rounded-3xl border border-[#e1e7df] bg-white p-7 sm:p-9">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Pagamento por PIX</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Escolha como deseja pagar</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{product.title}</h1>
       <p className="mt-2 text-sm text-[#68756d]">{product.description || "Créditos independentes para correção, monitoria de redação, acompanhamento de simulados e mentoria."}</p>
       <p className="mt-5 text-3xl font-semibold text-[#174638]">{money(Number(product.price))}</p>
@@ -30,6 +30,25 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
         {pix?.payment_instructions ? <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#53645a]">{pix.payment_instructions}</p> : null}
       </div>
       {!user ? <div className="mt-7 rounded-xl border border-[#dce4dc] p-5"><p className="text-sm text-[#53645a]">Para comprar, primeiro crie sua conta gratuita de aluno ou entre em uma conta existente.</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/cadastro" className="rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Criar conta</Link><Link href="/login" className="rounded-xl border border-[#cbd8cd] px-4 py-3 text-sm font-semibold text-[#174638]">Entrar</Link></div></div> :
+      <div className="mt-7 rounded-2xl border border-[#dce4dc] p-5">
+        <h2 className="font-semibold text-[#174638]">Cartão de crédito pelo Asaas</h2>
+        <p className="mt-2 text-sm leading-6 text-[#68756d]">Você será direcionado ao ambiente seguro do Asaas para preencher os dados do cartão. O acesso e os créditos serão liberados somente após a confirmação automática do pagamento.</p>
+        <form action={startAsaasCardCheckout} className="mt-4 space-y-3">
+          <input type="hidden" name="product_id" value={product.id}/>
+          {product.interval_unit === "year" ? <label className="block text-sm font-medium text-[#53645a]">Forma de cobrança
+            <select name="payment_mode" defaultValue="recurring" className="mt-2 block w-full rounded-xl border border-[#dce4dc] bg-white px-3 py-3 text-sm">
+              <option value="recurring">Assinatura anual com renovação automática</option>
+              <option value="installment">Pagamento anual em até 10 parcelas, sem renovação automática</option>
+            </select>
+          </label> : <input type="hidden" name="payment_mode" value={product.interval_unit ? "recurring" : "detached"}/>}
+          <button className="w-full rounded-xl bg-[#174638] px-5 py-3.5 text-sm font-semibold text-white">Continuar para pagamento com cartão</button>
+        </form>
+        <p className="mt-3 text-xs leading-5 text-[#68756d]">Os cupons de desconto continuam disponíveis no fluxo de PIX. No cartão, a aplicação de cupons será habilitada em uma próxima etapa.</p>
+      </div>
+      <div className="mt-7 border-t border-[#e1e7df] pt-6">
+        <h2 className="font-semibold text-[#174638]">Pagamento por PIX</h2>
+        <p className="mt-1 text-sm text-[#68756d]">Você também pode manter o pagamento manual por PIX, com envio de comprovante e análise pela equipe.</p>
+      </div>
       <form action={submitPixProof} encType="multipart/form-data" className="mt-7 space-y-4"><input type="hidden" name="product_id" value={product.id}/><h2 className="font-semibold text-[#174638]">Cupom e pagamento</h2><label className="block text-sm font-medium text-[#53645a]">Código do cupom (opcional)<input name="coupon_code" type="text" maxLength={40} placeholder="Ex.: BOLSA100" autoCapitalize="characters" className="mt-2 block w-full rounded-xl border border-[#dce4dc] px-3 py-3 text-sm uppercase"/></label><p className="text-xs leading-5 text-[#68756d]">O desconto será validado ao enviar. Se o cupom conceder 100% de desconto, seus créditos serão liberados automaticamente e você não precisará realizar PIX nem anexar comprovante.</p><label className="block text-sm font-medium text-[#53645a]">Comprovante PIX (JPG, PNG, WEBP ou PDF; até 5 MB)<input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="mt-2 block w-full rounded-xl border border-[#dce4dc] p-3 text-sm"/></label><button className="w-full rounded-xl bg-[#174638] px-5 py-3.5 text-sm font-semibold text-white">Aplicar cupom e continuar</button></form>}
     </section>
   </div></main>;
