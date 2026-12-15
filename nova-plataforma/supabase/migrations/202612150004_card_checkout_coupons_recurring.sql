@@ -135,9 +135,64 @@ begin
     selected_discount := selected_coupon.discount_percent;
   end if;
 
-  -- Bolsa integral não deve abrir uma cobrança de cartão de valor zero.
+  -- Bolsa integral: concede os benefícios sem criar uma cobrança de cartão.
   if selected_discount = 100 then
-    raise exception 'Este cupom concede 100% de desconto. Selecione o pagamento por PIX para liberar a bolsa integral sem cobrança.';
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(current_user_id::text, 8702)
+    );
+    insert into public.discount_coupon_redemptions (
+      coupon_id, student_id, product_id, code_snapshot, discount_percent,
+      original_amount, discount_amount, final_amount, status
+    ) values (
+      selected_coupon.id, current_user_id, selected_product.id,
+      selected_coupon.code, selected_discount, selected_product.price,
+      selected_product.price, 0, 'paid'
+    );
+
+    update public.profiles
+    set role = 'student'::public.app_role
+    where id = current_user_id
+      and role = 'account'::public.app_role;
+
+    if selected_product.essay_credits > 0 then
+      insert into public.essay_credit_transactions (
+        student_id, transaction_type, amount_delta, description, idempotency_key
+      ) values (
+        current_user_id, 'purchase'::public.credit_transaction_kind,
+        selected_product.essay_credits,
+        'Bolsa integral (' || selected_coupon.code || '): ' || selected_product.title,
+        'coupon-card-free-essay:' || selected_coupon.id::text || ':' || current_user_id::text
+      ) on conflict (idempotency_key) do nothing;
+    end if;
+    if selected_product.monitoring_credits > 0 then
+      insert into public.monitoring_wallet_transactions (
+        student_id, transaction_type, amount_delta, description, idempotency_key
+      ) values (
+        current_user_id, 'purchase', selected_product.monitoring_credits,
+        'Bolsa integral (' || selected_coupon.code || '): ' || selected_product.title,
+        'coupon-card-free-monitoring:' || selected_coupon.id::text || ':' || current_user_id::text
+      ) on conflict (idempotency_key) do nothing;
+    end if;
+    if selected_product.mentorship_credits > 0 then
+      insert into public.mentorship_credit_transactions (
+        student_id, transaction_type, amount_delta, description, idempotency_key
+      ) values (
+        current_user_id, 'purchase', selected_product.mentorship_credits,
+        'Bolsa integral (' || selected_coupon.code || '): ' || selected_product.title,
+        'coupon-card-free-mentorship:' || selected_coupon.id::text || ':' || current_user_id::text
+      ) on conflict (idempotency_key) do nothing;
+    end if;
+
+    return jsonb_build_object(
+      'scholarship', true,
+      'payment_id', null,
+      'subscription_id', null,
+      'amount', 0,
+      'original_amount', selected_product.price,
+      'discount_percent', 100,
+      'discount_amount', selected_product.price,
+      'coupon_code', selected_coupon.code
+    );
   end if;
 
   selected_discount_amount := round(
