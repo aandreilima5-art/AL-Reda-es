@@ -7,11 +7,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function submitPixProof(formData: FormData) {
+  const productId = String(formData.get("product_id") || "");
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const productId = String(formData.get("product_id") || "");
+  if (!user) redirect("/login?next=" + encodeURIComponent("/planos/comprar/" + productId));
   const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase();
   const file = formData.get("receipt");
   let receiptPath: string | null = null;
