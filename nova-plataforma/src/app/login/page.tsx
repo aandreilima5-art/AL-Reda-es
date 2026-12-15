@@ -62,7 +62,7 @@ export default function LoginPage() {
     try {
       const supabase = createSupabaseBrowserClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
       });
       if (signInError) {
@@ -100,6 +100,8 @@ export default function LoginPage() {
         return;
       }
 
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\") ? requestedNext : null;
       const destinations: Record<string, string> = {
         admin: "/admin",
         instructor: "/instructor",
@@ -108,7 +110,7 @@ export default function LoginPage() {
         mentor: "/mentor",
         account: "/planos",
       };
-      router.replace(destinations[profile.role] || "/");
+      router.replace(safeNext || destinations[profile.role] || "/");
       router.refresh();
     } catch (caughtError) {
       console.error("[LOGIN] Erro inesperado durante a autenticação:", caughtError);
