@@ -46,9 +46,12 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
               <option value="installment">Pagamento anual em até 10 parcelas, sem renovação automática</option>
             </select>
           </label> : <input type="hidden" name="payment_mode" value={product.interval_unit ? "recurring" : "detached"}/>}
-          <button className="w-full rounded-xl bg-[#174638] px-5 py-3.5 text-sm font-semibold text-white">Continuar para pagamento com cartão</button>
+          <label className="block text-sm font-medium text-[#53645a]">Cupom de desconto (opcional)
+            <input name="coupon_code" type="text" maxLength={40} placeholder="Ex.: DESCONTO20" autoCapitalize="characters" className="mt-2 block w-full rounded-xl border border-[#dce4dc] px-3 py-3 text-sm uppercase"/>
+          </label>
+          <p className="text-xs leading-5 text-[#68756d]">O desconto será validado antes de abrir o checkout. Em assinaturas com renovação automática, o desconto será mantido em todas as cobranças futuras. No parcelamento anual sem renovação, ele será aplicado somente ao valor desta compra. Cupons de 100% são liberados pelo fluxo de bolsa integral via PIX.</p>
+          <button className="w-full rounded-xl bg-[#174638] px-5 py-3.5 text-sm font-semibold text-white">Aplicar cupom e continuar para pagamento</button>
         </form>
-        <p className="mt-3 text-xs leading-5 text-[#68756d]">Os cupons de desconto continuam disponíveis no fluxo de PIX. No cartão, a aplicação de cupons será habilitada em uma próxima etapa.</p>
       </div>
       <div className="mt-7 border-t border-[#e1e7df] pt-6">
         <h2 className="font-semibold text-[#174638]">Pagamento por PIX</h2>
