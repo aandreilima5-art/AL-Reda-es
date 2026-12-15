@@ -23,7 +23,12 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{product.title}</h1>
       <p className="mt-2 text-sm text-[#68756d]">{product.description || "Créditos independentes para correção, monitoria de redação, acompanhamento de simulados e mentoria."}</p>
       <p className="mt-5 text-3xl font-semibold text-[#174638]">{money(Number(product.price))}</p>
-      <p className="mt-1 text-sm text-[#68756d]">{product.essay_credits+" correção · "+product.monitoring_credits+" monitoria de redação · "+product.mentorship_credits+" mentoria · "+product.accompaniment_credits+" acompanhamento de simulados"}</p>
+      <div className="mt-3 space-y-2 text-sm text-[#53645a]">
+        {product.essay_credits > 0 ? <p className="text-base font-semibold text-[#174638]">{product.essay_credits} {product.essay_credits === 1 ? "correção de redação" : "correções de redação"}</p> : null}
+        {product.monitoring_credits > 0 ? <p><span className="inline-flex items-center gap-2 rounded-full border border-[#BFE5D5] bg-[#EFFAF4] px-3 py-1.5 text-xs font-semibold text-[#216B4D]"><span className="rounded-full bg-[#D5F1E2] px-2 py-0.5">{product.monitoring_credits} {product.monitoring_credits === 1 ? "crédito" : "créditos"}</span> de monitoria incluídos</span></p> : null}
+        {product.mentorship_credits > 0 ? <p>{product.mentorship_credits} créditos de mentoria</p> : null}
+        {product.accompaniment_credits > 0 ? <p>{product.accompaniment_credits} créditos de acompanhamento de simulados</p> : null}
+      </div>
       <div className="mt-7 rounded-2xl bg-[#f3f6f1] p-5">
         <h2 className="font-semibold text-[#174638]">Dados para transferência</h2>
         {pix?.pix_key ? <><p className="mt-3 text-sm text-[#53645a]">Chave PIX ({pix.pix_key_type || "tipo não informado"})</p><p className="mt-1 break-all text-lg font-semibold text-[#174638]">{pix.pix_key}</p>{pix.pix_holder ? <p className="mt-2 text-sm text-[#53645a]">Titular: {pix.pix_holder}</p> : null}{pix.pix_bank ? <p className="text-sm text-[#53645a]">Instituição: {pix.pix_bank}</p> : null}</> : <p className="mt-3 text-sm text-[#68756d]">Os dados do PIX ainda não foram configurados. Entre em contato com o administrador.</p>}
