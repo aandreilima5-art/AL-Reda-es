@@ -85,12 +85,10 @@ export async function deleteBillingProduct(formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    if (error.code === "23503") {
-      throw new Error("Este plano possui histórico de compras ou vínculos e não pode ser excluído. Mantenha-o inativo para preservar o histórico.");
-    }
-    throw new Error(error.message);
+    if (error.code === "23503") redirect("/admin/planos?delete_error=linked");
+    redirect("/admin/planos?delete_error=failed");
   }
-  if (!data) throw new Error("Somente planos inativos podem ser excluídos. Atualize a página e tente novamente.");
+  if (!data) redirect("/admin/planos?delete_error=not_found");
 
   revalidatePath("/admin/planos");
   revalidatePath("/planos");
