@@ -99,8 +99,7 @@ export async function POST(request: NextRequest) {
         .select("id,subscription_id").eq("id", localPaymentId).maybeSingle();
       if (paymentError) throw paymentError;
       if (!payment?.subscription_id) {
-        await markProcessed(payment?.id, "Assinatura local não encontrada para o pedido.");
-        return NextResponse.json({ received: true });
+        throw new Error("Assinatura local ainda não encontrada para vincular o evento SUBSCRIPTION_CREATED.");
       }
       const { error } = await supabase.from("billing_subscriptions").update({
         provider_subscription_id: payload.subscription.id,
@@ -127,8 +126,7 @@ export async function POST(request: NextRequest) {
         .eq("provider_subscription_id", payload.payment.subscription).maybeSingle();
       if (subscriptionError) throw subscriptionError;
       if (!localSubscription) {
-        await markProcessed(undefined, "Assinatura Asaas ainda não vinculada à assinatura local.");
-        return NextResponse.json({ received: true });
+        throw new Error("Assinatura Asaas ainda não vinculada à assinatura local. O evento será tentado novamente.");
       }
 
       const { data: initialPayment, error: initialError } = await supabase.from("billing_payments")
