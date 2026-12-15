@@ -13,6 +13,7 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
     .select("id,title,description,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,product_type,interval_unit,interval_count")
     .eq("id", productId).eq("is_active", true).single();
   if (!product) notFound();
+  const checkoutPath = `/planos/comprar/${product.id}`;
   const { data: pix } = await supabase.from("billing_payment_settings")
     .select("pix_key,pix_key_type,pix_holder,pix_bank,payment_instructions").eq("id", true).maybeSingle();
 
