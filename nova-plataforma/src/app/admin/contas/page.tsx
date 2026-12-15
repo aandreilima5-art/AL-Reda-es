@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import DeleteAccountButton from "./DeleteAccountButton";
+import PromoteAdminForm from "./PromoteAdminForm";
 
 export default async function AdminAccountsPage() {
   const supabase = await createSupabaseServerClient();
@@ -26,6 +27,7 @@ export default async function AdminAccountsPage() {
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão de usuários</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Contas criadas</h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Pessoas que já criaram acesso à Redações S.A., mas ainda não tiveram uma compra confirmada. Elas não são contabilizadas como alunos.</p>
+      <PromoteAdminForm />
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-5">
         <p className="text-xs text-[#758278]">Contas aguardando primeira compra</p>
         <p className="mt-2 text-2xl font-semibold text-[#174638]">{accounts?.length || 0}</p>
