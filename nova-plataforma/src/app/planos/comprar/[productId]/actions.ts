@@ -78,8 +78,8 @@ export async function startAsaasCardCheckout(formData: FormData) {
     throw new Error("No momento, cupons estão disponíveis somente para pagamentos por PIX. Remova o cupom ou escolha PIX.");
   }
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profile?.role !== "student") throw new Error("Apenas contas de aluno podem realizar compras.");
+  // A compra pode ser feita por qualquer conta autenticada.
+  // O cadastro continua obrigatório para vincular o pagamento e os créditos ao comprador.
 
   const { data: product, error: productError } = await supabase.from("billing_products")
     .select("id,title,description,price,product_type,interval_unit,interval_count")
