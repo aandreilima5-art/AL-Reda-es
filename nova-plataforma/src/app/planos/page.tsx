@@ -86,7 +86,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
     <div className="mt-3 space-y-2 text-sm text-[#58717B]">
       {product.essay_credits > 0 ? <p className="text-lg font-semibold text-[#173B4A]"><strong className="text-[#087F9B]">{product.essay_credits}</strong> {product.essay_credits === 1 ? "correção de redação" : "correções de redação"}</p> : null}
-      {product.monitoring_credits > 0 ? <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#BFE5D5] bg-[#EFFAF4] px-3 py-1.5 text-xs font-semibold text-[#216B4D]"><span className="rounded-full bg-[#D5F1E2] px-2 py-0.5">{product.monitoring_credits} {product.monitoring_credits === 1 ? "crédito" : "créditos"}</span><span>de monitoria incluídos</span></div> : null}
+      {product.monitoring_credits > 0 ? <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#075B46] bg-[#075B46] px-3 py-1.5 text-xs font-bold text-white shadow-sm"><span className="rounded-full bg-white/20 px-2 py-0.5 text-white">{product.monitoring_credits} {product.monitoring_credits === 1 ? "crédito" : "créditos"}</span><span>de monitoria incluídos</span></div> : null}
       {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
       {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
       {product.mentorship_credits > 0 ? <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p> : null}
