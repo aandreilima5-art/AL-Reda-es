@@ -31,7 +31,7 @@ begin
     raise exception 'O produto selecionado não é uma assinatura.';
   end if;
   if coalesce(new.discount_percent_snapshot, 0) not between 0 and 99 then
-    raise exception 'O desconto da assinatura deve ser entre 0%% e 99%%.';
+    raise exception 'O desconto da assinatura deve ser entre 0 e 99 por cento.';
   end if;
 
   new.product_title_snapshot := selected_product.title;
