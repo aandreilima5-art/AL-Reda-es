@@ -10,9 +10,9 @@ export default async function AdminAdministratorsPage() {
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "admin") redirect("/");
 
-  const { data: admins } = await supabase.from("profiles")
+  const [{ data: candidates }, { data: admins }] = await Promise.all([\n    supabase.from("profiles").select("id,full_name,role,created_at").neq("role", "admin").order("full_name", { ascending: true }).limit(1000),\n    supabase.from("profiles")
     .select("id,full_name,created_at").eq("role", "admin")
-    .order("created_at", { ascending: true }).limit(250);
+    .order("created_at", { ascending: true }).limit(250)\n  ]);
 
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
@@ -23,7 +23,7 @@ export default async function AdminAdministratorsPage() {
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Segurança e permissões</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Administradores</h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie quem possui acesso administrativo à Redações S.A. A busca considera todas as contas cadastradas, incluindo alunos, contas sem compra e outros perfis.</p>
-      <PromoteAdminForm />
+      <PromoteAdminForm accounts={candidates || []} />
       <section className="mt-8">
         <h2 className="mb-4 text-lg font-semibold text-[#174638]">Administradores atuais</h2>
         {!admins?.length ? <div className="rounded-2xl border border-dashed border-[#cbd8cd] bg-white p-8 text-center text-sm text-[#68756d]">Nenhum administrador encontrado.</div> :
