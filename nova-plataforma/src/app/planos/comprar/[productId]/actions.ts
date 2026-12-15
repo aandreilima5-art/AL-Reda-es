@@ -89,9 +89,6 @@ export async function startAsaasCardCheckout(formData: FormData) {
     paymentMode = "recurring";
   }
 
-  const apiKey = process.env.ASAAS_API_KEY;
-  if (!apiKey) throw new Error("A integração com cartão ainda não está configurada. Entre em contato com a equipe.");
-
   // RPC valida o cupom, limita usos e cria pedido/assinatura/reserva atomicamente.
   const { data: orderData, error: orderError } = await supabase.rpc("create_asaas_card_checkout_order", {
     target_product_id: product.id,
@@ -110,7 +107,21 @@ export async function startAsaasCardCheckout(formData: FormData) {
     discount_percent: number;
     discount_amount: number;
     coupon_code: string | null;
+    scholarship?: boolean;
   };
+
+  if (order.scholarship) {
+    revalidatePath("/student");
+    revalidatePath("/admin/creditos");
+    redirect("/planos?scholarship=1");
+  }
+
+  const apiKey = process.env.ASAAS_API_KEY;
+  if (!apiKey) {
+    await supabase.from("billing_payments").update({ status: "failed" }).eq("id", order.payment_id);
+    if (order.subscription_id) await supabase.from("billing_subscriptions").update({ status: "cancelled" }).eq("id", order.subscription_id);
+    throw new Error("A integração com cartão ainda não está configurada. Entre em contato com a equipe.");
+  }
 
   const admin = createSupabaseAdminClient();
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.redacaosa.com.br").replace(/\\/$/, "");
