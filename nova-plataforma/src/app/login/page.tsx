@@ -106,6 +106,7 @@ export default function LoginPage() {
         student: "/student",
         corrector: "/corrector",
         mentor: "/mentor",
+        account: "/planos",
       };
       router.replace(destinations[profile.role] || "/");
       router.refresh();
@@ -150,7 +151,7 @@ export default function LoginPage() {
             </form>
             <div className="mt-6 flex flex-col gap-3 text-center text-sm">
               <Link href="/recuperar-senha" className="font-medium text-slate-300 underline underline-offset-4 hover:text-white">Esqueci minha senha</Link>
-              <p className="text-slate-400">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-[#45dfb5] underline underline-offset-4">Cadastre-se como aluno</Link></p>
+              <p className="text-slate-400">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-[#45dfb5] underline underline-offset-4">Crie sua conta</Link></p>
             </div>
           </div>
           <p className="mt-7 text-center text-xs text-slate-500">Sua evolução começa com uma boa redação.</p>
