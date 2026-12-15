@@ -17,10 +17,10 @@ begin
     'public.submit_manual_pix_payment(uuid,text,text)'::pg_catalog.regprocedure
   );
 
-  if pg_catalog.position(old_role_check in function_definition) = 0 then
+  if pg_catalog.strpos(function_definition, old_role_check) = 0 then
     raise exception 'Não foi possível localizar a validação de perfil esperada em submit_manual_pix_payment.';
   end if;
-  if pg_catalog.position(scholarship_marker in function_definition) = 0 then
+  if pg_catalog.strpos(function_definition, scholarship_marker) = 0 then
     raise exception 'Não foi possível localizar o fluxo de bolsa integral em submit_manual_pix_payment.';
   end if;
 
