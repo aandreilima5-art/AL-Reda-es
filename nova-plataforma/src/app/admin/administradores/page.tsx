@@ -10,7 +10,9 @@ export default async function AdminAdministratorsPage() {
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "admin") redirect("/");
 
-  const [{ data: candidates }, { data: admins }] = await Promise.all([\n    supabase.from("profiles").select("id,full_name,role,created_at").neq("role", "admin").order("full_name", { ascending: true }).limit(1000),\n    supabase.from("profiles")
+  const [{ data: candidates }, { data: admins }] = await Promise.all([
+    supabase.from("profiles").select("id,full_name,role,created_at").neq("role", "admin").order("full_name", { ascending: true }).limit(1000),
+    supabase.from("profiles")
     .select("id,full_name,created_at").eq("role", "admin")
     .order("created_at", { ascending: true }).limit(250)\n  ]);
 
