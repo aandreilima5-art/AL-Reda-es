@@ -138,7 +138,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
     },
     items: [{
       name: product.title + (order.discount_percent > 0 ? " (cupom " + order.coupon_code + ")" : ""),
-      description: product.description || product.title,
+      description: (product.description || product.title).trim().slice(0, 150),
       quantity: 1,
       value: Number(order.amount)
     }]
