@@ -84,9 +84,9 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
       {product.description ? <p className={product.product_type === "course_subscription" ? "mt-1" : ""}>{product.description}</p> : product.product_type !== "course_subscription" ? <p>{activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados."}</p> : null}
     </div>
     <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
-    <div className="mt-3 space-y-1 text-sm text-[#58717B]">
-      {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> créditos de correção</p> : null}
-      {product.monitoring_credits > 0 ? <p><strong className="text-[#087F9B]">{product.monitoring_credits}</strong> créditos de monitoria de redação</p> : null}
+    <div className="mt-3 space-y-2 text-sm text-[#58717B]">
+      {product.essay_credits > 0 ? <p className="text-lg font-semibold text-[#173B4A]"><strong className="text-[#087F9B]">{product.essay_credits}</strong> {product.essay_credits === 1 ? "correção de redação" : "correções de redação"}</p> : null}
+      {product.monitoring_credits > 0 ? <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#BFE5D5] bg-[#EFFAF4] px-3 py-1.5 text-xs font-semibold text-[#216B4D]"><span className="rounded-full bg-[#D5F1E2] px-2 py-0.5">{product.monitoring_credits} {product.monitoring_credits === 1 ? "crédito" : "créditos"}</span><span>de monitoria incluídos</span></div> : null}
       {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
       {product.mentorship_credits > 0 ? <p><strong className="text-[#8A70B8]">{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
       {product.mentorship_credits > 0 ? <p className="text-xs">Cada encontro confirmado utiliza 1 crédito.</p> : null}
@@ -123,7 +123,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         <p className="mt-1 text-sm leading-6 text-[#58717B]">
           {activeTab === "mentoria"
             ? "Adquira créditos exclusivos para encontros individuais com seu mentor. Eles não se misturam aos créditos de correção, monitoria de redação ou acompanhamento de simulados."
-            : "Escolha créditos para correção e monitoria de redação. Os créditos de acompanhamento de simulados e de mentoria são carteiras separadas."}
+            : "Veja primeiro quantas correções de redação estão incluídas. Quando houver monitoria, ela aparece como um benefício adicional identificado à parte — não como redações extras."}
         </p>
       </div>
 
