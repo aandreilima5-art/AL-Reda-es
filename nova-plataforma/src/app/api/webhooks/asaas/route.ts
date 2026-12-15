@@ -44,10 +44,11 @@ export async function POST(request: NextRequest) {
   if (eventError) return NextResponse.json({ error: "Could not persist event" }, { status: 500 });
 
   const { data: eventRow, error: eventLookupError } = await supabase
-    .from("billing_payment_events").select("id,processed_at")
+    .from("billing_payment_events").select("id,processed_at,payment_id,event_type")
     .eq("provider", "asaas").eq("provider_event_id", payload.id).single();
   if (eventLookupError || !eventRow) return NextResponse.json({ error: "Could not read event" }, { status: 500 });
-  if (eventRow.processed_at) return NextResponse.json({ received: true, duplicate: true });
+  const retryablePaymentEvent = ["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"].includes(eventRow.event_type) && !eventRow.payment_id;
+  if (eventRow.processed_at && !retryablePaymentEvent) return NextResponse.json({ received: true, duplicate: true });
 
   const markProcessed = async (paymentId?: string, processingError?: string) => {
     await supabase.from("billing_payment_events").update({
@@ -107,6 +108,36 @@ export async function POST(request: NextRequest) {
       }).eq("id", payment.subscription_id);
       if (error) throw error;
       await markProcessed(payment.id);
+      return NextResponse.json({ received: true });
+    }
+
+    if ((payload.event === "PAYMENT_CONFIRMED" || payload.event === "PAYMENT_RECEIVED") && payload.payment?.id && !payload.payment.subscription) {
+      const asaasPaymentId = payload.payment.id;
+      const externalReference = payload.payment.externalReference;
+      if (!externalReference) {
+        throw new Error("Pagamento avulso confirmado sem externalReference para localizar o pedido.");
+      }
+      const { data: localPayment, error: localPaymentError } = await supabase.from("billing_payments")
+        .select("id,status").eq("id", externalReference).eq("provider", "asaas").maybeSingle();
+      if (localPaymentError) throw localPaymentError;
+      if (!localPayment) {
+        throw new Error("Pedido local não encontrado pelo externalReference do pagamento Asaas.");
+      }
+      if (localPayment.status === "pending") {
+        const { error: confirmError } = await supabase.rpc("confirm_billing_payment", {
+          target_payment_id: localPayment.id,
+          confirmed_provider_payment_id: asaasPaymentId,
+          confirmation_time: payload.payment.confirmedDate || payload.payment.paymentDate || new Date().toISOString()
+        });
+        if (confirmError) throw confirmError;
+      } else if (localPayment.status === "paid") {
+        const { error: linkError } = await supabase.from("billing_payments")
+          .update({ provider_payment_id: asaasPaymentId }).eq("id", localPayment.id);
+        if (linkError) throw linkError;
+      } else {
+        throw new Error("O pedido localizado não está pendente nem pago; status atual: " + localPayment.status);
+      }
+      await markProcessed(localPayment.id);
       return NextResponse.json({ received: true });
     }
 
