@@ -27,7 +27,8 @@ export default async function AdminDashboardPage() {
         { title: "Cursos", description: "Crie cursos, personalize capas e organize aulas e materiais.", href: "/admin/cursos", icon: "▤", accent: "mint" },
         { title: "Matrículas", description: "Vincule alunos aos cursos e controle os acessos.", href: "/admin/matriculas", icon: "⇄", accent: "blue" },
         { title: "Instrutores", description: "Gerencie permissões e associe instrutores aos cursos.", href: "/admin/instrutores", icon: "◎", accent: "violet" },
-        { title: "Alunos", description: "Consulte contas e acompanhe a situação dos estudantes.", href: "/admin/alunos", icon: "♧", accent: "blue" }
+        { title: "Alunos", description: "Consulte apenas usuários que já foram ativados como alunos.", href: "/admin/alunos", icon: "♧", accent: "blue" },
+        { title: "Contas criadas", description: "Consulte pessoas que criaram uma conta, mas ainda não compraram.", href: "/admin/contas", icon: "◎", accent: "violet" }
       ]
     },
     {
