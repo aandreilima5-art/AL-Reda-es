@@ -65,11 +65,10 @@ function asaasCycle(unit: string, count: number): string {
 }
 
 export async function startAsaasCardCheckout(formData: FormData) {
+  const productId = String(formData.get("product_id") || "");
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const productId = String(formData.get("product_id") || "");
+  if (!user) redirect("/login?next=" + encodeURIComponent("/planos/comprar/" + productId));
   const requestedMode = String(formData.get("payment_mode") || "detached");
   const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase();
 
