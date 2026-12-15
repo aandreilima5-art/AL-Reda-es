@@ -124,7 +124,8 @@ export async function startAsaasCardCheckout(formData: FormData) {
   }
 
   const admin = createSupabaseAdminClient();
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.redacaosa.com.br").replace(/\\/$/, "");
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.redacaosa.com.br";
+  const siteUrl = configuredSiteUrl.endsWith("/") ? configuredSiteUrl.slice(0, -1) : configuredSiteUrl;
   const chargeTypes = paymentMode === "recurring" ? ["RECURRENT"] : paymentMode === "installment" ? ["INSTALLMENT"] : ["DETACHED"];
   const body: Record<string, unknown> = {
     billingTypes: ["CREDIT_CARD"],
