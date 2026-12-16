@@ -74,17 +74,17 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     }] : [])
   ];
 
-  const renderProduct = (product: Product) => <article key={product.id} className="rounded-2xl border border-[#D4E8ED] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+  const renderProduct = (product: Product, compact = false) => <article key={product.id} className={`min-w-0 rounded-2xl border border-[#D4E8ED] bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${compact ? "p-4" : "p-6"}`}>
     <p className={`text-xs font-semibold uppercase tracking-wide ${activeTab === "mentoria" ? "text-[#8A70B8]" : "text-[#087F9B]"}`}>
       {product.product_type === "course_subscription" ? "Matrícula em curso" : product.product_type === "essay_subscription" ? "Plano periódico" : "Pacote de créditos"}
     </p>
-    <h2 className="mt-2 text-xl font-semibold text-[#173B4A]">{product.title}</h2>
-    <div className="mt-2 min-h-12 text-sm leading-6 text-[#58717B]">
+    <h2 className={`mt-1 font-semibold text-[#173B4A] ${compact ? "text-base" : "text-xl"}`}>{product.title}</h2>
+    <div className={`mt-1 text-sm leading-5 text-[#58717B] ${compact ? "min-h-0" : "min-h-12"}`}>
       {product.product_type === "course_subscription" ? <p className="font-medium text-[#173B4A]">Curso: {inferCourseTitle(product)}</p> : null}
       {product.description ? <p className={product.product_type === "course_subscription" ? "mt-1" : ""}>{product.description}</p> : product.product_type !== "course_subscription" ? <p>{activeTab === "mentoria" ? "Créditos exclusivos para sessões individuais de mentoria." : "Créditos para correção, monitoria de redação e acompanhamento de simulados."}</p> : null}
     </div>
-    <p className="mt-5 text-3xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
-    <div className="mt-3 space-y-2 text-sm text-[#58717B]">
+    <p className={`mt-3 font-semibold text-[#173B4A] ${compact ? "text-2xl" : "text-3xl"}`}>{money(Number(product.price))}</p>
+    <div className={`mt-2 space-y-1.5 text-sm text-[#58717B]`}>
       {product.essay_credits > 0 ? <p className="text-lg font-semibold text-[#173B4A]"><strong className="text-[#087F9B]">{product.essay_credits}</strong> {product.essay_credits === 1 ? "correção de redação" : "correções de redação"}</p> : null}
       {product.monitoring_credits > 0 ? <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#075B46] bg-[#075B46] px-3 py-1.5 text-xs font-bold text-white shadow-sm"><span className="rounded-full bg-white/20 px-2 py-0.5 text-white">{product.monitoring_credits} {product.monitoring_credits === 1 ? "crédito" : "créditos"}</span><span>de monitoria incluídos</span></div> : null}
       {product.accompaniment_credits > 0 ? <p><strong className="text-[#087F9B]">{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
@@ -93,7 +93,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
       {product.product_type === "essay_subscription" || product.product_type === "course_subscription" ? <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p> : <p>Pacote sem renovação automática.</p>}
       {product.product_type === "course_subscription" ? <p className="mt-2 text-xs">A matrícula e os créditos incluídos são liberados após a confirmação do pagamento.</p> : null}
     </div>
-    <Link href={"/planos/comprar/" + product.id} className={`mt-6 inline-flex w-full justify-center rounded-xl px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Ver opções de matrícula" : "Ver opções de pagamento"}</Link>
+    <Link href={"/planos/comprar/" + product.id} className={`mt-4 inline-flex w-full justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 ${activeTab === "mentoria" ? "bg-[#8A70B8]" : "bg-[#087F9B]"}`}>{product.product_type === "course_subscription" ? "Ver opções de matrícula" : "Ver opções de pagamento"}</Link>
   </article>;
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
@@ -127,16 +127,27 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </p>
       </div>
 
-      <div className="mt-8 flex flex-col gap-6 pb-4">
-        {planColumns.map(column => <section key={column.key} className="w-full min-w-0 rounded-2xl border border-[#D4E8ED] bg-white/50 p-4 sm:p-5">
-          <div className="mb-4 border-b border-[#D4E8ED] px-2 pb-3">
-            <p className="text-lg font-bold text-[#173B4A]">{column.title}</p>
-            <p className="mt-1 text-xs leading-5 text-[#58717B]">{column.description}</p>
+      <div className="mt-6 space-y-4 pb-4">
+        {courseGroups.map(group => <section key={String(group.key)} className="w-full min-w-0">
+          <div className="mb-2 flex items-center gap-2 px-1">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-[#58717B]">{group.title}</h2>
+            <span className="h-px flex-1 bg-[#D4E8ED]" />
           </div>
-          <div className="space-y-4">
-            {column.products.length ? column.products.map(renderProduct) : <p className="rounded-xl border border-dashed border-[#BFD9E0] bg-white/70 p-4 text-sm text-[#71858D]">Novos planos desta categoria aparecerão aqui quando forem publicados.</p>}
-          </div>
+          {group.products.length ? (
+            <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {group.products.map(product => renderProduct(product, true))}
+            </div>
+          ) : <p className="text-sm text-[#71858D]">Novos planos deste curso aparecerão aqui quando forem publicados.</p>}
         </section>)}
+        {standaloneProducts.length ? <section className="w-full min-w-0 pt-2">
+          <div className="mb-2 flex items-center gap-2 px-1">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-[#58717B]">Pacotes avulsos</h2>
+            <span className="h-px flex-1 bg-[#D4E8ED]" />
+          </div>
+          <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {standaloneProducts.map(product => renderProduct(product, true))}
+          </div>
+        </section> : null}
       </div>
 
       {!visibleProducts.length ? <div className="mt-6 rounded-2xl border border-dashed border-[#BFD9E0] bg-white p-10 text-center">
