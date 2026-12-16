@@ -127,8 +127,8 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </p>
       </div>
 
-      <div className="mt-8 grid grid-flow-col auto-cols-[minmax(300px,340px)] items-start gap-5 overflow-x-auto pb-4">
-        {planColumns.map(column => <section key={column.key} className="min-w-0 rounded-2xl border border-[#D4E8ED] bg-white/50 p-3">
+      <div className="mt-8 flex flex-col gap-6 pb-4">
+        {planColumns.map(column => <section key={column.key} className="w-full min-w-0 rounded-2xl border border-[#D4E8ED] bg-white/50 p-4 sm:p-5">
           <div className="mb-4 border-b border-[#D4E8ED] px-2 pb-3">
             <p className="text-lg font-bold text-[#173B4A]">{column.title}</p>
             <p className="mt-1 text-xs leading-5 text-[#58717B]">{column.description}</p>
