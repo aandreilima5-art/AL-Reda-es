@@ -14,7 +14,7 @@ export default async function StudentDashboardPage() {
   const { data: profile, error: profileError } = await supabase.from("profiles")
     .select("full_name,role").eq("id", user.id).single();
   if (profileError || profile?.role !== "student") redirect("/");
-  const { count: unreadNotifications } = await supabase.from("user_notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
+  const { count: unreadNotifications } = await supabase.from("user_notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("in_app_visible", true).is("read_at", null);
   const { data: accompanimentMonitorAccess } = await supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
   const { data: rows, error } = await supabase.from("course_enrollments")
     .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
