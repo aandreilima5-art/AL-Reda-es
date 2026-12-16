@@ -40,6 +40,9 @@ on public.user_notifications(user_id, read_at) where read_at is null;
 alter table public.notification_preferences enable row level security;
 alter table public.user_notifications enable row level security;
 
+revoke update on public.user_notifications from authenticated;
+grant update (read_at) on public.user_notifications to authenticated;
+
 drop policy if exists "Admins manage notification preferences" on public.notification_preferences;
 create policy "Admins manage notification preferences"
 on public.notification_preferences for all to authenticated
