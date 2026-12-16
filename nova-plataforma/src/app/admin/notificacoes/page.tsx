@@ -11,7 +11,7 @@ export default async function NotificationsAdminPage() {
   if (profile?.role !== "admin") redirect("/");
   const [{ data: preferences, error }, { data: history, error: historyError }] = await Promise.all([
     supabase.from("notification_preferences").select("*").order("notification_type"),
-    supabase.from("user_notifications").select("id,title,body,notification_type,email_status,email_error,created_at,read_at,profiles:user_id(full_name,email)").order("created_at",{ascending:false}).limit(100)
+    supabase.from("user_notifications").select("id,title,body,notification_type,email_status,email_error,created_at,read_at,profiles:user_id(full_name)").order("created_at",{ascending:false}).limit(100)
   ]);
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]">
     <div className="mx-auto max-w-6xl">
