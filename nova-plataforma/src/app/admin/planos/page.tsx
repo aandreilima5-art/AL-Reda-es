@@ -35,13 +35,18 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") redirect("/");
-  const [{ data, error }, { data: coursesData }, { count: archivedCount }, params] = await Promise.all([
+  const [{ data, error }, { data: coursesData }, { count: archivedCount }, { data: associationsData }, params] = await Promise.all([
     supabase.from("billing_products").select("id,product_type,title,description,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,interval_unit,interval_count,is_active,display_location,course_id").eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("courses").select("id,title").order("title"),
     supabase.from("billing_products").select("id", { count: "exact", head: true }).eq("is_active", false),
+    supabase.from("billing_product_courses").select("product_id,course_id"),
     searchParams
   ]);
-  const products = (data || []) as Product[];
+  const courseByProduct = new Map((associationsData || []).map((item: {product_id:string;course_id:string}) => [item.product_id, item.course_id]));
+  const products = ((data || []) as Product[]).map(product => ({
+    ...product,
+    course_id: courseByProduct.get(product.id) || product.course_id || null
+  }));
   const courses = coursesData || [];
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/admin" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel administrativo</span></Link><Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link></div></header>
