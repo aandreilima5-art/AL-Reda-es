@@ -59,13 +59,14 @@ export async function sendCoursePublicationNotice(notice: CourseNotice) {
     const notificationRows = recipients.map(user => ({
       user_id: user.id, notification_type: "course_publication", title, body,
       href: `/student/cursos/${notice.courseId}`,
+      in_app_visible: inAppEnabled,
       email_status: emailEnabled ? "pending" : "disabled"
     }));
 
     let inserted: { id: string; user_id: string }[] = [];
-    if (inAppEnabled) {
+    {
       const { data, error } = await admin.from("user_notifications").insert(notificationRows).select("id,user_id");
-      if (error) console.error("[notifications] Could not create in-app notifications:", error);
+      if (error) console.error("[notifications] Could not register notification history:", error);
       else inserted = data || [];
     }
 
