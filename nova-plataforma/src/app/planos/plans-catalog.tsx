@@ -24,7 +24,9 @@ export default function PlansCatalog({ courses, products }: { courses: Course[];
 
   const coursesWithPlans = useMemo(() => courses.map(course => ({
     ...course,
-    plans: visibleProducts.filter(product => product.course_id === course.id)
+    plans: visibleProducts
+      .filter(product => product.course_id === course.id)
+      .sort((a, b) => Number(a.price) - Number(b.price))
   })).filter(course => course.plans.length > 0), [courses, visibleProducts]);
 
   const selected = coursesWithPlans.find(course => course.id === selectedCourse) || coursesWithPlans[0] || null;
