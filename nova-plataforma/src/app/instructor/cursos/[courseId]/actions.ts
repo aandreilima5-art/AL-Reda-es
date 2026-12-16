@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendCoursePublicationNotice } from "@/lib/email/course-notifications";
 
 async function requireAssignedInstructor(courseId: string) {
   const supabase = await createSupabaseServerClient();
@@ -48,15 +49,20 @@ export async function instructorSaveModule(formData: FormData) {
   const title = field(formData, "title");
   const description = field(formData, "description");
   if (!title || title.length > 160) throw new Error("Informe um título de até 160 caracteres.");
-  const payload = { title, description: description || null, sort_order: orderValue(formData), status: publicationStatus(formData) };
+  const selectedStatus = publicationStatus(formData);
+  const payload = { title, description: description || null, sort_order: orderValue(formData), status: selectedStatus };
 
+  let previousStatus: string | null = null;
   if (id) {
+    const { data: previous } = await supabase.from("course_modules").select("status").eq("id", id).eq("course_id", courseId).maybeSingle();
+    previousStatus = previous?.status || null;
     const { error } = await supabase.from("course_modules").update(payload).eq("id", id).eq("course_id", courseId);
     if (error) throw new Error(error.message);
   } else {
     const { error } = await supabase.from("course_modules").insert({ ...payload, course_id: courseId, created_by: user.id });
     if (error) throw new Error(error.message);
   }
+  if (selectedStatus === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "módulo" });
   revalidate(courseId);
 }
 
@@ -92,12 +98,16 @@ export async function instructorSaveLesson(formData: FormData) {
     duration_seconds: duration, sort_order: orderValue(formData),
     status: publicationStatus(formData)
   };
+  let previousStatus: string | null = null;
   if (id) {
+    const { data: previous } = await supabase.from("course_lessons").select("status").eq("id", id).maybeSingle();
+    previousStatus = previous?.status || null;
     const { error } = await supabase.from("course_lessons").update(payload).eq("id", id);
     if (error) throw new Error(error.message);
   } else {
     const { error } = await supabase.from("course_lessons").insert({ ...payload, created_by: user.id });
     if (error) throw new Error(error.message);
   }
+  if (payload.status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "aula" });
   revalidate(courseId);
 }
