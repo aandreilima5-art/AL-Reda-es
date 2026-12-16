@@ -25,6 +25,7 @@ create table if not exists public.user_notifications (
   title text not null,
   body text not null,
   href text,
+  in_app_visible boolean not null default true,
   email_status text not null default 'not_requested' check (email_status in ('not_requested','pending','sent','failed','disabled')),
   email_error text,
   email_sent_at timestamptz,
