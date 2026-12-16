@@ -25,7 +25,8 @@ export default async function StudentMonitoringPage() {
     supabase.from("monitoring_wallet_transactions")
       .select("amount_delta").eq("student_id", user.id)
   ]);
-  const slots = slotsResult.data || [];
+  type MonitoringSlot = { id: string; starts_at: string; ends_at: string; status: string; booked_by: string | null; corrector_name: string };
+  const slots: MonitoringSlot[] = (slotsResult.data || []) as MonitoringSlot[];
   const available = slots.filter(slot => slot.status === "available");
   const booked = slots.filter(slot => slot.status === "booked" && slot.booked_by === user.id);
   const totalBalance = (creditsResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
