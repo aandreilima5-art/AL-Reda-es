@@ -15,17 +15,24 @@ export async function promoteSelectedAccount(userId: string) {
   if (me?.role !== "admin") return { error: "Apenas administradores podem alterar permissões." };
   if (userId === user.id) return { error: "Sua própria conta já é administradora." };
 
-  const admin = createSupabaseAdminClient();
-  const { data: target, error: targetError } = await admin
+  // Valida o perfil usando a mesma sessão que carregou a lista de candidatos.
+  // Isso evita divergência de leitura entre a sessão administrativa e o cliente service-role.
+  const { data: target, error: targetError } = await supabase
     .from("profiles").select("id,role").eq("id", userId).maybeSingle();
 
-  if (targetError || !target) return { error: "A conta selecionada não foi encontrada." };
+  if (targetError) {
+    console.error("Erro ao localizar perfil para promoção:", targetError.message);
+    return { error: "Não foi possível consultar a conta selecionada. Atualize a página e tente novamente." };
+  }
+  if (!target) return { error: "O perfil desta conta não está mais disponível. Atualize a lista de administradores." };
   if (target.role === "admin") return { error: "Essa conta já é administradora." };
 
-  const { error } = await admin.from("profiles").update({ role: "admin" }).eq("id", userId);
-  if (error) {
-    console.error("Erro ao promover conta:", error.message);
-    return { error: "Não foi possível alterar a permissão. Tente novamente." };
+  const admin = createSupabaseAdminClient();
+  const { data: updated, error: updateError } = await admin
+    .from("profiles").update({ role: "admin" }).eq("id", userId).select("id").maybeSingle();
+  if (updateError || !updated) {
+    console.error("Erro ao promover conta:", updateError?.message || "Nenhum perfil foi atualizado.");
+    return { error: "Não foi possível alterar a permissão desta conta. Verifique se o perfil está vinculado corretamente e tente novamente." };
   }
 
   revalidatePath("/admin/administradores");
