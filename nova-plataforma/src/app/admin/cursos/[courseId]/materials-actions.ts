@@ -134,6 +134,7 @@ export async function createCourseMaterial(formData: FormData) {
 
   if (status === "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
   if (status === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
+  if (status === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
   revalidatePath(`/admin/cursos/${courseId}`);
 }
 
