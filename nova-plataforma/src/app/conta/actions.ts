@@ -14,10 +14,13 @@ export async function updateAccount(formData: FormData) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) redirect("/login");
 
-  const { error } = await supabase.auth.updateUser({
+  const { error: authError } = await supabase.auth.updateUser({
     email,
     data: { ...user.user_metadata, full_name: fullName, phone }
   });
-  if (error) redirect("/conta?erro=salvar");
+  if (authError) redirect("/conta?erro=salvar");
+
+  const { error: profileError } = await supabase.from("profiles").update({ full_name: fullName }).eq("id", user.id);
+  if (profileError) redirect("/conta?erro=salvar");
   redirect("/conta?salvo=1");
 }
