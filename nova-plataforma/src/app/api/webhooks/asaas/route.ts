@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
       const asaasPaymentId = payload.payment.id;
       const externalReference = payload.payment.externalReference;
       const checkoutSession = payload.payment.checkoutSession;
-      let localPayment: { id: string; status: string } | null = null;
+      let localPayment: { id: string; status: string; student_id: string; product_title_snapshot: string | null } | null = null;
 
       if (externalReference) {
         const { data, error } = await supabase.from("billing_payments")
