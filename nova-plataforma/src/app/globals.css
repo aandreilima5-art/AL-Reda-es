@@ -103,3 +103,16 @@ main:not(.rsa-marketing-page) [class*="text-red-700"],main:not(.rsa-marketing-pa
 main:not(.rsa-marketing-page) [class*="bg-[#174638]"]{background:linear-gradient(110deg,#20d6a0,#16b88f)!important;color:#05283a!important}
 main:not(.rsa-marketing-page) [class*="bg-[#eef4ee]"],main:not(.rsa-marketing-page) [class*="bg-[#edf2ec]"]{background:rgba(167,139,250,.12)!important}
 @media(max-width:640px){main:not(.rsa-marketing-page) header>div{gap:12px}main:not(.rsa-marketing-page) [class*="px-6"]{padding-left:1rem;padding-right:1rem}}
+
+
+/* Área de módulos e aulas: versão clara na paleta violeta da marca */
+.rsa-course-module{background:#f7f4fc!important;border-color:#d8cbea!important;color:#34264c!important}
+.rsa-course-module-trigger{background:#eee8f7!important;color:#493568!important}
+.rsa-course-module-trigger:hover{background:#e5daf3!important}
+.rsa-course-module-trigger span{color:#76599f!important}
+.rsa-course-module-content{background:#faf8fd!important;border-color:#dfd3ef!important;color:#514366!important}
+.rsa-course-lesson{background:#fff!important;border-color:#ded2ee!important}
+.rsa-course-lesson-heading{background:#f1ebf8!important;border-color:#ded2ee!important;color:#3f3157!important}
+.rsa-course-lesson-heading h4{color:#3f3157!important}
+.rsa-course-lesson-heading p{color:#75658b!important}
+.rsa-course-curriculum{color:#3f3157!important}
