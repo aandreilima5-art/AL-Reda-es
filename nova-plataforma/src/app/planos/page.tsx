@@ -40,13 +40,18 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
       {params.scholarship ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Bolsa integral aplicada! Seus créditos foram liberados automaticamente na sua conta.</p> : null}
       {params.submitted ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Comprovante enviado com o desconto aplicado! Seu pedido está aguardando análise.</p> : null}
 
-      <PlansCatalog courses={courses} products={products} />
-
-      <div className="mt-7 rounded-xl border border-[#BFD9E0] bg-[#E5F3F5] p-4 sm:p-5">
-        <p className="text-sm font-semibold text-[#173B4A]">Antes de comprar, crie sua conta ou entre na plataforma.</p>
-        <p className="mt-1 text-sm leading-5 text-[#58717B]">A compra exige uma conta cadastrada. Se ainda não tiver uma, faça seu cadastro gratuito; sua conta será ativada como aluno somente após a confirmação do pagamento.</p>
-        <div className="mt-3 flex flex-wrap gap-2"><Link href="/cadastro" className="rounded-lg bg-[#087F9B] px-4 py-2 text-sm font-semibold text-white">Criar conta</Link><Link href="/login" className="rounded-lg border border-[#087F9B] px-4 py-2 text-sm font-semibold text-[#087F9B]">Já tenho conta</Link></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#8CCBD7] bg-[#DDF3F6] px-4 py-3 shadow-sm">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[#123B4A]">Ainda não tem conta?</p>
+          <p className="mt-0.5 text-xs leading-5 text-[#315967]">Cadastre-se gratuitamente para comprar um plano.</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link href="/cadastro" className="rounded-lg bg-[#087F9B] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#06677E]">Criar conta</Link>
+          <Link href="/login" className="rounded-lg border border-[#087F9B] bg-white px-3.5 py-2 text-xs font-bold text-[#075B70] hover:bg-[#EFFBFC]">Já tenho conta</Link>
+        </div>
       </div>
+
+      <PlansCatalog courses={courses} products={products} />
     </div>
   </main>;
 }
