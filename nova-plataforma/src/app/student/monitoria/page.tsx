@@ -16,11 +16,8 @@ export default async function StudentMonitoringPage() {
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("role,full_name").eq("id", user.id).single();
   if (profile?.role !== "student") redirect("/");
-  const now = new Date().toISOString();
   const [slotsResult, creditsResult, limitResult, walletResult] = await Promise.all([
-    supabase.from("monitoring_availability_slots")
-      .select("id,starts_at,ends_at,created_by,status,booked_by,profiles!monitoring_availability_slots_created_by_fkey(full_name)")
-      .gte("starts_at", now).order("starts_at").limit(100),
+    supabase.rpc("list_student_monitoring_slots"),
     supabase.from("essay_credit_transactions")
       .select("amount_delta").eq("student_id", user.id),
     supabase.from("monitoring_credit_transactions")
@@ -63,7 +60,7 @@ export default async function StudentMonitoringPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {available.map(slot => <article key={slot.id} className="rounded-xl border border-[#e1e7df] bg-white p-4">
               <p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p>
-              <p className="mt-1 text-xs text-[#68756d]">Duração: 30 minutos</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {(slot as any).profiles?.full_name || "Monitor habilitado"}</p>
+              <p className="mt-1 text-xs text-[#68756d]">Duração: 30 minutos</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p>
               <form action={bookMonitoringSlot} className="mt-4">
                 <input type="hidden" name="slot_id" value={slot.id} />
                 <button disabled={!canBook} className="w-full rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Reservar horário</button>
@@ -75,7 +72,7 @@ export default async function StudentMonitoringPage() {
       <section className="mt-10">
         <h2 className="text-xl font-semibold text-[#174638]">Minha monitoria agendada</h2>
         {booked.length === 0 ? <p className="mt-4 text-sm text-[#68756d]">Você ainda não possui monitorias futuras agendadas.</p> :
-          <div className="mt-4 space-y-3">{booked.map(slot => <div key={slot.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p><p className="mt-1 text-xs text-[#68756d]">Agendamento confirmado · 30 minutos</p></div>)}</div>}
+          <div className="mt-4 space-y-3">{booked.map(slot => <div key={slot.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p><p className="mt-1 text-xs text-[#68756d]">Agendamento confirmado · 30 minutos</p></div>)}</div>}
       </section>
     </div>
   </main>;
