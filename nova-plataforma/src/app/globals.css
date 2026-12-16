@@ -116,3 +116,25 @@ main:not(.rsa-marketing-page) [class*="bg-[#eef4ee]"],main:not(.rsa-marketing-pa
 .rsa-course-lesson-heading h4{color:#3f3157!important}
 .rsa-course-lesson-heading p{color:#75658b!important}
 .rsa-course-curriculum{color:#3f3157!important}
+
+
+/* Correção de contraste: recursos e ações dentro das aulas também seguem o lilás. */
+main:not(.rsa-marketing-page) .rsa-course-curriculum{color:#46345f!important}
+main:not(.rsa-marketing-page) .rsa-course-curriculum h2{color:#46345f!important}
+main:not(.rsa-marketing-page) .rsa-course-module{background:#f7f3fc!important;border:1px solid #d8c9ec!important;color:#46345f!important}
+main:not(.rsa-marketing-page) .rsa-course-module-trigger{background:#eee7f7!important;color:#513b70!important}
+main:not(.rsa-marketing-page) .rsa-course-module-trigger:hover{background:#e5daf3!important}
+main:not(.rsa-marketing-page) .rsa-course-module-content{background:#faf8fd!important;color:#514366!important;border-color:#dfd3ef!important}
+main:not(.rsa-marketing-page) .rsa-course-lesson{background:#fff!important;border-color:#d9cbea!important}
+main:not(.rsa-marketing-page) .rsa-course-lesson-heading{background:#f0eafa!important;color:#46345f!important;border-color:#ded2ee!important}
+main:not(.rsa-marketing-page) .rsa-course-lesson-heading h4{color:#46345f!important}
+main:not(.rsa-marketing-page) .rsa-course-lesson-heading p{color:#75658b!important}
+main:not(.rsa-marketing-page) .rsa-course-kind-badge{background:#e6dcf3!important;color:#71549a!important}
+main:not(.rsa-marketing-page) .rsa-course-complete-button{background:#7653a6!important;border-color:#7653a6!important;color:#fff!important}
+main:not(.rsa-marketing-page) .rsa-course-complete-button:hover{background:#62428f!important}
+main:not(.rsa-marketing-page) .rsa-course-resource{background:#f7f3fc!important;border-color:#ded2ee!important;color:#493763!important}
+main:not(.rsa-marketing-page) .rsa-course-resource p{color:#655477!important}
+main:not(.rsa-marketing-page) .rsa-course-resource-title{color:#493763!important}
+main:not(.rsa-marketing-page) .rsa-course-resource-link{color:#70499d!important;text-decoration:underline}
+main:not(.rsa-marketing-page) .rsa-course-resource-link:hover{color:#513477!important}
+main:not(.rsa-marketing-page) .rsa-course-resource iframe{background:#fff!important}
