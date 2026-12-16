@@ -9,6 +9,7 @@ export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
@@ -18,6 +19,8 @@ export default function SignupPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setMessage(""); setExistingAccount(false);
+    const phoneDigits = phone.replace(/\\D/g, "");
+    if (phoneDigits.length < 10 || phoneDigits.length > 11) { setError("Informe um WhatsApp válido com DDD."); return; }
     if (password.length < 8) { setError("A senha precisa ter pelo menos 8 caracteres."); return; }
     if (password !== confirmation) { setError("As senhas não coincidem."); return; }
     setLoading(true);
@@ -27,7 +30,7 @@ export default function SignupPage() {
       const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/planos";
       const { data, error: signupError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(), password,
-        options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}` }
+        options: { data: { full_name: name.trim(), phone: phone.trim(), whatsapp: phone.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}` }
       });
       if (signupError) {
         const duplicate = signupError.code === "user_already_exists" || /already registered|already exists|user already/i.test(signupError.message);
@@ -58,7 +61,7 @@ export default function SignupPage() {
     <p className="mt-2 text-sm leading-6 text-[#68756d]">O cadastro cria apenas uma conta de acesso. Seu perfil de aluno e o acesso aos serviços serão liberados após a confirmação da primeira compra.</p>
     <form onSubmit={submit} className="mt-7 space-y-4">
       <label className="block text-sm font-medium text-[#34483d]">Nome completo<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
-      <label className="block text-sm font-medium text-[#34483d]">E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
+      <label className="block text-sm font-medium text-[#34483d]">WhatsApp (com DDD)<input required type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" inputMode="tel" maxLength={16} placeholder="(81) 99999-9999" pattern=".{10,16}" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /><span className="mt-1 block text-xs font-normal text-[#68756d]">Usaremos esse número para entrar em contato sobre sua conta e os serviços contratados.</span></label>\n      <label className="block text-sm font-medium text-[#34483d]">E-mail<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       <label className="block text-sm font-medium text-[#34483d]">Senha<input required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       <label className="block text-sm font-medium text-[#34483d]">Confirmar senha<input required type="password" minLength={8} value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm" /></label>
       {error ? <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"><p>{error}</p>{existingAccount ? <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 font-semibold"><Link href="/login" className="underline underline-offset-2">Entrar na minha conta</Link><Link href="/recuperar-senha" className="underline underline-offset-2">Recuperar senha</Link></div> : null}</div> : null}
