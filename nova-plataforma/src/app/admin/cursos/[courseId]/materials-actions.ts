@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendCoursePublicationNotice } from "@/lib/email/course-notifications";
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
@@ -131,6 +132,8 @@ export async function createCourseMaterial(formData: FormData) {
     throw new Error("O material foi criado, mas o status retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
   }
 
+  if (status === "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
+  if (status === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
   revalidatePath(`/admin/cursos/${courseId}`);
 }
 
@@ -147,6 +150,7 @@ export async function updateCourseMaterial(formData: FormData) {
   if (!title || title.length > 160) throw new Error("Informe um título com até 160 caracteres.");
 
   const validatedLessonId = await validateCourseLesson(supabase, courseId, lessonId);
+  const { data: previous } = await supabase.from("course_materials").select("status").eq("id", materialId).eq("course_id", courseId).maybeSingle();
   const { data, error } = await supabase
     .from("course_materials")
     .update({
