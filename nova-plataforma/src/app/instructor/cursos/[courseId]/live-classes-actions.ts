@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendCoursePublicationNotice } from "@/lib/email/course-notifications";
 
 async function authorize(courseId: string) {
   const supabase = await createSupabaseServerClient();
@@ -60,6 +61,7 @@ export async function instructorCreateLiveClass(formData: FormData) {
     status, created_by: user.id
   });
   if (error) throw new Error(error.message);
+  if (status === "published") await sendCoursePublicationNotice({ courseId, title, description: field(formData, "description"), kind: "aula ao vivo" });
   revalidate(courseId);
 }
 
@@ -76,10 +78,12 @@ export async function instructorUpdateLiveClass(formData: FormData) {
   const status = field(formData, "status") || "draft";
   if (!["draft", "published", "archived"].includes(status)) throw new Error("Status inválido.");
   const lessonId = await validateLesson(supabase, courseId, field(formData, "lesson_id"));
+  const { data: previous } = await supabase.from("live_classes").select("status").eq("id", id).eq("course_id", courseId).maybeSingle();
   const { error } = await supabase.from("live_classes").update({
     lesson_id: lessonId, title, description: field(formData, "description") || null,
     meeting_url: meetingUrl(field(formData, "meeting_url")), starts_at: startsAt, ends_at: endsAt, status
   }).eq("id", id).eq("course_id", courseId);
   if (error) throw new Error(error.message);
+  if (status === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description: field(formData, "description"), kind: "aula ao vivo" });
   revalidate(courseId);
 }
