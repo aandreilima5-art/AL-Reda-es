@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendCoursePublicationNotice } from "@/lib/email/course-notifications";
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
@@ -62,15 +63,17 @@ export async function instructorCreateMaterial(formData: FormData) {
     const { error } = await supabase.storage.from("course-materials").upload(storagePath, file, { contentType: file.type, upsert: false });
     if (error) throw new Error(`Falha no envio: ${error.message}`);
   }
+  const selectedStatus = status(formData);
   const { error } = await supabase.from("course_materials").insert({
     course_id: courseId, lesson_id: lessonId, title, description: field(formData, "description") || null,
     storage_path: storagePath, external_url: externalUrl || null, mime_type: file?.type || null,
-    file_size_bytes: file?.size || null, status: status(formData), created_by: user.id
+    file_size_bytes: file?.size || null, status: selectedStatus, created_by: user.id
   });
   if (error) {
     if (storagePath) await supabase.storage.from("course-materials").remove([storagePath]);
     throw new Error(`Não foi possível registrar o material: ${error.message}`);
   }
+  if (selectedStatus === "published") await sendCoursePublicationNotice({ courseId, title, description: field(formData, "description"), kind: "material" });
   revalidatePath(`/instructor/cursos/${courseId}`);
 }
 
@@ -81,9 +84,12 @@ export async function instructorUpdateMaterial(formData: FormData) {
   if (!courseId || !materialId || !title || title.length > 160) throw new Error("Dados do material inválidos.");
   const { supabase } = await requireInstructor(courseId);
   const lessonId = await validateLesson(supabase, courseId, field(formData, "lesson_id"));
+  const nextStatus = status(formData);
+  const { data: previous } = await supabase.from("course_materials").select("status").eq("id", materialId).eq("course_id", courseId).maybeSingle();
   const { error } = await supabase.from("course_materials").update({
-    title, description: field(formData, "description") || null, lesson_id: lessonId, status: status(formData)
+    title, description: field(formData, "description") || null, lesson_id: lessonId, status: nextStatus
   }).eq("id", materialId).eq("course_id", courseId);
   if (error) throw new Error(error.message);
+  if (nextStatus === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description: field(formData, "description"), kind: "material" });
   revalidatePath(`/instructor/cursos/${courseId}`);
 }
