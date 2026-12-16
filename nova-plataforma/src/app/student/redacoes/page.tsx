@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { submitEssay } from "./actions";
 
-type Corrector={profile_id:string;bio:string|null;profiles:{full_name:string|null}|null;corrector_specialty_links:{corrector_specialties:{name:string}|null}[]};
+type Corrector={profile_id:string;full_name:string;bio:string|null;specialties:string[]};
 type Course={course_id:string;courses:{id:string;title:string}|null};
 type Prompt={id:string;title:string;course_id:string|null};
 
@@ -16,7 +16,7 @@ export default async function StudentEssaysPage({searchParams}:{searchParams:Pro
   const now=new Date().toISOString();
   const [{data:enrollmentRows},{data:correctorRows,error:correctorError},{data:promptRows},{data:essayRows},{data:creditRows},{data:creditHistory}] = await Promise.all([
     supabase.from("course_enrollments").select("course_id,courses(id,title)").eq("student_id",user.id).eq("status","active").lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`),
-    supabase.from("corrector_profiles").select("profile_id,bio,profiles!corrector_profiles_profile_id_fkey(full_name),corrector_specialty_links(corrector_specialties(name))").eq("is_available",true),
+    supabase.rpc("list_public_essay_correctors"),
     supabase.from("essay_prompts").select("id,title,course_id").eq("status","published").order("created_at",{ascending:false}),
     supabase.from("essays").select("id,title,status,created_at,submitted_at,course_id").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20),
     supabase.from("essay_credit_transactions").select("amount_delta").eq("student_id",user.id),
@@ -42,7 +42,7 @@ export default async function StudentEssaysPage({searchParams}:{searchParams:Pro
           <label className="block text-sm font-medium text-[#34483d]">Texto da redação<textarea name="submission_text" rows={12} maxLength={50000} placeholder="Digite ou cole sua redação aqui. Você também pode enviar um arquivo abaixo." className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm leading-6"/></label>
           <label className="block text-sm font-medium text-[#34483d]">Ou anexar arquivo (PDF, JPG ou PNG — até 25 MB)<input name="essay_file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="mt-2 block w-full rounded-xl border border-[#dce4dc] bg-white px-4 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf2ec] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#174638]"/></label>
           <div><h3 className="font-semibold text-[#174638]">Escolha seu corretor</h3><p className="mt-1 text-xs text-[#7b887f]">A disponibilidade e as especialidades aparecem abaixo.</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">{correctors.map(c=><label key={c.profile_id} className="flex cursor-pointer gap-3 rounded-xl border border-[#dce4dc] p-4 has-[:checked]:border-[#477763] has-[:checked]:bg-[#f1f6f0]"><input type="radio" name="corrector_id" value={c.profile_id} required className="mt-1 accent-[#174638]"/><span><span className="block text-sm font-semibold text-[#174638]">{c.profiles?.full_name||"Corretor"}</span><span className="mt-1 block text-xs text-[#68756d]">{c.corrector_specialty_links.map(x=>x.corrector_specialties?.name).filter(Boolean).join(" · ")||"Especialidade não informada"}</span>{c.bio?<span className="mt-2 block text-xs leading-5 text-[#7b887f]">{c.bio}</span>:null}</span></label>)}</div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">{correctors.map(c=><label key={c.profile_id} className="flex cursor-pointer gap-3 rounded-xl border border-[#dce4dc] p-4 has-[:checked]:border-[#477763] has-[:checked]:bg-[#f1f6f0]"><input type="radio" name="corrector_id" value={c.profile_id} required className="mt-1 accent-[#174638]"/><span><span className="block text-sm font-semibold text-[#174638]">{c.full_name}</span><span className="mt-1 block text-xs text-[#68756d]">{c.specialties?.join(" · ")||"Especialidade não informada"}</span>{c.bio?<span className="mt-2 block text-xs leading-5 text-[#7b887f]">{c.bio}</span>:null}</span></label>)}</div>
           </div>
           <p className="rounded-xl bg-[#f5f7f3] p-4 text-xs leading-5 text-[#68756d]">Ao enviar, 1 crédito será debitado automaticamente. O envio e a atribuição ao corretor acontecem juntos: se não houver crédito ou o corretor ficar indisponível, a operação não será concluída.</p>
           <button className="rounded-xl bg-[#174638] px-6 py-3 text-sm font-semibold text-white hover:bg-[#205b49]">Enviar para correção</button>
