@@ -14,6 +14,7 @@ export default async function StudentDashboardPage() {
   const { data: profile, error: profileError } = await supabase.from("profiles")
     .select("full_name,role").eq("id", user.id).single();
   if (profileError || profile?.role !== "student") redirect("/");
+  const { count: unreadNotifications } = await supabase.from("user_notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null);
   const { data: accompanimentMonitorAccess } = await supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
   const { data: rows, error } = await supabase.from("course_enrollments")
     .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
@@ -34,7 +35,7 @@ export default async function StudentDashboardPage() {
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
       <Link href="/" className="flex items-center gap-3"><img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" /><span className="text-sm font-semibold text-[#174638]">Área do aluno</span></Link>
-      <div className="flex items-center gap-4"><Link href="/student/redacoes" className="text-sm font-semibold text-[#477763]">Minhas redações</Link><span className="text-sm text-[#68756d]">{name}</span></div>
+      <div className="flex items-center gap-4"><Link href="/student/notificacoes" className="relative text-sm font-semibold text-[#477763]">Notificações{(unreadNotifications||0)>0?<span className="ml-1 rounded-full bg-[#174638] px-2 py-0.5 text-[10px] text-white">{unreadNotifications}</span>:null}</Link><Link href="/student/redacoes" className="text-sm font-semibold text-[#477763]">Minhas redações</Link><span className="text-sm text-[#68756d]">{name}</span></div>
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-12">
       <section className="relative isolate overflow-hidden rounded-[2rem] border border-[#20d6a0]/20 bg-[linear-gradient(120deg,#102d49_0%,#102b43_55%,#30264d_100%)] p-7 shadow-[0_24px_70px_rgba(0,0,0,.24)] sm:p-10">
