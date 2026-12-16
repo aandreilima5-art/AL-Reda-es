@@ -6,14 +6,12 @@ export default function StudentCourseModule({
   title,
   description,
   count,
-  number,
   initiallyOpen = false,
   children,
 }: {
   title: string;
   description?: string | null;
   count: number;
-  number: number;
   initiallyOpen?: boolean;
   children: ReactNode;
 }) {
