@@ -95,6 +95,19 @@ export async function deleteBillingProduct(formData: FormData) {
   redirect("/admin/planos?deleted=1");
 }
 
+
+export async function reactivateBillingProduct(formData: FormData) {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) redirect("/admin/planos/arquivados?delete_error=not_found");
+  const { data, error } = await supabase.from("billing_products").update({ is_active: true }).eq("id", id).eq("is_active", false).select("id").maybeSingle();
+  if (error || !data) redirect("/admin/planos/arquivados?delete_error=failed");
+  revalidatePath("/admin/planos");
+  revalidatePath("/admin/planos/arquivados");
+  revalidatePath("/planos");
+  redirect("/admin/planos/arquivados?restored=1");
+}
+
 export async function updateBillingProduct(formData: FormData) {
   const supabase = await requireAdmin();
   const id = String(formData.get("id") || "").trim();
