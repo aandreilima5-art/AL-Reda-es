@@ -26,7 +26,7 @@ export default function PlansCatalog({ courses, products }: { courses: Course[];
     ...course,
     plans: visibleProducts
       .filter(product => product.course_id === course.id)
-      .sort((a, b) => Number(a.price) - Number(b.price))
+      .sort((a, b) => Number(a.price ?? 0) - Number(b.price ?? 0) || a.title.localeCompare(b.title, "pt-BR"))
   })).filter(course => course.plans.length > 0), [courses, visibleProducts]);
 
   const selected = coursesWithPlans.find(course => course.id === selectedCourse) || coursesWithPlans[0] || null;
