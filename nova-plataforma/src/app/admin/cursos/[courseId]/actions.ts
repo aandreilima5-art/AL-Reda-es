@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendCoursePublicationNotice } from "@/lib/email/course-notifications";
 
 async function requireAdmin() {
   const supabase = await createSupabaseServerClient();
@@ -47,8 +48,11 @@ export async function saveModule(formData: FormData) {
   if (!Number.isInteger(sortOrder) || sortOrder < 0) throw new Error("A ordem deve ser um número inteiro não negativo.");
 
   const payload = { title, description: description || null, sort_order: sortOrder, status };
+  let previousStatus: string | null = null;
 
   if (id) {
+    const { data: previous } = await supabase.from("course_modules").select("status").eq("id", id).eq("course_id", courseId).maybeSingle();
+    previousStatus = previous?.status || null;
     const { data, error } = await supabase
       .from("course_modules")
       .update(payload)
@@ -77,6 +81,8 @@ export async function saveModule(formData: FormData) {
     }
   }
 
+  if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "módulo" });
+  if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "aula" });
   revalidatePath(`/admin/cursos/${courseId}`);
   revalidatePath("/admin/cursos");
 }
@@ -125,7 +131,10 @@ export async function saveLesson(formData: FormData) {
     status
   };
 
+  let previousStatus: string | null = null;
   if (id) {
+    const { data: previous } = await supabase.from("course_lessons").select("status").eq("id", id).maybeSingle();
+    previousStatus = previous?.status || null;
     const { data, error } = await supabase
       .from("course_lessons")
       .update(payload)
