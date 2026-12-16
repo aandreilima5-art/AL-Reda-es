@@ -38,6 +38,7 @@ export default async function AdminDashboardPage() {
       description: "Mantenha a plataforma atualizada e fortaleça a experiência dos estudantes.",
       items: [
         { title: "Temas e avisos", description: "Publique temas semanais e comunicados para as turmas.", href: "/admin/conteudo", icon: "✦", accent: "mint" },
+        { title: "Notificações", description: "Configure e-mails, avisos internos e consulte o histórico de envios.", href: "/admin/notificacoes", icon: "♧", accent: "blue" },
         { title: "Depoimentos", description: "Gerencie fotos, avaliações e feedbacks exibidos no site.", href: "/admin/depoimentos", icon: "❝", accent: "violet" },
         { title: "Identidade visual", description: "Personalize a aparência e o fundo da plataforma.", href: "/admin/visual", icon: "◈", accent: "blue" }
       ]
