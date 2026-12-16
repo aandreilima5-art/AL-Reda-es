@@ -85,10 +85,10 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
         </div>
       </section>
       {errors.length ? <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Algumas informações não puderam ser carregadas. Atualize a página ou contate o suporte.</p> : null}
-      <section className="mt-10 space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#a78bfa]">Trilha de aprendizagem</p><h2 className="mt-2 text-2xl font-bold text-white">Conteúdo do curso</h2></div><span className="text-xs text-slate-400">{completedLessons} de {totalLessons} aulas finalizadas</span></div>
+      <section className="mt-10 space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#a78bfa]">Trilha de aprendizagem</p><h2 className="mt-2 text-2xl font-bold text-[#20382d]">Conteúdo do curso</h2></div><span className="text-xs text-slate-400">{completedLessons} de {totalLessons} aulas finalizadas</span></div>
         {modules.length === 0 ? <p className="rounded-xl border border-dashed border-[#cbd8cd] p-8 text-sm text-[#68756d]">Ainda não há conteúdo publicado neste curso.</p> : modules.map(module => {
           const moduleLessons = lessons.filter(item => item.module_id === module.id);
-          return <StudentCourseModule key={module.id} title={module.title} description={module.description} count={moduleLessons.length} number={module.sort_order + 1} initiallyOpen={modules[0]?.id === module.id}>
+          return <StudentCourseModule key={module.id} title={module.title} description={module.description} count={moduleLessons.length} initiallyOpen={modules[0]?.id === module.id}>
             {moduleLessons.map(lesson => <div key={lesson.id} className="overflow-hidden border border-[#3c4449] bg-[#242628] transition hover:border-[#65736f]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#41474b] bg-[#292c2f] px-4 py-4"><div className="flex items-center gap-3"><span aria-hidden="true" className="text-lg text-[#dce2e3]">▣</span><div><h4 className="font-semibold text-[#f0f2f2]">{lesson.sort_order + 1}. {lesson.title}</h4>
                 {lesson.description ? <p className="mt-1 text-sm leading-6 text-slate-400">{lesson.description}</p> : null}
