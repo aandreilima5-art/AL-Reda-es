@@ -13,16 +13,21 @@ type Product = {
 
 export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; scholarship?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const [params, { data: coursesData }, { data: productsData }] = await Promise.all([
+  const [params, { data: coursesData }, { data: productsData }, { data: associationsData }] = await Promise.all([
     searchParams,
     supabase.from("courses").select("id,title,slug,description").eq("status", "published").eq("is_listed", true).order("title"),
     supabase.from("billing_products")
       .select("id,course_id,title,description,product_type,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,interval_unit,interval_count,display_location")
-      .eq("is_active", true).not("course_id", "is", null).order("created_at", { ascending: false })
+      .eq("is_active", true).order("created_at", { ascending: false }),
+    supabase.from("billing_product_courses").select("product_id,course_id")
   ]);
 
   const courses = (coursesData || []) as Course[];
-  const products = (productsData || []) as Product[];
+  const courseByProduct = new Map((associationsData || []).map((item: {product_id:string;course_id:string}) => [item.product_id, item.course_id]));
+  const products = ((productsData || []) as Product[]).map(product => ({
+    ...product,
+    course_id: courseByProduct.get(product.id) || product.course_id || null
+  })).filter(product => product.course_id);
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
     <MarketingNav active="redacao" />
