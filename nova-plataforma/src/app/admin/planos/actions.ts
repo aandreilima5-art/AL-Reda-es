@@ -96,6 +96,24 @@ export async function deleteBillingProduct(formData: FormData) {
 }
 
 
+export async function archiveBillingProduct(formData: FormData) {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) redirect("/admin/planos?archive_error=not_found");
+  const { data, error } = await supabase
+    .from("billing_products")
+    .update({ is_active: false })
+    .eq("id", id)
+    .eq("is_active", true)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) redirect("/admin/planos?archive_error=failed");
+  revalidatePath("/admin/planos");
+  revalidatePath("/admin/planos/arquivados");
+  revalidatePath("/planos");
+  redirect("/admin/planos?archived=1");
+}
+
 export async function reactivateBillingProduct(formData: FormData) {
   const supabase = await requireAdmin();
   const id = String(formData.get("id") || "").trim();
