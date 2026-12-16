@@ -87,6 +87,19 @@ export default async function AdminCoursesPage() {
               <label htmlFor="new-end" className="mb-2 block text-sm font-medium">Data de encerramento (opcional)</label>
               <input id="new-end" name="ends_at" type="date" className="w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm outline-none focus:border-[#477763]" />
             </div>
+            <div>
+              <label htmlFor="new-status" className="mb-2 block text-sm font-medium">Publicação</label>
+              <select id="new-status" name="status" defaultValue="published" className="w-full rounded-xl border border-white/10 bg-[#081f33] px-4 py-3 text-sm text-white">
+                <option value="draft">Rascunho (não aparece no catálogo)</option>
+                <option value="published">Publicado</option>
+              </select>
+            </div>
+            <div className="flex items-center">
+              <label className="flex items-center gap-2 text-sm text-slate-300">
+                <input type="checkbox" name="is_listed" defaultChecked className="h-4 w-4 accent-[#20d6a0]" />
+                Exibir automaticamente na página de planos
+              </label>
+            </div>
             <div className="md:col-span-2">
               <button type="submit" className="rounded-xl bg-[#20d6a0] px-5 py-3 text-sm font-extrabold text-[#06283a] shadow-lg shadow-[#20d6a0]/10 transition hover:bg-[#69f0c4]">Cadastrar curso</button>
             </div>
