@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import AccountMenu from "@/components/account-menu";
 
 export default async function AdminDashboardPage() {
   const supabase = await createSupabaseServerClient();
@@ -93,7 +94,7 @@ export default async function AdminDashboardPage() {
           </Link>
           <div className="flex items-center gap-3">
             <span className="hidden text-xs text-slate-400 sm:inline">Sessão administrativa</span>
-            <span className="rounded-full border border-[#20d6a0]/20 bg-[#20d6a0]/10 px-3 py-1.5 text-xs font-semibold text-[#8af5d2]">{displayName}</span>
+            <AccountMenu compact label={displayName.split(/\s+/)[0]} fullName={displayName} email={user.email || ""} />
           </div>
         </div>
       </header>
