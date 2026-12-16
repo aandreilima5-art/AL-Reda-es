@@ -53,7 +53,7 @@ function readProduct(formData: FormData) {
     monitoring_credits: monitoringCredits,
     mentorship_credits: mentorshipCredits,
     accompaniment_credits: accompanimentCredits,
-    course_id: productType === "course_subscription" ? courseId : null,
+    course_id: courseId,
     interval_unit: productType === "essay_credit_pack" ? null : intervalUnit,
     interval_count: productType === "essay_credit_pack" ? 1 : intervalCount,
     is_active: isActive,
