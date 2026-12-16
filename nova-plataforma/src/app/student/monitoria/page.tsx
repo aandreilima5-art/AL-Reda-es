@@ -19,7 +19,7 @@ export default async function StudentMonitoringPage() {
   const now = new Date().toISOString();
   const [slotsResult, creditsResult, limitResult, walletResult] = await Promise.all([
     supabase.from("monitoring_availability_slots")
-      .select("id,starts_at,ends_at,created_by,status,booked_by")
+      .select("id,starts_at,ends_at,created_by,status,booked_by,profiles!monitoring_availability_slots_created_by_fkey(full_name)")
       .gte("starts_at", now).order("starts_at").limit(100),
     supabase.from("essay_credit_transactions")
       .select("amount_delta").eq("student_id", user.id),
@@ -63,7 +63,7 @@ export default async function StudentMonitoringPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {available.map(slot => <article key={slot.id} className="rounded-xl border border-[#e1e7df] bg-white p-4">
               <p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p>
-              <p className="mt-1 text-xs text-[#68756d]">Duração: 30 minutos</p>
+              <p className="mt-1 text-xs text-[#68756d]">Duração: 30 minutos</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {(slot as any).profiles?.full_name || "Monitor habilitado"}</p>
               <form action={bookMonitoringSlot} className="mt-4">
                 <input type="hidden" name="slot_id" value={slot.id} />
                 <button disabled={!canBook} className="w-full rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Reservar horário</button>
