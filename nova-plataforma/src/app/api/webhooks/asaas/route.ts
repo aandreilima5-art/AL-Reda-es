@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendUserNotification } from "@/lib/notifications/send-user-notification";
 
 type AsaasWebhook = {
   id?: string;
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ received: true });
       }
       const { data: payment, error } = await supabase.from("billing_payments")
-        .select("id,status").eq("provider", "asaas")
+        .select("id,status,student_id,product_title_snapshot").eq("provider", "asaas")
         .eq("asaas_checkout_id", checkoutId).maybeSingle();
       if (error) throw error;
       if (!payment) {
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
           confirmation_time: new Date().toISOString()
         });
         if (confirmError) throw confirmError;
+        await sendUserNotification({ userId: payment.student_id, type: "purchase_confirmed", title: "Compra confirmada!", body: `O pagamento de ${payment.product_title_snapshot || "seu pedido"} foi confirmado e o acesso/créditos foram liberados.`, href: "/student" });
       } else if ((payload.event === "CHECKOUT_CANCELED" || payload.event === "CHECKOUT_EXPIRED") && payment.status === "pending") {
         const { error: cancelError } = await supabase.from("billing_payments")
           .update({ status: "cancelled" }).eq("id", payment.id).eq("status", "pending");
@@ -123,14 +125,14 @@ export async function POST(request: NextRequest) {
 
       if (externalReference) {
         const { data, error } = await supabase.from("billing_payments")
-          .select("id,status").eq("id", externalReference).eq("provider", "asaas").maybeSingle();
+          .select("id,status,student_id,product_title_snapshot").eq("id", externalReference).eq("provider", "asaas").maybeSingle();
         if (error) throw error;
         localPayment = data;
       }
 
       if (!localPayment && checkoutSession) {
         const { data, error } = await supabase.from("billing_payments")
-          .select("id,status").eq("asaas_checkout_id", checkoutSession).eq("provider", "asaas").maybeSingle();
+          .select("id,status,student_id,product_title_snapshot").eq("asaas_checkout_id", checkoutSession).eq("provider", "asaas").maybeSingle();
         if (error) throw error;
         localPayment = data;
       }
@@ -148,6 +150,7 @@ export async function POST(request: NextRequest) {
           confirmation_time: payload.payment.confirmedDate || payload.payment.paymentDate || new Date().toISOString()
         });
         if (confirmError) throw confirmError;
+        await sendUserNotification({ userId: localPayment.student_id, type: "purchase_confirmed", title: "Compra confirmada!", body: `O pagamento de ${localPayment.product_title_snapshot || "seu pedido"} foi confirmado e o acesso/créditos foram liberados.`, href: "/student" });
       } else if (localPayment.status === "paid") {
         const { error: linkError } = await supabase.from("billing_payments")
           .update({ provider_payment_id: asaasPaymentId }).eq("id", localPayment.id);
@@ -216,6 +219,7 @@ export async function POST(request: NextRequest) {
         confirmation_time: payload.payment.confirmedDate || payload.payment.paymentDate || new Date().toISOString()
       });
       if (confirmError) throw confirmError;
+      await sendUserNotification({ userId: localSubscription.student_id, type: "purchase_confirmed", title: "Pagamento da assinatura confirmado!", body: "Sua cobrança recorrente foi confirmada e sua assinatura está atualizada.", href: "/student" });
       await markProcessed(newPayment.id);
       return NextResponse.json({ received: true });
     }
