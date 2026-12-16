@@ -18,24 +18,24 @@ export default function StudentCourseModule({
   const [open, setOpen] = useState(initiallyOpen);
 
   return (
-    <section className="overflow-hidden border border-[#39434a] bg-[#222528] shadow-[0_8px_24px_rgba(0,0,0,.16)]">
+    <section className="rsa-course-module overflow-hidden rounded-xl border shadow-sm">
       <button
         type="button"
         onClick={() => setOpen(value => !value)}
         aria-expanded={open}
-        className="flex min-h-[58px] w-full items-center gap-3 bg-[#202124] px-4 py-3 text-left text-white transition hover:bg-[#292c30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#69c9ad]"
+        className="rsa-course-module-trigger flex min-h-[58px] w-full items-center gap-3 px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
-        <span aria-hidden="true" className="text-base leading-none text-[#e4e8e9]">▤</span>
+        <span aria-hidden="true" className="text-base leading-none">▤</span>
         <span className="min-w-0 flex-1 text-sm font-extrabold uppercase tracking-[.01em]">
           {title}
         </span>
-        <span className="hidden text-xs text-[#aeb7bb] sm:inline">{count} aula(s)</span>
-        <span aria-hidden="true" className="ml-1 text-xs text-[#d4dcde]">{open ? "▾" : "▸"}</span>
+        <span className="hidden text-xs sm:inline">{count} aula(s)</span>
+        <span aria-hidden="true" className="ml-1 text-xs">{open ? "▾" : "▸"}</span>
       </button>
 
       {open ? (
-        <div className="border-t border-[#39434a] bg-[#292c2f] px-3 py-3 sm:px-4">
-          {description ? <p className="mb-3 px-1 text-sm leading-6 text-[#c1c8ca]">{description}</p> : null}
+        <div className="rsa-course-module-content border-t px-3 py-3 sm:px-4">
+          {description ? <p className="mb-3 px-1 text-sm leading-6">{description}</p> : null}
           <div className="space-y-3">{children}</div>
         </div>
       ) : null}
