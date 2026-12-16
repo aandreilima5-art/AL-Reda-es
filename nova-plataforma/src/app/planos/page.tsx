@@ -3,19 +3,14 @@ import MarketingNav from "@/components/marketing-nav";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type Course = { id: string; title: string; slug: string; description: string | null; cover_path: string | null };
-type Product = { id: string; course_id: string | null; display_location: string };
-
 export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; scholarship?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const [params, { data: coursesData }, { data: productsData }] = await Promise.all([
+  const [params, { data: coursesData }] = await Promise.all([
     searchParams,
-    supabase.from("courses").select("id,title,slug,description,cover_path").eq("status", "published").eq("is_listed", true).order("title"),
-    supabase.from("billing_products").select("id,course_id,display_location").eq("is_active", true).not("course_id", "is", null)
+    supabase.from("courses").select("id,title,slug,description,cover_path").eq("status", "published").eq("is_listed", true).order("title")
   ]);
 
-  const products = (productsData || []) as Product[];
-  const courseIdsWithPlans = new Set(products.map(product => product.course_id).filter(Boolean));
-  const courses = ((coursesData || []) as Course[]).filter(course => courseIdsWithPlans.has(course.id));
+  const courses = (coursesData || []) as Course[];
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
     <MarketingNav active="redacao" />
@@ -43,7 +38,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </Link>)}
         {!courses.length ? <div className="rounded-xl border border-dashed border-[#BFD9E0] bg-white p-8 text-center">
           <p className="font-semibold text-[#173B4A]">Nenhum curso com planos disponíveis</p>
-          <p className="mt-1 text-sm text-[#58717B]">Novos cursos aparecerão automaticamente aqui quando forem publicados e tiverem planos ativos associados.</p>
+          <p className="mt-1 text-sm text-[#58717B]">Novos cursos aparecerão automaticamente aqui quando forem publicados e marcados para exibição no catálogo. Os planos vinculados serão mostrados na página de cada curso.</p>
         </div> : null}
       </div>
 
