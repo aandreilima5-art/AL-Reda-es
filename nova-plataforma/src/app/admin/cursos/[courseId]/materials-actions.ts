@@ -132,9 +132,9 @@ export async function createCourseMaterial(formData: FormData) {
     throw new Error("O material foi criado, mas o status retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
   }
 
-  if (status === "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
-  if (status === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
-  if (status === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
+  if (status === "published") {
+    await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
+  }
   revalidatePath(`/admin/cursos/${courseId}`);
 }
 
@@ -171,6 +171,9 @@ export async function updateCourseMaterial(formData: FormData) {
   }
   if (data.status !== status) {
     throw new Error("O material foi localizado, mas o status salvo retornou diferente do escolhido. Verifique as regras ou gatilhos do banco de dados.");
+  }
+  if (status === "published" && previous?.status !== "published") {
+    await sendCoursePublicationNotice({ courseId, title, description, kind: "material" });
   }
   revalidatePath(`/admin/cursos/${courseId}`);
 }
