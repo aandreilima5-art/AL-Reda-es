@@ -16,16 +16,26 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
   if(me?.role!=="admin") redirect("/");
   let essayQuery=supabase.from("essays").select("id,student_id,course_id,title,status,submitted_at,created_at,submission_text,storage_path").order("created_at",{ascending:false}).limit(150);
   if(selectedStatus!=="all"&&Object.keys(labels).includes(selectedStatus)) essayQuery=essayQuery.eq("status",selectedStatus as any);
-  const [{data:essays,error:essayError},{data:students},{data:courses},{data:assignments},{data:corrections},{data:earnings},{data:ledger}] = await Promise.all([
-    essayQuery,
-    supabase.from("profiles").select("id,full_name,role"),
-    supabase.from("courses").select("id,title"),
-    supabase.from("essay_assignments").select("id,essay_id,corrector_id,status,assigned_at").order("assigned_at",{ascending:false}),
-    supabase.from("essay_corrections").select("id,essay_id,assignment_id,corrector_id,status,score,general_feedback,completed_at").order("created_at",{ascending:false}),
-    supabase.from("corrector_earnings").select("id,correction_id,corrector_id,amount_snapshot,currency,earned_at").order("earned_at",{ascending:false}),
-    supabase.from("essay_credit_transactions").select("student_id,amount_delta")
-  ]);
+  const {data:essays,error:essayError}=await essayQuery;
   const essayRows=essays||[];
+  const essayIds=essayRows.map(e=>e.id);
+  const studentIds=[...new Set(essayRows.map(e=>e.student_id))];
+  const courseIds=[...new Set(essayRows.map(e=>e.course_id).filter(Boolean))] as string[];
+  const [
+    {data:students},
+    {data:courses},
+    {data:assignments},
+    {data:corrections},
+    {data:earnings},
+    {data:ledger}
+  ]=await Promise.all([
+    studentIds.length?supabase.from("profiles").select("id,full_name,role").in("id",studentIds):Promise.resolve({data:[] as any[]}),
+    courseIds.length?supabase.from("courses").select("id,title").in("id",courseIds):Promise.resolve({data:[] as any[]}),
+    essayIds.length?supabase.from("essay_assignments").select("id,essay_id,corrector_id,status,assigned_at").in("essay_id",essayIds).order("assigned_at",{ascending:false}):Promise.resolve({data:[] as any[]}),
+    essayIds.length?supabase.from("essay_corrections").select("id,essay_id,assignment_id,corrector_id,status,score,general_feedback,completed_at").in("essay_id",essayIds).order("created_at",{ascending:false}):Promise.resolve({data:[] as any[]}),
+    supabase.from("corrector_earnings").select("amount_snapshot"),
+    studentIds.length?supabase.from("essay_credit_transactions").select("student_id,amount_delta").in("student_id",studentIds):Promise.resolve({data:[] as any[]})
+  ]);
   const studentProfiles=(students||[]).filter(p=>p.role==="student");
   const studentMap=new Map(studentProfiles.map(p=>[p.id,p.full_name||"Aluno sem nome"]));
   const courseMap=new Map((courses||[]).map(c=>[c.id,c.title]));
