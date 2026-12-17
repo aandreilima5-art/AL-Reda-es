@@ -6,7 +6,7 @@ type NavGroup = { title: string; items: NavItem[] };
 
 export default async function PlatformSidebar({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Middleware already validates/refreshes the auth token with getUser() on every page request.\n  // The sidebar only needs the local session identity to build navigation, so avoid a second auth network round-trip.\n  const { data: { session } } = await supabase.auth.getSession();\n  const user = session?.user ?? null;
 
   if (!user) {
     const groups: NavGroup[] = [{ title: "Navegação", items: [
