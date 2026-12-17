@@ -83,6 +83,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       items: [
         { label: "Início e meus cursos", href: "/student", icon: "⌂" },
         { label: "Minhas redações", href: "/student/redacoes", icon: "✎" },
+        { label: "Histórico", href: "/student/historico", icon: "◷" },
         { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
         { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
         { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
