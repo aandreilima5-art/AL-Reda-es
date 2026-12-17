@@ -1,35 +1,19 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
-
-export default async function PrivateTeacherHome() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const [{ data: profile }, { data: access }] = await Promise.all([
-    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
-    supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
-  ]);
-  if (access?.is_enabled !== true) redirect("/profissional");
-
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
-    <header className="border-b border-[#e1e7df] bg-white px-6 py-5">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-        <Link href="/" className="text-sm font-semibold text-[#174638]">Redações S.A. · Área profissional</Link>
-        <ProfessionalAreaSwitcher current="aulas" />
-        <span className="text-sm text-[#68756d]">{profile?.full_name || "Professor"}</span>
-      </div>
-    </header>
-    <div className="mx-auto max-w-5xl px-6 py-12">
-      <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Ambiente de aulas particulares</p>
-      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Olá, {(profile?.full_name || "professor").split(" ")[0]}.</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#68756d]">Seu acesso como professor está habilitado. Estamos preparando a central de solicitações, convites, disponibilidade, aulas confirmadas e remuneração.</p>
-      <section className="mt-8 rounded-2xl border border-[#dce5dc] bg-white p-6">
-        <h2 className="text-lg font-semibold text-[#174638]">Configuração inicial</h2>
-        <p className="mt-2 text-sm text-[#68756d]">As próximas etapas serão cadastrar suas especialidades, modalidades de atendimento e disponibilidade. Nenhuma aula ou cobrança será criada até que o fluxo de contratação esteja concluído.</p>
-      </section>
-      <Link href="/profissional" className="mt-6 inline-flex text-sm font-semibold text-[#26745a]">← Voltar aos ambientes profissionais</Link>
-    </div>
-  </main>;
+import {redirect} from "next/navigation";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {ProfessionalAreaSwitcher} from "@/components/professional-area-switcher";
+import {respondPrivateLesson} from "./actions";
+export default async function PrivateTeacherHome({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
+ const params=await searchParams;const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const [{data:profile},{data:access},{data:requests},{data:subjects}]=await Promise.all([
+ s.from("profiles").select("full_name").eq("id",user.id).maybeSingle(),
+ s.from("private_teacher_profiles").select("is_enabled,bio,specialties,modalities").eq("profile_id",user.id).maybeSingle(),
+ s.from("private_lesson_requests").select("id,status,student_message,created_at,subject_id,student_id").eq("teacher_id",user.id).order("created_at",{ascending:false}),
+ s.from("private_lesson_teacher_subjects").select("subject_id,private_lesson_subjects(name)").eq("teacher_id",user.id).eq("is_active",true)]);
+ if(access?.is_enabled!==true)redirect("/profissional");
+ const ids=[...new Set((requests||[]).map(r=>r.student_id))];const {data:students}=ids.length?await s.from("profiles").select("id,full_name").in("id",ids):{data:[] as any[]};
+ const studentNames=new Map((students||[]).map(x=>[x.id,x.full_name||"Aluno"]));const subjectNames=new Map((subjects||[]).map(x=>[x.subject_id,(x.private_lesson_subjects as any)?.name||"Matéria"]));
+ return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><header className="border-b border-[#e1e7df] bg-white px-6 py-5"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4"><Link href="/" className="text-sm font-semibold text-[#174638]">Redações S.A. · Área profissional</Link><ProfessionalAreaSwitcher current="aulas"/><span className="text-sm text-[#68756d]">{profile?.full_name||"Professor"}</span></div></header><div className="mx-auto max-w-5xl px-6 py-12"><p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Ambiente de aulas particulares</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Olá, {(profile?.full_name||"professor").split(" ")[0]}.</h1><p className="mt-2 text-sm text-[#68756d]">Solicitações de alunos para as matérias vinculadas ao seu perfil.</p>{params.saved?<p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Resposta registrada.</p>:null}{params.error?<p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Não foi possível atualizar a solicitação.</p>:null}
+ <section className="mt-7 rounded-2xl border border-[#dce5dc] bg-white p-5"><h2 className="font-semibold text-[#174638]">Minhas matérias</h2><div className="mt-3 flex flex-wrap gap-2">{(subjects||[]).map(x=><span key={x.subject_id} className="rounded-full bg-[#edf4ee] px-3 py-2 text-sm text-[#315e49]">{(x.private_lesson_subjects as any)?.name}</span>)}{!subjects?.length?<p className="text-sm text-[#68756d]">A administração ainda não vinculou matérias ao seu perfil.</p>:null}</div></section>
+ <section className="mt-6"><h2 className="text-xl font-semibold text-[#174638]">Solicitações recebidas</h2><div className="mt-3 space-y-3">{(requests||[]).map(r=><article key={r.id} className="rounded-2xl border border-[#dce5dc] bg-white p-5"><h3 className="font-semibold text-[#174638]">{subjectNames.get(r.subject_id)||"Aula particular"}</h3><p className="mt-1 text-sm text-[#68756d]">Aluno: {studentNames.get(r.student_id)||"Aluno"} · {new Date(r.created_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})}</p><p className="mt-1 text-sm">Status: {r.status==="pending"?"Pendente":r.status==="accepted"?"Aceita":r.status==="declined"?"Recusada":r.status}</p>{r.student_message?<p className="mt-3 whitespace-pre-wrap text-sm">{r.student_message}</p>:null}{r.status==="pending"?<div className="mt-4 flex gap-2">{["accepted","declined"].map(status=><form key={status} action={respondPrivateLesson}><input type="hidden" name="request_id" value={r.id}/><input type="hidden" name="status" value={status}/><button className={status==="accepted"?"rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white":"rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700"}>{status==="accepted"?"Aceitar":"Recusar"}</button></form>)}</div>:null}</article>)}{!requests?.length?<p className="rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Nenhuma solicitação recebida.</p>:null}</div></section><Link href="/profissional" className="mt-8 inline-flex text-sm font-semibold text-[#26745a]">← Voltar aos ambientes profissionais</Link></div></main>;
 }
