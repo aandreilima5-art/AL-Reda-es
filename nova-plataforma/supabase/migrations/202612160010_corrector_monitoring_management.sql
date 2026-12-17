@@ -85,7 +85,7 @@ begin
   from public.monitoring_availability_slots s
   where s.id = target_slot_id and s.booked_by is not null;
 end;
-$;
+$$;
 
 create or replace function public.cancel_monitoring_booking(
   target_slot_id uuid,
@@ -152,7 +152,7 @@ begin
     '/student/monitoria',true
   );
 end;
-$;
+$$;
 
 -- Allow the owner to reopen a cancelled slot without changing another monitor's slot.
 create or replace function public.corrector_set_monitoring_slot(
