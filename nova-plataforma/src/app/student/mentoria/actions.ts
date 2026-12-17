@@ -20,3 +20,21 @@ export async function requestMentorshipSession(fd:FormData){
  if(error) throw new Error(error.message);
  revalidatePath("/student/mentoria"); revalidatePath("/mentor/agenda");
 }
+
+
+export async function updateStudentGoalStatus(fd:FormData){
+ const supabase=await createSupabaseServerClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user) redirect("/login");
+ const goalId=String(fd.get("goal_id")||"").trim();
+ const status=String(fd.get("status")||"");
+ if(!goalId||!["pending","completed"].includes(status)) throw new Error("Meta inválida.");
+ const {data:goal,error:goalError}=await supabase.from("mentorship_goals").select("id,enrollment_id").eq("id",goalId).single();
+ if(goalError||!goal) throw new Error("Meta não encontrada.");
+ const {data:enrollment}=await supabase.from("mentorship_enrollments").select("id").eq("id",goal.enrollment_id).eq("student_id",user.id).eq("status","active").maybeSingle();
+ if(!enrollment) throw new Error("Você não tem acesso a esta meta.");
+ const {error}=await supabase.from("mentorship_goals").update({status,updated_at:new Date().toISOString()}).eq("id",goalId);
+ if(error) throw new Error(error.message);
+ revalidatePath("/student");
+ revalidatePath("/student/mentoria");
+}
