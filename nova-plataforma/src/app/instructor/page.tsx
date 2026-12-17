@@ -20,7 +20,7 @@ export default async function InstructorDashboardPage() {
     .eq("id", user.id)
     .single();
 
-  if (profileError || profile?.role !== "instructor") redirect("/");
+  if (profileError || !profile) redirect("/");\n\n  const { data: instructorAccess } = await supabase\n    .from("course_instructors")\n    .select("course_id")\n    .eq("instructor_id", user.id)\n    .eq("active", true)\n    .limit(1);\n\n  if (!instructorAccess?.length) redirect("/");
 
   const { data: assignments, error } = await supabase
     .from("course_instructors")
