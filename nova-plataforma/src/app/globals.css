@@ -27,9 +27,12 @@
 
 * { box-sizing: border-box; }
 html, body {
-  min-height: 100%;
-  background: var(--rsa-bg) !important;
-  color: var(--rsa-text);
+  min-height: 100vh;
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #132232 !important;
+  background-image: none !important;
+  background-attachment: initial !important;
 }
 body {
   min-height: 100vh;
@@ -43,10 +46,12 @@ body {
 body::before {
   content: none !important;
   display: none !important;
+  background: none !important;
 }
 body > * { position: relative; z-index: 1; }
 main, main.min-h-screen {
-  background: transparent !important;
+  background: #132232 !important;
+  background-image: none !important;
   color: var(--rsa-text) !important;
 }
 
@@ -187,3 +192,11 @@ main .rsa-course-curriculum h2 { color: var(--rsa-text) !important; }
   main header > div { gap: 12px; }
   main [class*="px-6"] { padding-left: 1rem; padding-right: 1rem; }
 }
+
+
+/* Fundo sólido solicitado: sem gradiente, imagem, textura ou ilustração. */
+html, body, body::before, main, main.min-h-screen, .rsa-marketing-page {
+  background-color: #132232 !important;
+  background-image: none !important;
+}
+body::before { display: none !important; content: none !important; }
