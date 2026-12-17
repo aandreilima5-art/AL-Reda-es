@@ -6,31 +6,47 @@ type NavGroup = { title: string; items: NavItem[] };
 
 export default async function PlatformSidebar({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
-  // Middleware already validates/refreshes the auth token with getUser() on every page request.
-  // The sidebar only needs the local session identity to build navigation, so avoid a second auth network round-trip.
+
+  // The middleware validates the request session. Reuse the local session here
+  // instead of making a second auth network request for the global sidebar.
   const { data: { session } } = await supabase.auth.getSession();
   const user = session?.user ?? null;
 
   if (!user) {
-    const groups: NavGroup[] = [{ title: "Navegação", items: [
-      { label: "Início", href: "/", icon: "⌂" },
-      { label: "Mentoria", href: "/mentoria", icon: "✧" },
-      { label: "Planos", href: "/planos", icon: "◉" },
-      { label: "Entrar", href: "/login", icon: "→" },
-      { label: "Criar conta", href: "/cadastro", icon: "+" }
-    ]}];
+    const groups: NavGroup[] = [{
+      title: "Navegação",
+      items: [
+        { label: "Início", href: "/", icon: "⌂" },
+        { label: "Mentoria", href: "/mentoria", icon: "✧" },
+        { label: "Planos", href: "/planos", icon: "◉" },
+        { label: "Entrar", href: "/login", icon: "→" },
+        { label: "Criar conta", href: "/cadastro", icon: "+" }
+      ]
+    }];
     return <PlatformSidebarClient name="Visitante" role="guest" groups={groups}>{children}</PlatformSidebarClient>;
   }
 
-  // Profile and secondary-role permissions are independent: fetch them together to avoid a serial network waterfall.
-  const [{ data: profile }, { data: corrector }, { data: monitor }, { data: instructor }, { data: privateTeacher }] = await Promise.all([
+  // Fetch profile and all optional permissions concurrently: no serial request waterfall.
+  const [
+    { data: profile },
+    { data: corrector },
+    { data: monitor },
+    { data: instructor },
+    { data: privateTeacher }
+  ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1)
+    supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1),
+    supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
   ]);
+
   const role = profile?.role || "student";
   const name = profile?.full_name?.trim() || user.email?.split("@")[0] || "Minha conta";
+  const correctorEnabled = corrector?.is_enabled === true;
+  const monitorEnabled = monitor?.is_enabled === true;
+  const instructorEnabled = (instructor?.length ?? 0) > 0;
+  const privateTeacherEnabled = privateTeacher?.is_enabled === true;
 
   let groups: NavGroup[];
   if (role === "admin") {
@@ -62,30 +78,38 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       ]}
     ];
   } else if (role === "student") {
-    groups = [{ title: "Meu espaço", items: [
-      { label: "Início e meus cursos", href: "/student", icon: "⌂" },
-      { label: "Minhas redações", href: "/student/redacoes", icon: "✎" },
-      { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
-      { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
-      { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
-      { label: "Mentoria", href: "/student/mentoria", icon: "✧" },
-      { label: "Notificações", href: "/student/notificacoes", icon: "♧" },
-      { label: "Planos e créditos", href: "/planos", icon: "◉" }
-    ]}];
+    groups = [{
+      title: "Meu espaço",
+      items: [
+        { label: "Início e meus cursos", href: "/student", icon: "⌂" },
+        { label: "Minhas redações", href: "/student/redacoes", icon: "✎" },
+        { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
+        { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
+        { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
+        { label: "Mentoria", href: "/student/mentoria", icon: "✧" },
+        { label: "Notificações", href: "/student/notificacoes", icon: "♧" },
+        { label: "Planos e créditos", href: "/planos", icon: "◉" }
+      ]
+    }];
     const secondaryItems: NavItem[] = [
-      ...(corrector?.is_enabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
-      ...(monitor?.is_enabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
-      ...(instructor?.length ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : []),\n      ...(privateTeacher?.is_enabled ? [{ label: "Aulas particulares como professor", href: "/professor", icon: "◎" }] : [])
+      ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
+      ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
+      ...(instructorEnabled ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : []),
+      ...(privateTeacherEnabled ? [{ label: "Aulas particulares como professor", href: "/professor", icon: "◎" }] : [])
     ];
     if (secondaryItems.length) groups.push({ title: "Outros ambientes", items: secondaryItems });
   } else {
-    groups = [{ title: "Meu ambiente", items: [
-      { label: "Painel inicial", href: role === "corrector" ? "/corrector" : role === "instructor" ? "/instructor" : role === "mentor" ? "/mentor" : "/profissional", icon: "⌂" },
-      ...(corrector?.is_enabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
-      ...(monitor?.is_enabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
-      ...(instructor?.length ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),\n      ...(privateTeacher?.is_enabled ? [{ label: "Aulas particulares", href: "/professor", icon: "◎" }] : []),
-      ...(role === "mentor" ? [{ label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])
-    ]}];
+    groups = [{
+      title: "Meu ambiente",
+      items: [
+        { label: "Painel inicial", href: role === "corrector" ? "/corrector" : role === "instructor" ? "/instructor" : role === "mentor" ? "/mentor" : "/profissional", icon: "⌂" },
+        ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
+        ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
+        ...(instructorEnabled ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),
+        ...(privateTeacherEnabled ? [{ label: "Aulas particulares", href: "/professor", icon: "◎" }] : []),
+        ...(role === "mentor" ? [{ label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])
+      ]
+    }];
   }
 
   return <PlatformSidebarClient name={name} role={role} groups={groups}>{children}</PlatformSidebarClient>;
