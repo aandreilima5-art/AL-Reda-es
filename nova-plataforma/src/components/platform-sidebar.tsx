@@ -4,7 +4,13 @@ import PlatformSidebarClient from "@/components/platform-sidebar-client";
 export default async function PlatformSidebar({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return <>{children}</>;
+  if (!user) {
+    return <PlatformSidebarClient name="Visitante" role="guest" groups={[{ title: "Navegação", items: [
+      { label: "Início", href: "/", icon: "⌂" }, { label: "Mentoria", href: "/mentoria", icon: "✧" },
+      { label: "Planos", href: "/planos", icon: "◉" }, { label: "Entrar", href: "/login", icon: "→" },
+      { label: "Criar conta", href: "/cadastro", icon: "+" }
+    ]}]}>{children}</PlatformSidebarClient>;
+  }
 
   const [{ data: profile }, { data: corrector }, { data: monitor }, { data: instructor }] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
