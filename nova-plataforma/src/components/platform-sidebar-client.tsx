@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+type Item = { label: string; href: string; icon: string };
+type Group = { title: string; items: Item[] };
+
+export default function PlatformSidebarClient({ children, name, role, groups }: {
+  children: React.ReactNode; name: string; role: string; groups: Group[];
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const publicRoute = pathname === "/" || ["/login", "/cadastro", "/recuperar-senha", "/redefinir-senha"].includes(pathname) || pathname.startsWith("/planos");
+  const show = !publicRoute && (pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta"));
+  if (!show) return <>{children}</>;
+
+  const sidebar = (
+    <aside className="rsa-sidebar h-full w-[278px] shrink-0 overflow-y-auto border-r p-5">
+      <Link href="/" className="mb-8 flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
+        <img src="/logo-redacoes.svg" alt="" className="h-10 w-10 rounded-xl object-contain" />
+        <span className="text-sm font-bold tracking-wide text-white">REDAÇÕES S.A.</span>
+      </Link>
+      <div className="mb-6 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-slate-400">Ambiente atual</p>
+        <p className="mt-1 text-sm font-semibold text-white">{role === "admin" ? "Administração" : role === "student" ? "Área do aluno" : role === "corrector" ? "Correção de redações" : role === "instructor" ? "Área do instrutor" : role === "mentor" ? "Área do mentor" : "Área profissional"}</p>
+        <p className="mt-1 truncate text-xs text-slate-400">{name}</p>
+      </div>
+      <nav className="space-y-6">
+        {groups.map(group => <section key={group.title}>
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">{group.title}</p>
+          <div className="space-y-1">
+            {group.items.map(item => {
+              const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+              return <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${active ? "bg-[#477b91] text-white shadow-lg shadow-black/10" : "text-slate-300 hover:bg-white/[.07] hover:text-white"}`}>
+                <span className="w-5 text-center text-base opacity-90">{item.icon}</span><span>{item.label}</span>
+              </Link>;
+            })}
+          </div>
+        </section>)}
+      </nav>
+      <div className="mt-8 border-t border-white/10 pt-4">
+        <Link href="/conta" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">⚙ Minha conta</Link>
+      </div>
+    </aside>
+  );
+
+  return <div className="rsa-platform-shell min-h-screen">
+    <div className="rsa-sidebar-desktop">{sidebar}</div>
+    <div className="rsa-mobile-topbar">
+      <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" className="rounded-xl border border-white/15 px-3 py-2 text-white">☰</button>
+      <span className="text-sm font-bold tracking-wide text-white">REDAÇÕES S.A.</span>
+      <span className="w-10" />
+    </div>
+    {open ? <div className="rsa-mobile-overlay" onClick={() => setOpen(false)}>
+      <div className="h-full" onClick={e => e.stopPropagation()}>{sidebar}</div>
+      <button type="button" aria-label="Fechar menu" onClick={() => setOpen(false)} className="absolute right-4 top-4 rounded-full bg-[#203b4c] px-3 py-2 text-white">✕</button>
+    </div> : null}
+    <div className="rsa-sidebar-main">{children}</div>
+  </div>;
+}
