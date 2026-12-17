@@ -8,14 +8,9 @@ export default async function StudentPrivateLessonsPage({searchParams}:{searchPa
  const {data:p}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle(); if(p?.role!=="student")redirect("/");
  const {data:subjects}=await s.from("private_lesson_subjects").select("id,name").eq("is_active",true).order("display_order").order("name");
  const selected=(subjects||[]).find(x=>x.id===params.subject);
- const {data:links}=selected?await s.from("private_lesson_teacher_subjects").select("teacher_id").eq("subject_id",selected.id).eq("is_active",true):{data:[] as any[]};
- const teacherIds=(links||[]).map(x=>x.teacher_id);
- const [{data:teachers},{data:requests}]=await Promise.all([
-  teacherIds.length?s.from("private_teacher_profiles").select("profile_id,bio,modalities").in("profile_id",teacherIds).eq("is_enabled",true):Promise.resolve({data:[] as any[]}),
-  s.from("private_lesson_requests").select("id,status,student_message,teacher_message,created_at,subject_id,teacher_id,private_lesson_subjects(name),teacher:teacher_id(full_name)").eq("student_id",user.id).order("created_at",{ascending:false})
- ]);
- const profiles=teachers?.length?await s.from("profiles").select("id,full_name").in("id",teachers.map(t=>t.profile_id)):{data:[] as any[]};
- const names=new Map((profiles.data||[]).map(x=>[x.id,x.full_name||"Professor"]));
+ const {data:teachers}=selected?await s.rpc("list_private_lesson_teachers",{target_subject_id:selected.id}):{data:[] as any[]};
+ const teacherIds=(teachers||[]).map(x=>x.profile_id);
+ const names=new Map((teachers||[]).map(x=>[x.profile_id,x.full_name||"Professor"]));
  return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]"><div className="mx-auto max-w-5xl"><Link href="/student" className="text-sm font-semibold text-[#26745a]">← Área do aluno</Link>
  <p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Aulas particulares</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Encontre seu professor</h1><p className="mt-2 text-sm text-[#68756d]">Escolha uma matéria cadastrada e veja os professores disponíveis para ela.</p>
  {params.saved?<p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Solicitação enviada ao professor.</p>:null}{params.error?<p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Não foi possível enviar. Confira os dados e tente novamente.</p>:null}
