@@ -300,3 +300,30 @@ main .rsa-student-performance-card input[type="checkbox"],
 main .rsa-student-performance-card button[aria-label*="meta"] {
   accent-color: #a78bfa;
 }
+
+
+/* Painel da navegação móvel: largura previsível e área de clique independente do conteúdo. */
+.rsa-mobile-sidebar-panel {
+  width: min(286px, 86vw);
+  min-width: min(286px, 86vw);
+  height: 100%;
+  overflow: hidden;
+}
+.rsa-mobile-sidebar-panel .rsa-sidebar {
+  width: 100%;
+  height: 100%;
+}
+.rsa-mobile-overlay {
+  align-items: stretch;
+  overflow: hidden;
+}
+.rsa-mobile-overlay > button {
+  align-self: flex-start;
+}
+@media (min-width: 1024px) {
+  .rsa-sidebar-desktop { width: 278px; }
+  .rsa-sidebar-desktop .rsa-sidebar { width: 278px; }
+  .rsa-shell-collapsed .rsa-sidebar-desktop { width: 76px; }
+  .rsa-shell-collapsed .rsa-sidebar-desktop .rsa-sidebar { width: 76px; }
+  .rsa-shell-collapsed .rsa-sidebar-main { margin-left: 76px; }
+}
