@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "@/app/actions";
 
 type Item = { label: string; href: string; icon: string };
 type Group = { title: string; items: Item[] };
@@ -42,7 +43,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
         </section>)}
       </nav>
       <div className="mt-8 border-t border-white/10 pt-4">
-        <Link href="/conta" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">⚙ Minha conta</Link>
+        <Link href="/conta" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">⚙ Minha conta</Link>\n        <form action={signOut}><button type="submit" className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-300 hover:bg-white/[.07]">↪ Sair da conta</button></form>
       </div>
     </aside>
   );
