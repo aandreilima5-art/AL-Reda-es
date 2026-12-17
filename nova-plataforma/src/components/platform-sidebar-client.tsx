@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/app/actions";
@@ -15,6 +15,19 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  useEffect(() => {
+    const saved = window.localStorage.getItem("rsa-theme");
+    const next = saved === "light" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+  }, []);
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("rsa-theme", next);
+  };
   const homeRoute = pathname === "/";
   const publicRoute = ["/login", "/cadastro", "/recuperar-senha", "/redefinir-senha"].includes(pathname) || pathname.startsWith("/planos");
   const show = !publicRoute && (homeRoute || pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta"));
@@ -22,7 +35,13 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
 
   const sidebar = (
     <aside className={`rsa-sidebar h-full shrink-0 overflow-y-auto border-r p-5 ${collapsed ? "rsa-sidebar-collapsed" : ""}`}>
-      <div className="mb-5 flex items-center justify-between gap-2">{!collapsed ? <span className="px-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-500">Menu</span> : <span className="sr-only">Menu</span>}<button type="button" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"} aria-expanded={!collapsed} title={collapsed ? "Expandir menu" : "Recolher menu"} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">{collapsed ? "»" : "«"}</button></div>
+      <div className="mb-5 flex items-center justify-between gap-2">
+        {!collapsed ? <span className="px-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-500">Menu</span> : <span className="sr-only">Menu</span>}
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"} title={theme === "dark" ? "Modo claro" : "Modo escuro"} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">{theme === "dark" ? "☀" : "☾"}{!collapsed ? <span className="ml-2 text-xs">{theme === "dark" ? "Modo claro" : "Modo escuro"}</span> : null}</button>
+          <button type="button" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"} aria-expanded={!collapsed} title={collapsed ? "Expandir menu" : "Recolher menu"} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">{collapsed ? "»" : "«"}</button>
+        </div>
+      </div>
       <Link href="/" prefetch={false} className="mb-8 flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
         <img src="/logo-redacoes.svg" alt="" className="h-10 w-10 rounded-xl object-contain" />
         {!collapsed ? <span className="text-sm font-bold tracking-wide text-white">REDAÇÕES S.A.</span> : null}
