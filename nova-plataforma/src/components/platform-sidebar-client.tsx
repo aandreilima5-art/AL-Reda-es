@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/app/actions";
 
 type Item = { label: string; href: string; icon: string };
@@ -12,6 +12,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
   children: React.ReactNode; name: string; role: string; groups: Group[];
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const homeRoute = pathname === "/";
@@ -22,7 +23,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
   const sidebar = (
     <aside className={`rsa-sidebar h-full shrink-0 overflow-y-auto border-r p-5 ${collapsed ? "rsa-sidebar-collapsed" : ""}`}>
       <div className="mb-5 flex items-center justify-between gap-2">{!collapsed ? <span className="px-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-500">Menu</span> : <span className="sr-only">Menu</span>}<button type="button" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"} aria-expanded={!collapsed} title={collapsed ? "Expandir menu" : "Recolher menu"} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">{collapsed ? "»" : "«"}</button></div>
-      <Link href="/" className="mb-8 flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
+      <Link href="/" prefetch={false} className="mb-8 flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
         <img src="/logo-redacoes.svg" alt="" className="h-10 w-10 rounded-xl object-contain" />
         {!collapsed ? <span className="text-sm font-bold tracking-wide text-white">REDAÇÕES S.A.</span> : null}
       </Link>
@@ -37,7 +38,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
           <div className="space-y-1">
             {group.items.map(item => {
               const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
-              return <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
+              return <Link key={item.href} href={item.href} prefetch={false} onMouseEnter={() => router.prefetch(item.href)} onFocus={() => router.prefetch(item.href)} onClick={() => setOpen(false)}
                 title={collapsed ? item.label : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${collapsed ? "justify-center" : ""} ${active ? "bg-[#477b91] text-white shadow-lg shadow-black/10" : "text-slate-300 hover:bg-white/[.07] hover:text-white"}`}>
                 <span className="w-5 text-center text-base opacity-90">{item.icon}</span>{!collapsed ? <span>{item.label}</span> : null}
               </Link>;
@@ -46,7 +47,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
         </section>)}
       </nav>
       {role !== "guest" ? <div className={`mt-8 border-t border-white/10 pt-4 ${collapsed ? "text-center" : ""}`}>
-        <Link href="/conta" onClick={() => setOpen(false)} title="Minha conta" className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">{collapsed ? "⚙" : "⚙ Minha conta"}</Link>
+        <Link href="/conta" prefetch={false} onMouseEnter={() => router.prefetch("/conta")} onFocus={() => router.prefetch("/conta")} onClick={() => setOpen(false)} title="Minha conta" className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">{collapsed ? "⚙" : "⚙ Minha conta"}</Link>
         <form action={signOut}><button type="submit" title="Sair da conta" className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-300 hover:bg-white/[.07]">{collapsed ? "↪" : "↪ Sair da conta"}</button></form>
       </div> : null}
     </aside>
@@ -60,7 +61,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
       <span className="w-10" />
     </div>
     {open ? <div className="rsa-mobile-overlay" onClick={() => setOpen(false)}>
-      <div className="h-full" onClick={e => e.stopPropagation()}>{sidebar}</div>
+      <div className="rsa-mobile-sidebar-panel h-full" onClick={e => e.stopPropagation()}>{sidebar}</div>
       <button type="button" aria-label="Fechar menu" onClick={() => setOpen(false)} className="absolute right-4 top-4 rounded-full bg-[#203b4c] px-3 py-2 text-white">✕</button>
     </div> : null}
     <div className="rsa-sidebar-main">{children}</div>
