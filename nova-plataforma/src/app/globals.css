@@ -242,3 +242,16 @@ body::before { display: none !important; content: none !important; }
   border-radius: 999px;
 }
 .rsa-sidebar:hover::-webkit-scrollbar-thumb { background: rgba(169, 190, 202, .38); }
+
+
+/* Página inicial: menu lateral recolhido por padrão e aberto sob demanda */
+@media (min-width: 1024px) {
+  .rsa-home-sidebar-desktop { display: none !important; }
+  .rsa-home-sidebar-trigger { display: flex !important; position: absolute; top: 12px; left: 16px; z-index: 90; width: auto; padding: 0; background: transparent; border: 0; }
+  .rsa-home-sidebar-trigger > span { display: none; }
+  .rsa-home-sidebar-trigger > button { background: #101b27; box-shadow: 0 4px 18px rgba(0,0,0,.18); }
+  .rsa-mobile-overlay:has(+ *) { display: flex; }
+  .rsa-platform-shell:has(.rsa-home-sidebar-trigger) .rsa-mobile-overlay { display: flex; }
+  .rsa-platform-shell:has(.rsa-home-sidebar-trigger) .rsa-sidebar-main { margin-left: 0; }
+}
+.rsa-platform-shell:has(.rsa-home-sidebar-trigger) .rsa-mobile-overlay { display: flex; }
