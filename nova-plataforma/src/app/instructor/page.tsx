@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";\nimport { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
 
 type InstructorCourse = {
   course_id: string;
@@ -39,7 +39,7 @@ export default async function InstructorDashboardPage() {
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold tracking-tight text-[#174638]">Painel do instrutor</span>
           </Link>
-          <span className="text-sm text-[#68756d]">{displayName}</span>
+          <ProfessionalAreaSwitcher current="aulas" />\n          <span className="text-sm text-[#68756d]">{displayName}</span>
         </div>
       </header>
 
