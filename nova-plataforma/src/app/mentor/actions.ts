@@ -23,11 +23,20 @@ export async function saveMentorshipStudyPlan(fd:FormData){
  if(error) throw new Error(error.message); revalidatePath("/mentor"); revalidatePath("/student/mentoria");
 }
 export async function createMentorshipGoal(fd:FormData){
- const {supabase,user,role}=await mentorClient(); const enrollment=String(fd.get("enrollment_id")||"");
- const title=String(fd.get("title")||"").trim(), description=String(fd.get("description")||"").trim(), due=String(fd.get("due_date")||"");
- if(!enrollment||!title) throw new Error("Informe a meta."); await verifyEnrollment(supabase,enrollment,user.id,role);
- const {error}=await supabase.from("mentorship_goals").insert({enrollment_id:enrollment,title,description,due_date:due||null,status:"pending",created_by:user.id});
- if(error) throw new Error(error.message); revalidatePath("/mentor"); revalidatePath("/student/mentoria");
+ const {supabase,user,role}=await mentorClient();
+ const enrollment=String(fd.get("enrollment_id")||"");
+ const singleTitle=String(fd.get("title")||"").trim();
+ const goalsText=String(fd.get("goals")||"").trim();
+ const description=String(fd.get("description")||"").trim();
+ const due=String(fd.get("due_date")||"");
+ const titles=(goalsText ? goalsText.split(/\\r?\\n/) : [singleTitle]).map(x=>x.trim()).filter(Boolean).slice(0,12);
+ if(!enrollment||!titles.length) throw new Error("Registre pelo menos uma meta.");
+ await verifyEnrollment(supabase,enrollment,user.id,role);
+ const {error}=await supabase.from("mentorship_goals").insert(titles.map(title=>({
+   enrollment_id:enrollment,title,description:description||null,due_date:due||null,status:"pending",created_by:user.id
+ })));
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria"); revalidatePath("/student");
 }
 export async function createMentorshipSession(fd:FormData){
  const {supabase,user,role}=await mentorClient();
