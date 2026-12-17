@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import MonitoringCalendar from "./calendar";
-import { cancelMonitoringBooking, confirmMonitoringBooking } from "./actions";
+import { cancelMonitoringBooking, confirmMonitoringBooking, sendMonitoringMessage } from "./actions";
 
 type ManagedSlot = {
   id: string;
@@ -59,7 +59,7 @@ export default async function CorrectorMonitoringPage({
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitoria de redação</h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie seus horários, acompanhe quem reservou, confirme sua disponibilidade e cancele atendimentos quando necessário. Ao cancelar, o crédito e o limite de monitoria do aluno são devolvidos automaticamente.</p>
       {params.updated === "confirmed" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Disponibilidade confirmada para esse atendimento.</p> : null}
-      {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}
+      {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}\n      {params.updated === "message" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Mensagem enviada para a central de notificações do aluno.</p> : null}
       {error ? <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar as reservas. {error.message}</p> : null}
 
       <section className="mt-7 grid gap-4 sm:grid-cols-3">
@@ -80,6 +80,13 @@ export default async function CorrectorMonitoringPage({
               {!slot.corrector_confirmed_at ? <form action={confirmMonitoringBooking}><input type="hidden" name="slot_id" value={slot.id}/><button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Confirmar que estarei disponível</button></form> : null}
               <form action={cancelMonitoringBooking} className="flex flex-wrap gap-2"><input type="hidden" name="slot_id" value={slot.id}/><input name="reason" defaultValue="Cancelada pelo monitor" aria-label="Motivo do cancelamento" className="min-w-48 rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/><button className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700">Cancelar atendimento</button></form>
             </div>
+            <form action={sendMonitoringMessage} className="mt-4 rounded-xl bg-[#f7f9f6] p-4">
+              <input type="hidden" name="slot_id" value={slot.id}/>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#668173]">Mensagem privada para o aluno</label>
+              <textarea name="message" required maxLength={1000} rows={2} placeholder="Ex.: Olá! Confirmo nosso atendimento. Se precisar alterar algo, me avise por aqui." className="mt-2 w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm text-[#20382d]"/>
+              <button className="mt-2 rounded-lg border border-[#b9cbbd] px-4 py-2 text-sm font-semibold text-[#315e49]">Enviar mensagem ao aluno</button>
+              <p className="mt-1 text-xs text-[#879187]">A mensagem será enviada à central de notificações dentro da plataforma.</p>
+            </form>
           </article>)}</div>}
       </section>
 
