@@ -39,6 +39,38 @@ function dateLabel(value: string) {
   });
 }
 
+function localDateParts(value: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Recife", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(value));
+  const part = (type: string) => parts.find(item => item.type === type)?.value || "0";
+  return { year: Number(part("year")), month: Number(part("month")), day: Number(part("day")) };
+}
+
+function businessDaysWaiting(receivedAt: string, now: Date) {
+  const start = localDateParts(receivedAt);
+  const end = localDateParts(now.toISOString());
+  const cursor = new Date(Date.UTC(start.year, start.month - 1, start.day));
+  const last = new Date(Date.UTC(end.year, end.month - 1, end.day));
+  let days = 0;
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
+  while (cursor <= last) {
+    const weekday = cursor.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) days += 1;
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return days;
+}
+
+function deadlineInfo(receivedAt: string, now: Date) {
+  const elapsed = businessDaysWaiting(receivedAt, now);
+  const remaining = 3 - elapsed;
+  if (remaining <= 0) return { elapsed, remaining, label: elapsed === 3 ? "Prazo termina hoje" : `Atrasada há ${elapsed - 3} dia(s) útil(eis)`, tone: "red" as const };
+  if (remaining === 1) return { elapsed, remaining, label: "1 dia útil restante", tone: "yellow" as const };
+  return { elapsed, remaining, label: `${remaining} dias úteis restantes`, tone: "green" as const };
+}
+
+
 export default async function CorrectorDashboardPage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -71,7 +103,9 @@ export default async function CorrectorDashboardPage() {
     })
   ]);
 
-  const assignments = (rows || []) as unknown as Assignment[];
+  const assignments = ((rows || []) as unknown as Assignment[])
+    .filter(assignment => assignment.essays)
+    .sort((a, b) => new Date(a.essays!.submitted_at || a.assigned_at).getTime() - new Date(b.essays!.submitted_at || b.assigned_at).getTime());
   const slots = (rawSlots || []) as ManagedSlot[];
   const booked = slots.filter(slot => slot.status === "booked" && new Date(slot.starts_at) >= now);
   const available = slots.filter(slot => slot.status === "available" && new Date(slot.starts_at) >= now);
@@ -168,10 +202,38 @@ export default async function CorrectorDashboardPage() {
         </section>
 
         <section id="fila-correcoes" className="mt-9">
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold text-[#174638]">Fila de correções</h2><p className="mt-1 text-sm text-[#68756d]">Redações que estão sob sua responsabilidade.</p></div><span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{assignments.length} pendente(s)</span></div>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div><h2 className="text-xl font-semibold text-[#174638]">Fila de correções</h2><p className="mt-1 text-sm text-[#68756d]">Ordenada automaticamente: redações mais antigas primeiro. Prazo máximo: 3 dias úteis.</p></div>
+            <span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{assignments.length} pendente(s)</span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#68756d]">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500"/>No prazo</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-400"/>Atenção: último dia</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500"/>Prazo vencendo/vencido</span>
+          </div>
           {assignmentsError ? <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a fila: {assignmentsError.message}</p> :
             assignments.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-8 text-sm text-[#68756d]">Você não possui redações atribuídas no momento.</p> :
-            <div className="mt-4 space-y-3">{assignments.filter(assignment => assignment.essays).map(assignment => <article key={assignment.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e1e7df] bg-white p-5"><div><h3 className="font-semibold text-[#174638]">{assignment.essays!.title}</h3><p className="mt-1 text-xs text-[#7b887f]">Recebida em {new Date(assignment.essays!.submitted_at || assignment.assigned_at).toLocaleString("pt-BR", { timeZone: "America/Recife" })}</p></div><Link href={`/corrector/redacoes/${assignment.id}`} className="rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Abrir redação</Link></article>)}</div>}
+            <div className="mt-4 space-y-3">{assignments.map(assignment => {
+              const receivedAt = assignment.essays!.submitted_at || assignment.assigned_at;
+              const deadline = deadlineInfo(receivedAt, now);
+              const toneClass = deadline.tone === "red"
+                ? "border-red-200 bg-red-50 text-red-800"
+                : deadline.tone === "yellow"
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-800";
+              const dotClass = deadline.tone === "red" ? "bg-red-500" : deadline.tone === "yellow" ? "bg-amber-400" : "bg-emerald-500";
+              return <article key={assignment.id} className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${deadline.tone === "red" ? "border-red-200 bg-white" : deadline.tone === "yellow" ? "border-amber-200 bg-white" : "border-[#e1e7df] bg-white"}`}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${dotClass}`}/><h3 className="font-semibold text-[#174638]">{assignment.essays!.title}</h3></div>
+                  <p className="mt-1 text-xs text-[#7b887f]">Enviada em {new Date(receivedAt).toLocaleString("pt-BR", { timeZone: "America/Recife" })}</p>
+                  <p className="mt-2 text-xs text-[#68756d]">Aguardando há {deadline.elapsed} dia(s) útil(eis) · Ordem de prioridade {assignments.indexOf(assignment) + 1}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className={`rounded-xl border px-3 py-2 text-xs font-semibold ${toneClass}`}>{deadline.label}</span>
+                  <Link href={`/corrector/redacoes/${assignment.id}`} className="rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Corrigir agora</Link>
+                </div>
+              </article>;
+            })}</div>}
         </section>
 
         <div className="mt-8 flex flex-wrap gap-3">
