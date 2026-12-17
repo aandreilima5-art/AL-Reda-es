@@ -66,7 +66,8 @@ export default async function AdminDashboardPage() {
         { title: "Pagamentos PIX", description: "Analise comprovantes e aprove ou recuse solicitações.", href: "/admin/pagamentos", icon: "＄", accent: "blue" },
         { title: "Compras", description: "Consulte todos os pedidos, pagamentos por cartão e PIX, status e eventos do Asaas.", href: "/admin/compras", icon: "▣", accent: "mint" },
         { title: "Configurar PIX", description: "Atualize a chave e os dados para recebimento.", href: "/admin/pix", icon: "⌁", accent: "violet" },
-        { title: "Créditos", description: "Conceda créditos, ajuste saldos e consulte extratos.", href: "/admin/creditos", icon: "◉", accent: "blue" }
+        { title: "Créditos", description: "Conceda créditos, ajuste saldos e consulte extratos.", href: "/admin/creditos", icon: "◉", accent: "blue" },
+        { title: "Remuneração da equipe", description: "Consulte valores a pagar por contribuinte, histórico e registre pagamentos realizados.", href: "/admin/remuneracao", icon: "R$", accent: "mint" }
       ]
     },
     {
