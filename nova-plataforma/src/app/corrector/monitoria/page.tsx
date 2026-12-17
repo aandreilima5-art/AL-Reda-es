@@ -2,16 +2,94 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import MonitoringCalendar from "./calendar";
+import { cancelMonitoringBooking, confirmMonitoringBooking } from "./actions";
 
-export default async function CorrectorMonitoringPage() {
+type ManagedSlot = {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  status: "available" | "booked" | "cancelled";
+  booked_by: string | null;
+  student_name: string | null;
+  corrector_confirmed_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+};
+
+function dateLabel(value: string) {
+  return new Date(value).toLocaleString("pt-BR", {
+    timeZone: "America/Recife", weekday: "long", day: "2-digit",
+    month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+  });
+}
+
+export default async function CorrectorMonitoringPage({
+  searchParams
+}: {
+  searchParams: Promise<{ updated?: string }>;
+}) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   const { data: correctorAccess } = await supabase.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle();
   if (!profile || !["corrector","mentor"].includes(profile.role) || !correctorAccess?.is_enabled) redirect("/");
+
+  const start = new Date();
+  const end = new Date();
+  end.setDate(end.getDate() + 60);
+  const { data: rawSlots, error } = await supabase.rpc("list_corrector_monitoring_slots", {
+    range_start: start.toISOString(),
+    range_end: end.toISOString()
+  });
+  const slots = (rawSlots || []) as ManagedSlot[];
+  const upcoming = slots.filter(slot => new Date(slot.starts_at) >= start);
+  const booked = upcoming.filter(slot => slot.status === "booked");
+  const available = upcoming.filter(slot => slot.status === "available");
+  const cancelled = slots.filter(slot => slot.status === "cancelled");
+  const params = await searchParams;
+
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
-    <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/corrector" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel do corretor</span></Link><Link href="/corrector" className="text-sm font-medium text-[#547365]">Voltar à área do corretor</Link></div></header>
-    <div className="mx-auto max-w-7xl px-6 py-10"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Monitoria</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Minha agenda</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Escolha uma semana e clique nos blocos de 30 minutos para liberar os horários em que os alunos poderão agendar monitorias. A faixa exibida vai das 6h às 22h.</p><MonitoringCalendar /></div>
+    <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+      <Link href="/corrector" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel do corretor</span></Link>
+      <Link href="/corrector" className="text-sm font-medium text-[#547365]">Voltar à área do corretor</Link>
+    </div></header>
+    <div className="mx-auto max-w-7xl px-6 py-10">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Atendimento individual</p>
+      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitoria de redação</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie seus horários, acompanhe quem reservou, confirme sua disponibilidade e cancele atendimentos quando necessário. Ao cancelar, o crédito e o limite de monitoria do aluno são devolvidos automaticamente.</p>
+      {params.updated === "confirmed" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Disponibilidade confirmada para esse atendimento.</p> : null}
+      {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}
+      {error ? <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar as reservas. {error.message}</p> : null}
+
+      <section className="mt-7 grid gap-4 sm:grid-cols-3">
+        <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Reservas recebidas</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{booked.length}</p><p className="mt-1 text-xs text-[#879187]">Alunos que já marcaram.</p></article>
+        <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Horários livres</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{available.length}</p><p className="mt-1 text-xs text-[#879187]">Disponibilizados, mas ainda sem reserva.</p></article>
+        <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Cancelamentos registrados</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{cancelled.length}</p><p className="mt-1 text-xs text-[#879187]">Histórico dos últimos 60 dias.</p></article>
+      </section>
+
+      <section className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold text-[#174638]">Alunos que reservaram</h2><p className="mt-1 text-sm text-[#68756d]">Identificação e controle das sessões futuras.</p></div><span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{booked.length} reserva(s)</span></div>
+        {booked.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Nenhum aluno reservou seus horários nos próximos 60 dias.</p> :
+          <div className="mt-4 space-y-3">{booked.map(slot => <article key={slot.id} className="rounded-2xl border border-[#dce5dc] bg-white p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="text-xs font-semibold uppercase tracking-wider text-[#668173]">Aluno</p><h3 className="mt-1 text-lg font-semibold text-[#174638]">{slot.student_name || "Aluno sem nome cadastrado"}</h3><p className="mt-2 text-sm capitalize text-[#68756d]">{dateLabel(slot.starts_at)}</p></div>
+              <span className={slot.corrector_confirmed_at ? "rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"}>{slot.corrector_confirmed_at ? "Disponibilidade confirmada" : "Aguardando sua confirmação"}</span>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {!slot.corrector_confirmed_at ? <form action={confirmMonitoringBooking}><input type="hidden" name="slot_id" value={slot.id}/><button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Confirmar que estarei disponível</button></form> : null}
+              <form action={cancelMonitoringBooking} className="flex flex-wrap gap-2"><input type="hidden" name="slot_id" value={slot.id}/><input name="reason" defaultValue="Cancelada pelo monitor" aria-label="Motivo do cancelamento" className="min-w-48 rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/><button className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700">Cancelar atendimento</button></form>
+            </div>
+          </article>)}</div>}
+      </section>
+
+      <section className="mt-10"><h2 className="text-xl font-semibold text-[#174638]">Horários sem reserva</h2><p className="mt-1 text-sm text-[#68756d]">Estes são os horários que você liberou e que ainda aguardam um aluno.</p>
+        {available.length === 0 ? <p className="mt-4 text-sm text-[#68756d]">Você não tem horários livres aguardando reserva.</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{available.map(slot=><article key={slot.id} className="rounded-xl border border-[#e1e7df] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{dateLabel(slot.starts_at)}</p><p className="mt-2 text-xs text-[#68756d]">Aguardando agendamento de aluno.</p></article>)}</div>}
+      </section>
+
+      {cancelled.length ? <section className="mt-10"><h2 className="text-xl font-semibold text-[#174638]">Histórico de cancelamentos</h2><div className="mt-4 space-y-2">{cancelled.map(slot=><article key={slot.id} className="rounded-xl border border-[#e1e7df] bg-white p-4"><p className="font-medium capitalize text-[#174638]">{dateLabel(slot.starts_at)}</p><p className="mt-1 text-sm text-[#68756d]">Aluno: {slot.student_name || "Não identificado"} · {slot.cancellation_reason || "Cancelada"}</p></article>)}</div></section> : null}
+
+      <section className="mt-12 border-t border-[#dce5dc] pt-9"><h2 className="text-xl font-semibold text-[#174638]">Disponibilidade da agenda</h2><p className="mt-1 text-sm text-[#68756d]">Clique nos blocos para abrir ou retirar horários de 30 minutos. Horários reservados são gerenciados na seção de alunos acima.</p><MonitoringCalendar /></section>
+    </div>
   </main>;
 }
