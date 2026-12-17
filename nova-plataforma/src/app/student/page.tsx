@@ -69,18 +69,18 @@ export default async function StudentDashboardPage() {
       <section className="mt-8">
         <div className="mb-4"><p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#9fc0cf]">Acompanhamento</p><h2 className="mt-1 text-2xl font-bold text-white">Meu desempenho</h2><p className="mt-1 text-sm text-slate-400">Suas devolutivas mais recentes e o que merece sua atenção agora.</p></div>
         <div className="grid gap-4 lg:grid-cols-3">
-          <article className="rounded-2xl border border-white/10 bg-[#172d3b] p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Última redação corrigida</p>
+          <article className="rounded-2xl border border-[#a78bfa]/25 bg-[#292444] p-5 shadow-[0_12px_30px_rgba(0,0,0,.16)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#c4b5fd]">Última redação corrigida</p>
             {latestEssayCorrection ? <><p className="mt-3 text-3xl font-bold text-white">{latestEssayCorrection.score ?? "—"}<span className="ml-1 text-sm font-medium text-slate-400">pontos</span></p><p className="mt-1 text-sm text-slate-300">{(latestEssayCorrection.essays as any)?.title || "Redação"}</p>{latestEssayCorrection.general_feedback ? <p className="mt-3 line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-slate-400">{latestEssayCorrection.general_feedback}</p> : null}<p className="mt-3 text-xs text-slate-500">{latestEssayCorrection.completed_at ? new Date(latestEssayCorrection.completed_at).toLocaleDateString("pt-BR", {timeZone:"America/Recife"}) : ""}</p></> : <p className="mt-3 text-sm text-slate-400">Sua primeira correção aparecerá aqui.</p>}
             <Link href="/student/redacoes" className="mt-4 inline-flex text-sm font-semibold text-[#a9cad8]">Ver redações →</Link>
           </article>
-          <article className="rounded-2xl border border-white/10 bg-[#172d3b] p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Metas da mentoria</p>
+          <article className="rounded-2xl border border-[#a78bfa]/25 bg-[#292444] p-5 shadow-[0_12px_30px_rgba(0,0,0,.16)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#c4b5fd]">Metas da mentoria</p>
             {latestGoals.length ? <ul className="mt-3 space-y-3">{latestGoals.map((goal:any)=><li key={goal.id} className="border-b border-white/10 pb-3 last:border-0"><p className="text-sm font-semibold text-white">{goal.title}</p>{goal.description ? <p className="mt-1 text-xs leading-5 text-slate-400">{goal.description}</p> : null}<p className="mt-1 text-[11px] text-slate-500">{goal.status==="completed"?"Concluída":goal.status==="in_progress"?"Em andamento":"Pendente"}{goal.due_date ? " · Prazo: "+new Date(goal.due_date+"T12:00:00").toLocaleDateString("pt-BR") : ""}</p></li>)}</ul> : <p className="mt-3 text-sm text-slate-400">As metas definidas pelo mentor aparecerão aqui.</p>}
             <Link href="/student/mentoria" className="mt-4 inline-flex text-sm font-semibold text-[#a9cad8]">Acompanhar mentoria →</Link>
           </article>
-          <article className="rounded-2xl border border-white/10 bg-[#172d3b] p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Último simulado corrigido</p>
+          <article className="rounded-2xl border border-[#a78bfa]/25 bg-[#292444] p-5 shadow-[0_12px_30px_rgba(0,0,0,.16)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#c4b5fd]">Último simulado corrigido</p>
             {latestSimuladoCorrection ? <><p className="mt-3 text-sm font-semibold text-white">Devolutiva do monitor</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{latestSimuladoCorrection.monitor_feedback}</p><p className="mt-3 text-xs text-slate-500">{new Date(latestSimuladoCorrection.created_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p></> : <p className="mt-3 text-sm text-slate-400">Quando houver uma correção de simulado, ela aparecerá aqui.</p>}
             <Link href="/student/acompanhamento" className="mt-4 inline-flex text-sm font-semibold text-[#a9cad8]">Ver acompanhamento →</Link>
           </article>
