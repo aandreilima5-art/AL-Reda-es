@@ -86,7 +86,7 @@ export default async function AdminDashboardPage() {
         <div className="absolute -left-40 top-20 h-96 w-96 rounded-full bg-[#20d6a0]/[.08] blur-[110px]" />
         <div className="absolute -right-40 top-0 h-[32rem] w-[32rem] rounded-full bg-[#8b70c7]/[.10] blur-[130px]" />
       </div>
-      <header className="relative border-b border-white/[.08] bg-[#0b2033]/80 backdrop-blur-xl">
+      <header className="relative z-[9990] border-b border-white/[.08] bg-[#0b2033]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/" className="flex items-center gap-3">
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-xl object-contain ring-1 ring-white/10" />
