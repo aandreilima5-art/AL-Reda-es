@@ -19,19 +19,15 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     return <PlatformSidebarClient name="Visitante" role="guest" groups={groups}>{children}</PlatformSidebarClient>;
   }
 
-  const { data: profile } = await supabase.from("profiles")
-    .select("full_name,role").eq("id", user.id).maybeSingle();
+  // Profile and secondary-role permissions are independent: fetch them together to avoid a serial network waterfall.
+  const [{ data: profile }, { data: corrector }, { data: monitor }, { data: instructor }] = await Promise.all([
+    supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
+    supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+    supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+    supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1)
+  ]);
   const role = profile?.role || "student";
   const name = profile?.full_name?.trim() || user.email?.split("@")[0] || "Minha conta";
-
-  // Admins already have access to all management destinations; avoid three permission queries on every admin request.
-  const [{ data: corrector }, { data: monitor }, { data: instructor }] = role === "admin"
-    ? [{ data: null }, { data: null }, { data: null }]
-    : await Promise.all([
-        supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-        supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-        supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1)
-      ]);
 
   let groups: NavGroup[];
   if (role === "admin") {
