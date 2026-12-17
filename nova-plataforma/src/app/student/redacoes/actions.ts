@@ -29,23 +29,23 @@ export async function submitEssay(formData:FormData) {
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="student") throw new Error("Ação exclusiva para alunos.");
 
-  if(courseId){
-    const now=new Date().toISOString();
-    const {data:enrollment}=await supabase.from("course_enrollments").select("id")
-      .eq("course_id",courseId).eq("student_id",user.id).eq("status","active")
-      .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle();
-    if(!enrollment) throw new Error("Você não possui matrícula ativa neste curso.");
-  }
-  if(promptId){
-    let promptQuery=supabase.from("essay_prompts").select("id,course_id").eq("id",promptId).eq("status","published");
-    if(courseId) promptQuery=promptQuery.eq("course_id",courseId);
-    else promptQuery=promptQuery.is("course_id",null);
-    const {data:prompt}=await promptQuery.maybeSingle();
-    if(!prompt) throw new Error("O tema escolhido não está disponível para esse tipo de envio.");
-  }
-  const {data:corrector}=await supabase.from("corrector_profiles").select("profile_id")
-    .eq("profile_id",correctorId).eq("is_available",true).maybeSingle();
-  if(!corrector) throw new Error("O corretor selecionado não está mais disponível.");
+  const now=new Date().toISOString();
+  const [enrollmentResult,promptResult,correctorResult]=await Promise.all([
+    courseId
+      ?supabase.from("course_enrollments").select("id")
+        .eq("course_id",courseId).eq("student_id",user.id).eq("status","active")
+        .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle()
+      :Promise.resolve({data:{id:"not-required"},error:null}),
+    promptId
+      ?(()=>{let query=supabase.from("essay_prompts").select("id,course_id").eq("id",promptId).eq("status","published");
+          return (courseId?query.eq("course_id",courseId):query.is("course_id",null)).maybeSingle();})()
+      :Promise.resolve({data:{id:"not-required"},error:null}),
+    supabase.from("corrector_profiles").select("profile_id")
+      .eq("profile_id",correctorId).eq("is_enabled",true).eq("is_available",true).maybeSingle()
+  ]);
+  if(courseId&&!enrollmentResult.data) throw new Error("Você não possui matrícula ativa neste curso.");
+  if(promptId&&!promptResult.data) throw new Error("O tema escolhido não está disponível para esse tipo de envio.");
+  if(!correctorResult.data) throw new Error("O corretor selecionado não está mais disponível.");
 
   const essayId=randomUUID();
   const {error:insertError}=await supabase.from("essays").insert({
@@ -96,16 +96,18 @@ export async function resubmitReturnedEssay(formData:FormData) {
   const {data:essay,error:essayError}=await supabase.from("essays").select("id,status,course_id")
     .eq("id",essayId).eq("student_id",user.id).eq("status","returned").single();
   if(essayError||!essay) throw new Error("Somente redações devolvidas podem ser reenviadas.");
-  if(essay.course_id){
-    const now=new Date().toISOString();
-    const {data:enrollment}=await supabase.from("course_enrollments").select("id")
-      .eq("course_id",essay.course_id).eq("student_id",user.id).eq("status","active")
-      .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle();
-    if(!enrollment) throw new Error("Sua matrícula neste curso não está ativa.");
-  }
-  const {data:corrector}=await supabase.from("corrector_profiles").select("profile_id")
-    .eq("profile_id",correctorId).eq("is_available",true).maybeSingle();
-  if(!corrector) throw new Error("O corretor selecionado não está mais disponível.");
+  const now=new Date().toISOString();
+  const [enrollmentResult,correctorResult]=await Promise.all([
+    essay.course_id
+      ?supabase.from("course_enrollments").select("id")
+        .eq("course_id",essay.course_id).eq("student_id",user.id).eq("status","active")
+        .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle()
+      :Promise.resolve({data:{id:"not-required"},error:null}),
+    supabase.from("corrector_profiles").select("profile_id")
+      .eq("profile_id",correctorId).eq("is_enabled",true).eq("is_available",true).maybeSingle()
+  ]);
+  if(essay.course_id&&!enrollmentResult.data) throw new Error("Sua matrícula neste curso não está ativa.");
+  if(!correctorResult.data) throw new Error("O corretor selecionado não está mais disponível.");
   const {error:updateError}=await supabase.from("essays").update({submission_text:textValue}).eq("id",essayId).eq("student_id",user.id);
   if(updateError) throw new Error(`Não foi possível atualizar o texto: ${updateError.message}`);
   const {error:submitError}=await supabase.rpc("submit_essay_with_corrector",{
