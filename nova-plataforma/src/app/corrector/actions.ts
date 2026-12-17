@@ -39,7 +39,7 @@ export async function saveCorrection(formData:FormData) {
     .eq("corrector_id",user.id).eq("status","active").single();
   if(assignmentError||!assignment) throw new Error("Esta redação não está mais atribuída a você.");
   const {data:existing,error:existingError}=await supabase.from("essay_corrections")
-    .select("id,correction_storage_path").eq("assignment_id",assignmentId).maybeSingle();
+    .select("id,correction_storage_path,started_at").eq("assignment_id",assignmentId).maybeSingle();
   if(existingError) throw new Error(`Não foi possível consultar a correção: ${existingError.message}`);
 
   // The database has UNIQUE(assignment_id). Upsert with ignoreDuplicates makes
@@ -47,21 +47,23 @@ export async function saveCorrection(formData:FormData) {
   // surfacing a duplicate-key error to one of the requests.
   let correctionId=existing?.id;
   let storagePath=existing?.correction_storage_path||null;
+  let startedAt=existing?.started_at||null;
   if(!correctionId){
     const {data:created,error:createError}=await supabase.from("essay_corrections")
       .upsert({
         essay_id:essayId,assignment_id:assignmentId,corrector_id:user.id,status:"draft"
       },{onConflict:"assignment_id",ignoreDuplicates:true})
-      .select("id,correction_storage_path").maybeSingle();
+      .select("id,correction_storage_path,started_at").maybeSingle();
     if(createError) throw new Error(`Não foi possível iniciar a correção: ${createError.message}`);
     correctionId=created?.id;
     storagePath=created?.correction_storage_path||null;
     if(!correctionId){
       const {data:concurrent,error:concurrentError}=await supabase.from("essay_corrections")
-        .select("id,correction_storage_path").eq("assignment_id",assignmentId).single();
+        .select("id,correction_storage_path,started_at").eq("assignment_id",assignmentId).single();
       if(concurrentError||!concurrent) throw new Error("Não foi possível recuperar a correção iniciada. Atualize a página e tente novamente.");
       correctionId=concurrent.id;
       storagePath=concurrent.correction_storage_path||null;
+      startedAt=concurrent.started_at||null;
     }
   }
   if(file){
@@ -80,7 +82,7 @@ export async function saveCorrection(formData:FormData) {
   const payload={
     status,score,general_feedback:feedback||null,
     correction_storage_path:storagePath,
-    started_at:status==="draft"?null:new Date().toISOString(),
+    started_at:startedAt||(status==="draft"?null:new Date().toISOString()),
     completed_at:status==="completed"?new Date().toISOString():null
   };
   const {error:saveError}=await supabase.from("essay_corrections").update(payload).eq("id",correctionId);
