@@ -265,3 +265,38 @@ body::before { display: none !important; content: none !important; }
  .rsa-shell-collapsed .rsa-sidebar-main { margin-left:76px; transition:margin-left .22s ease; }
  .rsa-sidebar-main { transition:margin-left .22s ease; }
 }
+
+
+/* Destaques roxos do painel do aluno: sobrescrevem a camada global de superfícies. */
+main .rsa-student-performance-card,
+main article.rsa-student-performance-card,
+main .rsa-student-performance-card[class*="rounded-2xl"][class*="border"] {
+  background: linear-gradient(145deg, #38265f 0%, #291d49 58%, #211738 100%) !important;
+  border: 1px solid rgba(190, 155, 255, .48) !important;
+  color: #f5efff !important;
+  box-shadow: 0 18px 42px rgba(12, 5, 30, .34), inset 0 1px 0 rgba(226, 205, 255, .08) !important;
+}
+main .rsa-student-essay-card {
+  background: linear-gradient(145deg, #493174 0%, #30204f 58%, #24183d 100%) !important;
+  border-color: rgba(205, 174, 255, .72) !important;
+  box-shadow: 0 20px 48px rgba(35, 16, 69, .42), inset 0 1px 0 rgba(238, 221, 255, .12) !important;
+}
+main .rsa-student-goals-card,
+main .rsa-student-simulado-card {
+  background: linear-gradient(145deg, #342653 0%, #282044 100%) !important;
+  border-color: rgba(176, 145, 235, .55) !important;
+}
+main .rsa-student-performance-card p,
+main .rsa-student-performance-card span,
+main .rsa-student-performance-card a {
+  color: #e5d8ff;
+}
+main .rsa-student-performance-card .text-white,
+main .rsa-student-performance-card h2,
+main .rsa-student-performance-card h3 {
+  color: #fff !important;
+}
+main .rsa-student-performance-card input[type="checkbox"],
+main .rsa-student-performance-card button[aria-label*="meta"] {
+  accent-color: #a78bfa;
+}
