@@ -30,7 +30,7 @@ export default async function AboutPage() {
                 <h3 className="text-2xl font-bold">{member.name}</h3><p className="mt-1 text-sm font-semibold text-[#b9d5df]">{member.role_title}</p>
                 {member.responsibilities ? <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-200">{member.responsibilities}</p> : null}
               </div>
-              <div className="absolute inset-0 flex flex-col justify-end overflow-y-auto bg-[#0b1b29]/95 p-6 opacity-0 transition duration-300 group-hover:opacity-100 group-focus:opacity-100">
+              <div className="absolute inset-0 z-10 block overflow-x-hidden overflow-y-auto overscroll-contain bg-[#0b1b29]/95 p-6 opacity-0 transition duration-300 touch-pan-y group-hover:opacity-100 group-focus:opacity-100">
                 <p className="text-xs font-bold uppercase tracking-[.18em] text-[#9fc0cf]">{member.role_title}</p>
                 <h3 className="mt-2 text-2xl font-bold">{member.name}</h3>
                 {member.responsibilities ? <p className="mt-3 text-sm font-semibold leading-6 text-white">{member.responsibilities}</p> : null}
