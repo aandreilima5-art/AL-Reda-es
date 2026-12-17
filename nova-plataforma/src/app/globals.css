@@ -327,3 +327,136 @@ main .rsa-student-performance-card button[aria-label*="meta"] {
   .rsa-shell-collapsed .rsa-sidebar-desktop .rsa-sidebar { width: 76px; }
   .rsa-shell-collapsed .rsa-sidebar-main { margin-left: 76px; }
 }
+
+
+/* Tema claro opcional — mantém os mesmos componentes e a identidade azul-petróleo. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --rsa-bg: #f6f4ee;
+  --rsa-bg-deep: #eeece4;
+  --rsa-surface: #fffefa;
+  --rsa-surface-2: #f1f0e9;
+  --rsa-surface-3: #e8e8df;
+  --rsa-accent: #477b91;
+  --rsa-accent-hover: #315c70;
+  --rsa-accent-soft: rgba(71,123,145,.12);
+  --rsa-text: #263a40;
+  --rsa-muted: #68777a;
+  --rsa-line: rgba(48,76,79,.16);
+  --rsa-shadow: 0 12px 30px rgba(42,55,49,.07);
+}
+html[data-theme="light"], html[data-theme="light"] body,
+html[data-theme="light"] body > *, html[data-theme="light"] main,
+html[data-theme="light"] main.min-h-screen,
+html[data-theme="light"] .rsa-platform-shell,
+html[data-theme="light"] .rsa-sidebar-main {
+  background-color: #f6f4ee !important;
+  background-image: none !important;
+  color: #263a40 !important;
+}
+html[data-theme="light"] body { background: #f6f4ee !important; }
+html[data-theme="light"] main,
+html[data-theme="light"] main.min-h-screen {
+  color: #263a40 !important;
+}
+html[data-theme="light"] main article,
+html[data-theme="light"] main [class*="rounded-2xl"][class*="border"],
+html[data-theme="light"] main [class*="rounded-3xl"][class*="border"],
+html[data-theme="light"] article,
+html[data-theme="light"] section[class*="bg-"] {
+  background: #fffefa !important;
+  color: #263a40 !important;
+  border-color: rgba(48,76,79,.16) !important;
+  box-shadow: 0 10px 28px rgba(42,55,49,.055) !important;
+}
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] h4,
+html[data-theme="light"] h5,
+html[data-theme="light"] h6,
+html[data-theme="light"] main,
+html[data-theme="light"] main section,
+html[data-theme="light"] main article,
+html[data-theme="light"] main label,
+html[data-theme="light"] main li,
+html[data-theme="light"] main td {
+  color: #263a40 !important;
+}
+html[data-theme="light"] p,
+html[data-theme="light"] small,
+html[data-theme="light"] [class*="text-gray-"],
+html[data-theme="light"] [class*="text-slate-"] {
+  color: #68777a !important;
+}
+html[data-theme="light"] main header,
+html[data-theme="light"] .rsa-mobile-topbar {
+  background: rgba(255,254,250,.94) !important;
+  color: #263a40 !important;
+  border-color: rgba(48,76,79,.14) !important;
+}
+html[data-theme="light"] .rsa-sidebar-desktop,
+html[data-theme="light"] .rsa-sidebar,
+html[data-theme="light"] .rsa-mobile-sidebar-panel .rsa-sidebar {
+  background: #fffefa !important;
+  color: #263a40 !important;
+  border-color: rgba(48,76,79,.14) !important;
+}
+html[data-theme="light"] .rsa-sidebar a,
+html[data-theme="light"] .rsa-sidebar button,
+html[data-theme="light"] .rsa-sidebar span {
+  color: #40575b !important;
+}
+html[data-theme="light"] .rsa-sidebar a:hover,
+html[data-theme="light"] .rsa-sidebar button:hover {
+  background: #edf1ef !important;
+  color: #174b5b !important;
+}
+html[data-theme="light"] .rsa-sidebar a.bg-\\[\\#477b91\\] {
+  background: #477b91 !important;
+  color: #fff !important;
+}
+html[data-theme="light"] input,
+html[data-theme="light"] textarea,
+html[data-theme="light"] select {
+  background: #fffefa !important;
+  color: #263a40 !important;
+  border-color: rgba(48,76,79,.24) !important;
+}
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder { color: #899597 !important; }
+html[data-theme="light"] th { background: #f0f1eb !important; color: #40575b !important; }
+html[data-theme="light"] td, html[data-theme="light"] th { border-color: rgba(48,76,79,.14) !important; }
+html[data-theme="light"] .rsa-course-module,
+html[data-theme="light"] main .rsa-course-module,
+html[data-theme="light"] .rsa-course-module-trigger,
+html[data-theme="light"] .rsa-course-module-content,
+html[data-theme="light"] .rsa-course-lesson,
+html[data-theme="light"] .rsa-course-lesson-heading,
+html[data-theme="light"] .rsa-course-resource {
+  background: #fffefa !important;
+  color: #263a40 !important;
+  border-color: rgba(48,76,79,.16) !important;
+}
+html[data-theme="light"] .rsa-course-module-trigger:hover { background: #edf1ef !important; }
+html[data-theme="light"] .rsa-course-lesson-heading h4,
+html[data-theme="light"] .rsa-course-resource-title { color: #263a40 !important; }
+html[data-theme="light"] .rsa-course-kind-badge { background: #e6eef0 !important; color: #315c70 !important; }
+html[data-theme="light"] .rsa-student-performance-card,
+html[data-theme="light"] main .rsa-student-performance-card,
+html[data-theme="light"] main .rsa-student-essay-card,
+html[data-theme="light"] main .rsa-student-goals-card,
+html[data-theme="light"] main .rsa-student-simulado-card {
+  background: linear-gradient(145deg, #f0eafa, #e8e0f4) !important;
+  color: #34264c !important;
+  border-color: #d4c5e9 !important;
+  box-shadow: 0 12px 28px rgba(71,54,100,.09) !important;
+}
+html[data-theme="light"] main .rsa-student-performance-card p,
+html[data-theme="light"] main .rsa-student-performance-card span,
+html[data-theme="light"] main .rsa-student-performance-card a,
+html[data-theme="light"] main .rsa-student-performance-card h2,
+html[data-theme="light"] main .rsa-student-performance-card h3 {
+  color: #493765 !important;
+}
+html[data-theme="light"] .rsa-mobile-overlay { background: rgba(26,39,40,.28) !important; }
