@@ -37,7 +37,7 @@ export async function submitEssay(formData:FormData) {
         .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle()
       :Promise.resolve({data:{id:"not-required"},error:null}),
     promptId
-      ?(()=>{let query=supabase.from("essay_prompts").select("id,course_id").eq("id",promptId).eq("status","published");
+      ?(()=>{const query=supabase.from("essay_prompts").select("id,course_id").eq("id",promptId).eq("status","published");
           return (courseId?query.eq("course_id",courseId):query.is("course_id",null)).maybeSingle();})()
       :Promise.resolve({data:{id:"not-required"},error:null}),
     supabase.from("corrector_profiles").select("profile_id")
