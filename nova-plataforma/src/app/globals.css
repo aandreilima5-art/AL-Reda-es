@@ -41,16 +41,8 @@ body {
   background-attachment: fixed;
 }
 body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: var(--am-background-image);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  opacity: .035;
+  content: none !important;
+  display: none !important;
 }
 body > * { position: relative; z-index: 1; }
 main, main.min-h-screen {
