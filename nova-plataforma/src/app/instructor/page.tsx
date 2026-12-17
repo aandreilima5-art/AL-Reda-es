@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";\nimport { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
 
 type InstructorCourse = {
   course_id: string;
@@ -20,7 +21,16 @@ export default async function InstructorDashboardPage() {
     .eq("id", user.id)
     .single();
 
-  if (profileError || !profile) redirect("/");\n\n  const { data: instructorAccess } = await supabase\n    .from("course_instructors")\n    .select("course_id")\n    .eq("instructor_id", user.id)\n    .eq("active", true)\n    .limit(1);\n\n  if (!instructorAccess?.length) redirect("/");
+  if (profileError || !profile) redirect("/");
+
+  const { data: instructorAccess } = await supabase
+    .from("course_instructors")
+    .select("course_id")
+    .eq("instructor_id", user.id)
+    .eq("active", true)
+    .limit(1);
+
+  if (!instructorAccess?.length) redirect("/");
 
   const { data: assignments, error } = await supabase
     .from("course_instructors")
@@ -39,7 +49,8 @@ export default async function InstructorDashboardPage() {
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold tracking-tight text-[#174638]">Painel do instrutor</span>
           </Link>
-          <ProfessionalAreaSwitcher current="aulas" />\n          <span className="text-sm text-[#68756d]">{displayName}</span>
+          <ProfessionalAreaSwitcher current="aulas" />
+          <span className="text-sm text-[#68756d]">{displayName}</span>
         </div>
       </header>
 
