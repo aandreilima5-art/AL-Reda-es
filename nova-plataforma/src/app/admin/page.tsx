@@ -50,6 +50,7 @@ export default async function AdminDashboardPage() {
       items: [
         { title: "Gestão de mentoria", description: "Crie planos, matricule alunos e atribua mentores.", href: "/admin/mentoria", icon: "✧", accent: "violet" },
         { title: "Professores particulares", description: "Habilite ou remova a função de professor particular de qualquer conta cadastrada.", href: "/admin/professores/acessos", icon: "▣", accent: "violet" },
+        { title: "Professores particulares", description: "Habilite professores e gerencie o catálogo de matérias e vínculos.", href: "/admin/professores/disciplinas", icon: "▣", accent: "violet" },
         { title: "Monitores de simulados", description: "Promova monitores e gerencie a equipe de acompanhamento.", href: "/admin/acompanhamento", icon: "◷", accent: "mint" },
         { title: "Redações", description: "Acompanhe envios, correções e distribuição.", href: "/admin/redacoes", icon: "✎", accent: "mint" },
         { title: "Corretores", description: "Gerencie disponibilidade, especialidades e remuneração.", href: "/admin/corretores", icon: "✓", accent: "blue" }
