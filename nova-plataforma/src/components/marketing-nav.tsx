@@ -37,6 +37,7 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
         </div>
         <div className="hidden items-center gap-5 text-sm text-slate-300 md:flex">
           <Link href="/planos" className="hover:text-white">Planos</Link>
+          <Link href="/sobre-nos" className="hover:text-white">Sobre nós</Link>
           {user ? (
             <>
               <AccountMenu label={accountLabel} fullName={fullName} email={user.email || ""} />
