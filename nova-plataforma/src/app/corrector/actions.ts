@@ -38,17 +38,31 @@ export async function saveCorrection(formData:FormData) {
     .select("id,essay_id,corrector_id,status").eq("id",assignmentId).eq("essay_id",essayId)
     .eq("corrector_id",user.id).eq("status","active").single();
   if(assignmentError||!assignment) throw new Error("Esta redação não está mais atribuída a você.");
-  const {data:existing}=await supabase.from("essay_corrections").select("id,correction_storage_path")
-    .eq("assignment_id",assignmentId).maybeSingle();
+  const {data:existing,error:existingError}=await supabase.from("essay_corrections")
+    .select("id,correction_storage_path").eq("assignment_id",assignmentId).maybeSingle();
+  if(existingError) throw new Error(`Não foi possível consultar a correção: ${existingError.message}`);
 
+  // The database has UNIQUE(assignment_id). Upsert with ignoreDuplicates makes
+  // simultaneous first saves converge on the same correction instead of
+  // surfacing a duplicate-key error to one of the requests.
   let correctionId=existing?.id;
   let storagePath=existing?.correction_storage_path||null;
   if(!correctionId){
-    const {data:created,error}=await supabase.from("essay_corrections").insert({
-      essay_id:essayId,assignment_id:assignmentId,corrector_id:user.id,status:"draft"
-    }).select("id").single();
-    if(error||!created) throw new Error(`Não foi possível iniciar a correção: ${error?.message||"erro desconhecido"}`);
-    correctionId=created.id;
+    const {data:created,error:createError}=await supabase.from("essay_corrections")
+      .upsert({
+        essay_id:essayId,assignment_id:assignmentId,corrector_id:user.id,status:"draft"
+      },{onConflict:"assignment_id",ignoreDuplicates:true})
+      .select("id,correction_storage_path").maybeSingle();
+    if(createError) throw new Error(`Não foi possível iniciar a correção: ${createError.message}`);
+    correctionId=created?.id;
+    storagePath=created?.correction_storage_path||null;
+    if(!correctionId){
+      const {data:concurrent,error:concurrentError}=await supabase.from("essay_corrections")
+        .select("id,correction_storage_path").eq("assignment_id",assignmentId).single();
+      if(concurrentError||!concurrent) throw new Error("Não foi possível recuperar a correção iniciada. Atualize a página e tente novamente.");
+      correctionId=concurrent.id;
+      storagePath=concurrent.correction_storage_path||null;
+    }
   }
   if(file){
     const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"correcao";
