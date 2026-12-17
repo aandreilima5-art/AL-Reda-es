@@ -23,6 +23,16 @@ export async function getMonitoringSlots(start: string, end: string) {
   return data || [];
 }
 
+export async function getMonitoringManagement(start: string, end: string) {
+  const { supabase } = await requireCorrector();
+  const { data, error } = await supabase.rpc("list_corrector_monitoring_slots", {
+    range_start: start,
+    range_end: end
+  });
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
 export async function setMonitoringSlot(start: string, available: boolean) {
   const { supabase } = await requireCorrector();
   const { error } = await supabase.rpc("corrector_set_monitoring_slot", {
@@ -33,4 +43,29 @@ export async function setMonitoringSlot(start: string, available: boolean) {
   revalidatePath("/corrector/monitoria");
   revalidatePath("/student/monitoria");
   return { success: true };
+}
+
+export async function confirmMonitoringBooking(formData: FormData) {
+  const slotId = String(formData.get("slot_id") || "").trim();
+  if (!slotId) throw new Error("Reserva inválida.");
+  const { supabase } = await requireCorrector();
+  const { error } = await supabase.rpc("confirm_monitoring_booking", { target_slot_id: slotId });
+  if (error) throw new Error(error.message);
+  revalidatePath("/corrector/monitoria");
+  redirect("/corrector/monitoria?updated=confirmed");
+}
+
+export async function cancelMonitoringBooking(formData: FormData) {
+  const slotId = String(formData.get("slot_id") || "").trim();
+  const reason = String(formData.get("reason") || "Cancelada pelo monitor").trim();
+  if (!slotId) throw new Error("Reserva inválida.");
+  const { supabase } = await requireCorrector();
+  const { error } = await supabase.rpc("cancel_monitoring_booking", {
+    target_slot_id: slotId,
+    reason
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/corrector/monitoria");
+  revalidatePath("/student/monitoria");
+  redirect("/corrector/monitoria?updated=cancelled");
 }
