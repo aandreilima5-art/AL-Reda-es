@@ -39,6 +39,9 @@ export async function updateAccompanimentBooking(formData: FormData) {
   const id = String(formData.get("booking_id") || "");
   const feedback = String(formData.get("monitor_feedback") || "").trim().slice(0, 5000);
   const status = String(formData.get("status") || "scheduled");
+  const rawScore = String(formData.get("score") || "").trim();
+  const score = rawScore === "" ? null : Number(rawScore);
+  if (score !== null && (!Number.isInteger(score) || score < 0 || score > 1000)) throw new Error("A nota deve ser um número inteiro entre 0 e 1000.");
   const file = formData.get("corrected_file");
   if (!id || !["scheduled","completed"].includes(status)) throw new Error("Dados do atendimento inválidos.");
   let correctedPath: string | null = null;
@@ -51,9 +54,10 @@ export async function updateAccompanimentBooking(formData: FormData) {
     const { error: uploadError } = await supabase.storage.from("simulado-acompanhamento").upload(correctedPath, file, { contentType: file.type, upsert: false });
     if (uploadError) throw new Error("Não foi possível enviar o arquivo corrigido: " + uploadError.message);
   }
-  const { error } = await supabase.rpc("monitor_save_accompaniment_feedback", {
+  const { error } = await supabase.rpc("monitor_save_accompaniment_feedback_with_score", {
     target_booking_id: id,
     target_feedback: feedback,
+    target_score: score,
     target_corrected_file_path: correctedPath,
     mark_completed: status === "completed"
   });
