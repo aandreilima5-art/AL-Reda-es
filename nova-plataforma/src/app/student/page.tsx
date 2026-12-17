@@ -26,7 +26,7 @@ export default async function StudentDashboardPage() {
       .eq("status", "completed").eq("essays.student_id", user.id)
       .order("completed_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("accompaniment_bookings")
-      .select("id,status,monitor_feedback,corrected_file_path,created_at")
+      .select("id,status,monitor_feedback,score,corrected_file_path,created_at")
       .eq("student_id", user.id).eq("status", "completed")
       .not("monitor_feedback", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("mentorship_enrollments")
@@ -82,7 +82,7 @@ export default async function StudentDashboardPage() {
           </article>
           <article className="rounded-2xl border border-[#a78bfa]/25 bg-[#292444] p-5 shadow-[0_12px_30px_rgba(0,0,0,.16)]">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#e0caff]">Último simulado corrigido</p>
-            {latestSimuladoCorrection ? <><p className="mt-3 text-sm font-semibold text-white">Devolutiva do monitor</p><div className="mt-3 rounded-xl border border-[#c4a5ff]/35 bg-[#211638] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#cbb3ff]">Devolutiva disponível</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white">{latestSimuladoCorrection.monitor_feedback}</p></div><p className="mt-3 text-xs text-slate-500">{new Date(latestSimuladoCorrection.created_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p></> : <p className="mt-3 text-sm text-slate-400">Quando houver uma correção de simulado, ela aparecerá aqui.</p>}
+            {latestSimuladoCorrection ? <><p className="mt-3 text-sm font-semibold text-white">Resultado do seu simulado</p>{latestSimuladoCorrection.score !== null && latestSimuladoCorrection.score !== undefined ? <div className="mt-3 rounded-xl border border-[#c4a5ff]/40 bg-[#211638] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#cbb3ff]">Nota alcançada</p><p className="mt-1 text-5xl font-black tracking-tight text-white">{latestSimuladoCorrection.score}<span className="ml-2 text-sm font-semibold text-[#d8c8f5]">/ 1000</span></p></div> : <p className="mt-2 text-xs text-[#d8c8f5]">O monitor ainda não registrou uma nota numérica.</p>}<div className="mt-3 rounded-xl border border-[#c4a5ff]/35 bg-[#211638] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#cbb3ff]">Devolutiva do monitor</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white">{latestSimuladoCorrection.monitor_feedback}</p></div><p className="mt-3 text-xs text-slate-500">{new Date(latestSimuladoCorrection.created_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p></> : <p className="mt-3 text-sm text-slate-400">Quando houver uma correção de simulado, ela aparecerá aqui.</p>}
             <Link href="/student/acompanhamento" className="mt-4 inline-flex text-sm font-semibold text-[#a9cad8]">Ver acompanhamento →</Link>
           </article>
         </div>
