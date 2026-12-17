@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
-import GlobalAccountMenu from "@/components/global-account-menu";
 import PlatformSidebar from "@/components/platform-sidebar";
 
 export const metadata: Metadata = {
@@ -20,7 +19,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="pt-BR">
       <body>
         <PlatformSidebar>{children}</PlatformSidebar>
-        <GlobalAccountMenu />
         <WhatsAppFloat />
       </body>
     </html>
