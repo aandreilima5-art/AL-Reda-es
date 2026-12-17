@@ -13,8 +13,9 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const publicRoute = pathname === "/" || ["/login", "/cadastro", "/recuperar-senha", "/redefinir-senha"].includes(pathname) || pathname.startsWith("/planos");
-  const show = !publicRoute && (pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta"));
+  const homeRoute = pathname === "/";
+  const publicRoute = ["/login", "/cadastro", "/recuperar-senha", "/redefinir-senha"].includes(pathname) || pathname.startsWith("/planos");
+  const show = !publicRoute && (homeRoute || pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta"));
   if (!show) return <>{children}</>;
 
   const sidebar = (
@@ -49,10 +50,10 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
   );
 
   return <div className="rsa-platform-shell min-h-screen">
-    <div className="rsa-sidebar-desktop">{sidebar}</div>
-    <div className="rsa-mobile-topbar">
-      <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" className="rounded-xl border border-white/15 px-3 py-2 text-white">☰</button>
-      <span className="text-sm font-bold tracking-wide text-white">REDAÇÕES S.A.</span>
+    <div className={`rsa-sidebar-desktop ${homeRoute ? "rsa-home-sidebar-desktop" : ""}`}>{sidebar}</div>
+    <div className={`rsa-mobile-topbar ${homeRoute ? "rsa-home-sidebar-trigger" : ""}`}>
+      <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open} className="rounded-xl border border-white/15 px-3 py-2 text-white transition hover:bg-white/10">☰</button>
+      <span className="text-sm font-bold tracking-wide text-white">{homeRoute ? "MENU DA PLATAFORMA" : "REDAÇÕES S.A."}</span>
       <span className="w-10" />
     </div>
     {open ? <div className="rsa-mobile-overlay" onClick={() => setOpen(false)}>
