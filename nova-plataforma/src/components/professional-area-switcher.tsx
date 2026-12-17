@@ -5,16 +5,16 @@ export type ProfessionalArea = "redacao" | "mentoria" | "aulas";
 
 export async function getProfessionalAreas(userId: string): Promise<ProfessionalArea[]> {
   const supabase = await createSupabaseServerClient();
-  const [{ data: profile }, { data: corrector }, { data: teacher }] = await Promise.all([
+  const [{ data: profile }, { data: corrector }, { data: teacher }, { data: instructor }] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", userId).maybeSingle(),
     supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle(),
     supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle()
   ]);
 
   const areas: ProfessionalArea[] = [];
-  if (corrector?.is_enabled === true) areas.push("redacao");
+  if (corrector?.is_available === true) areas.push("redacao");
   if (profile?.role === "mentor" || profile?.role === "admin") areas.push("mentoria");
-  if (teacher?.is_enabled === true) areas.push("aulas");
+  if (teacher?.is_enabled === true || (instructor?.length ?? 0) > 0) areas.push("aulas");
   return areas;
 }
 
