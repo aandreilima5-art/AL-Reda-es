@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
 
 type Assignment = {
   id: string;
@@ -125,6 +126,7 @@ export default async function CorrectorDashboardPage() {
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold text-[#174638]">Painel do corretor</span>
           </Link>
+          <ProfessionalAreaSwitcher current="redacao" />
           <span className="text-sm text-[#68756d]">{name}</span>
         </div>
       </header>
