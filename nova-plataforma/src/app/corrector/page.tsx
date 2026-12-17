@@ -2,50 +2,183 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-type Assignment={id:string;assigned_at:string;essays:{id:string;title:string;submitted_at:string|null;course_id:string|null;submission_text:string|null;storage_path:string|null;status:string}|null};
+type Assignment = {
+  id: string;
+  assigned_at: string;
+  essays: {
+    id: string;
+    title: string;
+    submitted_at: string | null;
+    course_id: string | null;
+    submission_text: string | null;
+    storage_path: string | null;
+    status: string;
+  } | null;
+};
 
-export default async function CorrectorDashboardPage({searchParams}:{searchParams:Promise<{completed?:string}>}) {
-  const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) redirect("/login");
-  const {data:profile,error:profileError}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
-  const {data:accompanimentAccess}=await supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
-  const {data:correctorAccess}=await supabase.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id",user.id).maybeSingle();
-  if(profileError||!profile||!["corrector","mentor"].includes(profile.role)||!correctorAccess?.is_enabled) redirect("/");
-  const [{data:rows,error},{count:completedCount}]=await Promise.all([
-    supabase.from("essay_assignments").select("id,assigned_at,essays!inner(id,title,submitted_at,course_id,submission_text,storage_path,status)")
-      .eq("corrector_id",user.id).eq("status","active").order("assigned_at",{ascending:true}),
-    supabase.from("essay_corrections").select("id",{count:"exact",head:true}).eq("corrector_id",user.id).eq("status","completed")
+type ManagedSlot = {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  status: "available" | "booked" | "cancelled";
+  booked_by: string | null;
+  student_name: string | null;
+  corrector_confirmed_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+};
+
+function dateLabel(value: string) {
+  return new Date(value).toLocaleString("pt-BR", {
+    timeZone: "America/Recife",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+export default async function CorrectorDashboardPage() {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles").select("full_name,role").eq("id", user.id).single();
+  const { data: accompanimentAccess } = await supabase
+    .from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
+  const { data: correctorAccess } = await supabase
+    .from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle();
+
+  if (profileError || !profile || !["corrector", "mentor"].includes(profile.role) || !correctorAccess?.is_enabled) redirect("/");
+
+  const now = new Date();
+  const rangeStart = new Date(now);
+  rangeStart.setHours(0, 0, 0, 0);
+  const rangeEnd = new Date(rangeStart);
+  rangeEnd.setDate(rangeEnd.getDate() + 14);
+
+  const [{ data: rows, error: assignmentsError }, { count: completedCount, error: completedError }, { data: rawSlots, error: slotsError }] = await Promise.all([
+    supabase.from("essay_assignments")
+      .select("id,assigned_at,essays!inner(id,title,submitted_at,course_id,submission_text,storage_path,status)")
+      .eq("corrector_id", user.id).eq("status", "active").order("assigned_at", { ascending: true }),
+    supabase.from("essay_corrections").select("id", { count: "exact", head: true })
+      .eq("corrector_id", user.id).eq("status", "completed"),
+    supabase.rpc("list_corrector_monitoring_slots", {
+      range_start: rangeStart.toISOString(),
+      range_end: rangeEnd.toISOString()
+    })
   ]);
-  const assignments=(rows||[]) as unknown as Assignment[];
-  const name=profile.full_name?.trim()||"Corretor";
-  const params=await searchParams;
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/" className="flex items-center gap-3"><img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" /><span className="text-sm font-semibold text-[#174638]">Painel do corretor</span></Link><span className="text-sm text-[#68756d]">{name}</span></div></header>
-    <div className="mx-auto max-w-7xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Área profissional</p>
-      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Painel do corretor</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Escolha a frente de trabalho que deseja gerenciar. A correção de redações e a monitoria individual possuem fluxos, agendas e controles separados.</p>
-      <section className="mt-7 grid gap-5 lg:grid-cols-2">
-        <article className="rounded-2xl border border-[#dce5dc] bg-white p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 01</p>
-          <h2 className="mt-2 text-2xl font-semibold text-[#174638]">Correção de redações</h2>
-          <p className="mt-2 text-sm leading-6 text-[#68756d]">Acesse sua fila, abra as redações atribuídas, registre critérios e finalize as correções.</p>
-          <div className="mt-5 flex flex-wrap items-center gap-3"><span className="rounded-lg bg-[#edf4ee] px-3 py-2 text-sm text-[#315e49]">{assignments.length} redação(ões) na fila</span><span className="rounded-lg bg-[#f5f6f1] px-3 py-2 text-sm text-[#68756d]">{completedCount??0} concluída(s)</span></div>
-          <a href="#fila-correcoes" className="mt-5 inline-flex rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Abrir fila de correções →</a>
-        </article>
-        <article className="rounded-2xl border border-[#dce5dc] bg-[#f0f6f0] p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 02</p>
-          <h2 className="mt-2 text-2xl font-semibold text-[#174638]">Monitoria de redação</h2>
-          <p className="mt-2 text-sm leading-6 text-[#68756d]">Gerencie sua disponibilidade, veja quem reservou, confirme atendimentos, acompanhe horários livres e cancele sessões com estorno automático dos créditos do aluno.</p>
-          <Link href="/corrector/monitoria" className="mt-5 inline-flex rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Abrir central de monitoria →</Link>
-        </article>
-      </section>
-      <div className="mt-5 flex flex-wrap gap-3">{profile.role==="mentor"?<Link href="/mentor" className="inline-flex rounded-xl border border-[#b9cbbd] px-4 py-3 text-sm font-semibold text-[#315e49]">Área de mentor →</Link>:null}{accompanimentAccess?<Link href="/acompanhamento-monitor" className="inline-flex rounded-xl border border-[#b9cbbd] px-4 py-3 text-sm font-semibold text-[#315e49]">Agenda de simulados →</Link>:null}</div>
-      {params.completed==="1"?<p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Correção concluída e registrada.</p>:null}
-      <section className="mt-7 grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Na sua fila</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{assignments.length}</p></article><article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Correções concluídas</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{completedCount??0}</p></article></section>
-      <section id="fila-correcoes" className="mt-9"><h2 className="text-xl font-semibold text-[#174638]">Fila de correções</h2>
-        {error?<p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a fila: {error.message}</p>:assignments.length===0?<p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-8 text-sm text-[#68756d]">Você não possui redações atribuídas no momento.</p>:<div className="mt-4 space-y-3">{assignments.filter(a=>a.essays).map(a=><article key={a.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e1e7df] bg-white p-5"><div><h3 className="font-semibold text-[#174638]">{a.essays!.title}</h3><p className="mt-1 text-xs text-[#7b887f]">Recebida em {new Date(a.essays!.submitted_at||a.assigned_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})}</p></div><Link href={`/corrector/redacoes/${a.id}`} className="rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Abrir redação</Link></article>)}</div>}
-      </section>
-    </div>
-  </main>;
+
+  const assignments = (rows || []) as unknown as Assignment[];
+  const slots = (rawSlots || []) as ManagedSlot[];
+  const booked = slots.filter(slot => slot.status === "booked" && new Date(slot.starts_at) >= now);
+  const available = slots.filter(slot => slot.status === "available" && new Date(slot.starts_at) >= now);
+  const todayKey = now.toLocaleDateString("pt-BR", { timeZone: "America/Recife" });
+  const todayBookings = booked.filter(slot =>
+    new Date(slot.starts_at).toLocaleDateString("pt-BR", { timeZone: "America/Recife" }) === todayKey
+  );
+  const nextBookings = booked.slice(0, 4);
+  const unconfirmed = booked.filter(slot => !slot.corrector_confirmed_at);
+  const name = profile.full_name?.trim() || "Corretor";
+
+  return (
+    <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
+      <header className="border-b border-[#e1e7df] bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+          <Link href="/" className="flex items-center gap-3">
+            <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
+            <span className="text-sm font-semibold text-[#174638]">Painel do corretor</span>
+          </Link>
+          <span className="text-sm text-[#68756d]">{name}</span>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-7xl px-6 py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Visão geral da operação</p>
+            <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Olá, {name.split(" ")[0]}.</h1>
+            <p className="mt-2 text-sm text-[#68756d]">Aqui está o que exige sua atenção agora.</p>
+          </div>
+          <p className="text-sm capitalize text-[#68756d]">{now.toLocaleDateString("pt-BR", { timeZone: "America/Recife", weekday: "long", day: "2-digit", month: "long" })}</p>
+        </div>
+
+        <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
+            <div className="flex items-center justify-between gap-2"><p className="text-sm text-[#68756d]">Redações na fila</p><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Ação</span></div>
+            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{assignments.length}</p>
+            <p className="mt-1 text-xs text-[#879187]">Atribuídas e ainda não concluídas.</p>
+            <a href="#fila-correcoes" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ver redações →</a>
+          </article>
+          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
+            <p className="text-sm text-[#68756d]">Monitorias agendadas</p>
+            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{booked.length}</p>
+            <p className="mt-1 text-xs text-[#879187]">Próximos 14 dias.</p>
+            <Link href="/corrector/monitoria" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ver agenda →</Link>
+          </article>
+          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
+            <p className="text-sm text-[#68756d]">Horários livres</p>
+            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{available.length}</p>
+            <p className="mt-1 text-xs text-[#879187]">Vagas abertas para alunos.</p>
+            <Link href="/corrector/monitoria" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Gerenciar horários →</Link>
+          </article>
+          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
+            <p className="text-sm text-[#68756d]">Correções concluídas</p>
+            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{completedCount ?? 0}</p>
+            <p className="mt-1 text-xs text-[#879187]">Total registrado na plataforma.</p>
+            <span className="mt-4 inline-flex text-sm text-[#879187]">Seu histórico</span>
+          </article>
+        </section>
+
+        <section className="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <article className="rounded-2xl border border-[#dce5dc] bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h2 className="text-lg font-semibold text-[#174638]">Próximos atendimentos</h2><p className="mt-1 text-sm text-[#68756d]">Sua agenda dos próximos dias.</p></div>
+              <Link href="/corrector/monitoria" className="text-sm font-semibold text-[#26745a]">Abrir central →</Link>
+            </div>
+            {slotsError ? <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Não foi possível carregar a agenda agora.</p> :
+              nextBookings.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-[#cbd8cd] bg-[#fafbf8] p-5"><p className="font-medium text-[#315e49]">Nenhuma monitoria agendada.</p><p className="mt-1 text-sm text-[#68756d]">Quando um aluno reservar um horário, o atendimento aparecerá aqui com o nome e a data.</p><Link href="/corrector/monitoria" className="mt-3 inline-flex text-sm font-semibold text-[#26745a]">Disponibilizar horários →</Link></div> :
+              <div className="mt-4 divide-y divide-[#edf0eb]">{nextBookings.map(slot => <div key={slot.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold text-[#174638]">{slot.student_name || "Aluno sem nome cadastrado"}</p><p className="mt-1 text-sm capitalize text-[#68756d]">{dateLabel(slot.starts_at)}</p></div><span className={slot.corrector_confirmed_at ? "rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"}>{slot.corrector_confirmed_at ? "Confirmada" : "Confirmar"}</span></div>)}</div>}
+          </article>
+
+          <article className="rounded-2xl border border-[#dce5dc] bg-[#edf4ee] p-6">
+            <h2 className="text-lg font-semibold text-[#174638]">O que precisa de atenção</h2>
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Monitorias para confirmar</p><p className="mt-1 text-xs text-[#68756d]">Alunos aguardando sua confirmação.</p></div><strong className="text-2xl tabular-nums text-[#174638]">{unconfirmed.length}</strong></div>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Atendimentos hoje</p><p className="mt-1 text-xs text-[#68756d]">Reservas marcadas para hoje.</p></div><strong className="text-2xl tabular-nums text-[#174638]">{todayBookings.length}</strong></div>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Correções pendentes</p><p className="mt-1 text-xs text-[#68756d]">Redações na sua fila.</p></div><strong className="text-2xl tabular-nums text-[#174638]">{assignments.length}</strong></div>
+            </div>
+            <Link href="/corrector/monitoria" className="mt-4 inline-flex rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Resolver pendências →</Link>
+          </article>
+        </section>
+
+        <section className="mt-8 grid gap-4 md:grid-cols-2">
+          <Link href="#fila-correcoes" className="group rounded-2xl border border-[#dce5dc] bg-white p-5 transition hover:border-[#8eae98]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 01</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Correção de redações</h2>
+            <p className="mt-2 text-sm leading-6 text-[#68756d]">Abra sua fila, acesse as redações atribuídas e registre as correções.</p>
+            <span className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ir para a fila ({assignments.length}) →</span>
+          </Link>
+          <Link href="/corrector/monitoria" className="group rounded-2xl border border-[#dce5dc] bg-white p-5 transition hover:border-[#8eae98]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 02</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Monitoria de redação</h2>
+            <p className="mt-2 text-sm leading-6 text-[#68756d]">Veja alunos agendados, confirme sessões, envie mensagens e gerencie seus horários.</p>
+            <span className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Abrir central ({booked.length} agendada(s)) →</span>
+          </Link>
+        </section>
+
+        <section id="fila-correcoes" className="mt-9">
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold text-[#174638]">Fila de correções</h2><p className="mt-1 text-sm text-[#68756d]">Redações que estão sob sua responsabilidade.</p></div><span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{assignments.length} pendente(s)</span></div>
+          {assignmentsError ? <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a fila: {assignmentsError.message}</p> :
+            assignments.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-8 text-sm text-[#68756d]">Você não possui redações atribuídas no momento.</p> :
+            <div className="mt-4 space-y-3">{assignments.filter(assignment => assignment.essays).map(assignment => <article key={assignment.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e1e7df] bg-white p-5"><div><h3 className="font-semibold text-[#174638]">{assignment.essays!.title}</h3><p className="mt-1 text-xs text-[#7b887f]">Recebida em {new Date(assignment.essays!.submitted_at || assignment.assigned_at).toLocaleString("pt-BR", { timeZone: "America/Recife" })}</p></div><Link href={`/corrector/redacoes/${assignment.id}`} className="rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Abrir redação</Link></article>)}</div>}
+        </section>
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          {profile.role === "mentor" ? <Link href="/mentor" className="inline-flex rounded-xl border border-[#b9cbbd] px-4 py-3 text-sm font-semibold text-[#315e49]">Área de mentor →</Link> : null}
+          {accompanimentAccess?.is_enabled ? <Link href="/acompanhamento-monitor" className="inline-flex rounded-xl border border-[#b9cbbd] px-4 py-3 text-sm font-semibold text-[#315e49]">Agenda de simulados →</Link> : null}
+        </div>
+      </div>
+    </main>
+  );
 }
