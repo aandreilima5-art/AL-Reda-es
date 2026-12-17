@@ -12,7 +12,7 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
     supabase.from("profiles").select("role").eq("id",user.id).single(),
     supabase.from("corrector_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
   ]);
-  if(!profile||!["corrector","mentor"].includes(profile.role)||!correctorAccess?.is_enabled) redirect("/");
+  if(!profile||!correctorAccess?.is_enabled) redirect("/");
   const {data:assignment,error}=await supabase.from("essay_assignments")
     .select("id,essay_id,corrector_id,status,essays!inner(id,title,submission_text,storage_path,submitted_at,status)")
     .eq("id",assignmentId).eq("corrector_id",user.id).eq("status","active").single();
