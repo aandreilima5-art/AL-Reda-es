@@ -255,3 +255,13 @@ body::before { display: none !important; content: none !important; }
   .rsa-platform-shell:has(.rsa-home-sidebar-trigger) .rsa-sidebar-main { margin-left: 0; }
 }
 .rsa-platform-shell:has(.rsa-home-sidebar-trigger) .rsa-mobile-overlay { display: flex; }
+
+
+@media (min-width: 1024px) {
+ .rsa-sidebar-desktop { width:278px; transition:width .22s ease; }
+ .rsa-sidebar-desktop .rsa-sidebar { width:278px; transition:width .22s ease,padding .22s ease; }
+ .rsa-shell-collapsed .rsa-sidebar-desktop { width:76px; }
+ .rsa-shell-collapsed .rsa-sidebar-desktop .rsa-sidebar { width:76px; padding:16px 10px; }
+ .rsa-shell-collapsed .rsa-sidebar-main { margin-left:76px; transition:margin-left .22s ease; }
+ .rsa-sidebar-main { transition:margin-left .22s ease; }
+}
