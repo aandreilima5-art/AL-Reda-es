@@ -227,3 +227,18 @@ body::before { display: none !important; content: none !important; }
   .rsa-mobile-topbar, .rsa-mobile-overlay { display: none !important; }
   .rsa-sidebar-main { margin-left: 278px; }
 }
+
+
+/* Barra de rolagem discreta da navegação lateral */
+.rsa-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(169, 190, 202, .22) transparent;
+  scrollbar-gutter: stable;
+}
+.rsa-sidebar::-webkit-scrollbar { width: 4px; }
+.rsa-sidebar::-webkit-scrollbar-track { background: transparent; }
+.rsa-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(169, 190, 202, .20);
+  border-radius: 999px;
+}
+.rsa-sidebar:hover::-webkit-scrollbar-thumb { background: rgba(169, 190, 202, .38); }
