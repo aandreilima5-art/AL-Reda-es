@@ -43,9 +43,10 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
           </div>
         </section>)}
       </nav>
-      <div className="mt-8 border-t border-white/10 pt-4">
-        <Link href="/conta" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">⚙ Minha conta</Link>\n        <form action={signOut}><button type="submit" className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-300 hover:bg-white/[.07]">↪ Sair da conta</button></form>
-      </div>
+      {role !== "guest" ? <div className="mt-8 border-t border-white/10 pt-4">
+        <Link href="/conta" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">⚙ Minha conta</Link>
+        <form action={signOut}><button type="submit" className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-300 hover:bg-white/[.07]">↪ Sair da conta</button></form>
+      </div> : null}
     </aside>
   );
 
