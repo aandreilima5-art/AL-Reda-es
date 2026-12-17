@@ -18,7 +18,7 @@ export async function getMonitoringSlots(start: string, end: string) {
   const { supabase, user } = await requireCorrector();
   const { data, error } = await supabase.from("monitoring_availability_slots")
     .select("id,starts_at,ends_at,status")
-    .eq("created_by", user.id).gte("starts_at", start).lt("starts_at", end).order("starts_at");
+    .eq("created_by", user.id).in("status", ["available","booked"]).gte("starts_at", start).lt("starts_at", end).order("starts_at");
   if (error) throw new Error(error.message);
   return data || [];
 }
@@ -68,4 +68,18 @@ export async function cancelMonitoringBooking(formData: FormData) {
   revalidatePath("/corrector/monitoria");
   revalidatePath("/student/monitoria");
   redirect("/corrector/monitoria?updated=cancelled");
+}
+
+export async function sendMonitoringMessage(formData: FormData) {
+  const slotId = String(formData.get("slot_id") || "").trim();
+  const message = String(formData.get("message") || "").trim();
+  if (!slotId || !message) throw new Error("Informe a reserva e a mensagem.");
+  const { supabase } = await requireCorrector();
+  const { error } = await supabase.rpc("send_monitoring_student_message", {
+    target_slot_id: slotId,
+    message_text: message
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/corrector/monitoria");
+  redirect("/corrector/monitoria?updated=message");
 }
