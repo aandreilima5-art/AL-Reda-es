@@ -82,10 +82,10 @@ export default async function CorrectorDashboardPage() {
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle()
+    supabase.from("corrector_profiles").select("profile_id,is_available").eq("profile_id", user.id).maybeSingle()
   ]);
 
-  if (profileError || !profile || !correctorAccess?.is_enabled) redirect("/");
+  if (profileError || !profile || !correctorAccess?.is_available) redirect("/");
 
   const now = new Date();
   const rangeStart = new Date(now);
