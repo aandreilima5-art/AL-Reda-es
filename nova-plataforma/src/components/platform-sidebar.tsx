@@ -12,20 +12,24 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     ]}]}>{children}</PlatformSidebarClient>;
   }
 
-  const [{ data: profile }, { data: corrector }, { data: monitor }, { data: instructor }] = await Promise.all([
-    supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
-    supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1)
-  ]);
+  const { data: profile } = await supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle();
+  const role = profile?.role || "student";
+  // Load secondary permissions in parallel only for non-admin users. Admins already have every destination.
+  const [{ data: corrector }, { data: monitor }, { data: instructor }] = role === "admin"
+    ? [{ data: null }, { data: null }, { data: null }]
+    : await Promise.all([
+        supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+        supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+        supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1)
+      ]);
   const role = profile?.role || "student";
   const name = profile?.full_name?.trim() || user.email?.split("@")[0] || "Minha conta";
   const groups = role === "admin" ? [
     { title: "Visão geral", items: [{ label: "Painel", href: "/admin", icon: "⌂" }] },
     { title: "Ensino", items: [
       { label: "Cursos", href: "/admin/cursos", icon: "▤" }, { label: "Matrículas", href: "/admin/matriculas", icon: "⇄" },
-      { label: "Instrutores", href: "/admin/instrutores", icon: "◎" }, { label: "Alunos", href: "/admin/alunos", icon: "♧" },
-      { label: "Conteúdo e avisos", href: "/admin/conteudo", icon: "✦" }
+      { label: "Instrutores", href: "/admin/instrutores", icon: "◎" }, { label: "Acessos de professores", href: "/admin/professores/acessos", icon: "⇧" },\n      { label: "Disciplinas dos professores", href: "/admin/professores/disciplinas", icon: "▦" }, { label: "Alunos", href: "/admin/alunos", icon: "♧" },
+      { label: "Conteúdo e avisos", href: "/admin/conteudo", icon: "✦" },\n      { label: "Nossa equipe", href: "/admin/equipe", icon: "♙" }
     ]},
     { title: "Operação", items: [
       { label: "Redações", href: "/admin/redacoes", icon: "✎" }, { label: "Corretores", href: "/admin/corretores", icon: "✓" },
@@ -35,12 +39,12 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     { title: "Financeiro e gestão", items: [
       { label: "Planos", href: "/admin/planos", icon: "▱" }, { label: "Pagamentos", href: "/admin/pagamentos", icon: "$" },
       { label: "Compras", href: "/admin/compras", icon: "▣" }, { label: "Créditos", href: "/admin/creditos", icon: "◉" },
-      { label: "Notificações", href: "/admin/notificacoes", icon: "♧" }, { label: "Identidade visual", href: "/admin/visual", icon: "◈" }
+      { label: "Notificações", href: "/admin/notificacoes", icon: "♧" }
     ]}
   ] : role === "student" ? [
     { title: "Meu espaço", items: [
       { label: "Início", href: "/student", icon: "⌂" }, { label: "Minhas redações", href: "/student/redacoes", icon: "✎" },
-      { label: "Meus cursos", href: "/student/aulas", icon: "▤" }, { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
+      { label: "Aulas particulares", href: "/student/aulas", icon: "▤" }, { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
       { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" }, { label: "Mentoria", href: "/student/mentoria", icon: "✧" },
       { label: "Notificações", href: "/student/notificacoes", icon: "♧" }, { label: "Planos e créditos", href: "/planos", icon: "◉" }
     ]}
@@ -53,5 +57,16 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       ...(role === "mentor" ? [{ label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])
     ]}
   ];
+  // Secondary roles are available from the same sidebar, even when the primary profile role is student.
+  if (role !== "admin" && role !== "student") {
+    // no extra group needed: the professional group above already includes every enabled environment.
+  } else if (role === "student") {
+    const secondaryItems = [
+      ...(corrector?.is_enabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
+      ...(monitor?.is_enabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
+      ...(instructor?.length ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : [])
+    ];
+    if (secondaryItems.length) groups.push({ title: "Outros ambientes", items: secondaryItems });
+  }
   return <PlatformSidebarClient name={name} role={role} groups={groups}>{children}</PlatformSidebarClient>;
 }
