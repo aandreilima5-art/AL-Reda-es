@@ -10,7 +10,7 @@ function toRecifeInput(value:string){
 }
 export default async function MentorDashboard(){
  const s=await createSupabaseServerClient(); const {data:{user}}=await s.auth.getUser(); if(!user) redirect("/login");
- const {data:p}=await s.from("profiles").select("role,full_name").eq("id",user.id).single(); const {data:mentorAccess}=await s.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(); if(p?.role!=="mentor" && p?.role!=="admin" && mentorAccess?.is_enabled!==true) redirect("/");
+ const {data:p}=await s.from("profiles").select("role,full_name").eq("id",user.id).single(); if(!p) redirect("/"); const {data:mentorAccess}=await s.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(); if(p?.role!=="mentor" && p?.role!=="admin" && mentorAccess?.is_enabled!==true) redirect("/");
  const {data:accompanimentAccess}=await s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
  const {data:correctorAccess}=await s.from("corrector_profiles").select("profile_id,is_available").eq("profile_id",user.id).maybeSingle();
  let query=s.from("mentorship_enrollments").select("id,status,created_at,profiles:profiles!mentorship_enrollments_student_id_fkey(full_name),mentorship_plans(title),mentorship_study_plans(title,objective,content),mentorship_goals(id,title,description,due_date,status),mentorship_sessions(id,scheduled_at,duration_minutes,meeting_url,notes,status)").order("created_at",{ascending:false});
