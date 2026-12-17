@@ -49,7 +49,7 @@ export default async function InstructorDashboardPage() {
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold tracking-tight text-[#174638]">Painel do instrutor</span>
           </Link>
-          <ProfessionalAreaSwitcher current="aulas" />
+          <ProfessionalAreaSwitcher current="cursos" />
           <span className="text-sm text-[#68756d]">{displayName}</span>
         </div>
       </header>
