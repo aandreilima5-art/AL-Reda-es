@@ -84,7 +84,7 @@ export default async function CorrectorDashboardPage() {
   const { data: correctorAccess } = await supabase
     .from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle();
 
-  if (profileError || !profile || !["corrector", "mentor"].includes(profile.role) || !correctorAccess?.is_enabled) redirect("/");
+  if (profileError || !profile || !correctorAccess?.is_enabled) redirect("/");
 
   const now = new Date();
   const rangeStart = new Date(now);
