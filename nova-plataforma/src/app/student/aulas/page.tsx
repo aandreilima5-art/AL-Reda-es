@@ -1,0 +1,26 @@
+import Link from "next/link";
+import {redirect} from "next/navigation";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {requestPrivateLesson} from "./actions";
+
+export default async function StudentPrivateLessonsPage({searchParams}:{searchParams:Promise<{subject?:string;saved?:string;error?:string}>}){
+ const params=await searchParams; const s=await createSupabaseServerClient(); const {data:{user}}=await s.auth.getUser(); if(!user)redirect("/login");
+ const {data:p}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle(); if(p?.role!=="student")redirect("/");
+ const {data:subjects}=await s.from("private_lesson_subjects").select("id,name").eq("is_active",true).order("display_order").order("name");
+ const selected=(subjects||[]).find(x=>x.id===params.subject);
+ const {data:links}=selected?await s.from("private_lesson_teacher_subjects").select("teacher_id").eq("subject_id",selected.id).eq("is_active",true):{data:[] as any[]};
+ const teacherIds=(links||[]).map(x=>x.teacher_id);
+ const [{data:teachers},{data:requests}]=await Promise.all([
+  teacherIds.length?s.from("private_teacher_profiles").select("profile_id,bio,modalities").in("profile_id",teacherIds).eq("is_enabled",true):Promise.resolve({data:[] as any[]}),
+  s.from("private_lesson_requests").select("id,status,student_message,teacher_message,created_at,subject_id,teacher_id,private_lesson_subjects(name),teacher:teacher_id(full_name)").eq("student_id",user.id).order("created_at",{ascending:false})
+ ]);
+ const profiles=teachers?.length?await s.from("profiles").select("id,full_name").in("id",teachers.map(t=>t.profile_id)):{data:[] as any[]};
+ const names=new Map((profiles.data||[]).map(x=>[x.id,x.full_name||"Professor"]));
+ return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]"><div className="mx-auto max-w-5xl"><Link href="/student" className="text-sm font-semibold text-[#26745a]">← Área do aluno</Link>
+ <p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Aulas particulares</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Encontre seu professor</h1><p className="mt-2 text-sm text-[#68756d]">Escolha uma matéria cadastrada e veja os professores disponíveis para ela.</p>
+ {params.saved?<p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Solicitação enviada ao professor.</p>:null}{params.error?<p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Não foi possível enviar. Confira os dados e tente novamente.</p>:null}
+ <form method="get" className="mt-6 rounded-2xl border border-[#dce5dc] bg-white p-5"><label className="text-sm font-semibold text-[#174638]">Qual matéria você deseja estudar?</label><div className="mt-2 flex flex-wrap gap-3"><select name="subject" required defaultValue={selected?.id||""} className="min-w-0 flex-1 rounded-xl border border-[#dce5dc] bg-white px-4 py-3 text-sm"><option value="" disabled>Selecione uma matéria</option>{(subjects||[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><button className="rounded-xl bg-[#174638] px-5 py-3 text-sm font-semibold text-white">Buscar professores</button></div></form>
+ {selected?<section className="mt-6"><h2 className="text-xl font-semibold text-[#174638]">Professores de {selected.name}</h2>{teachers?.length?<div className="mt-4 grid gap-4 md:grid-cols-2">{teachers.map(t=><article key={t.profile_id} className="rounded-2xl border border-[#dce5dc] bg-white p-5"><h3 className="text-lg font-semibold text-[#174638]">{names.get(t.profile_id)||"Professor"}</h3><p className="mt-2 text-sm text-[#68756d]">{t.bio||"Professor habilitado para esta matéria."}</p><p className="mt-2 text-xs text-[#668173]">Modalidades: {(t.modalities||[]).join(", ")||"A combinar"}</p><form action={requestPrivateLesson} className="mt-4"><input type="hidden" name="teacher_id" value={t.profile_id}/><input type="hidden" name="subject_id" value={selected.id}/><textarea name="message" maxLength={1000} placeholder="Conte brevemente o que você precisa estudar (opcional)" className="w-full rounded-xl border border-[#dce5dc] p-3 text-sm"/><button className="mt-3 w-full rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Solicitar aula com este professor</button></form></article>)}</div>:<p className="mt-3 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Ainda não há professores associados a esta matéria.</p>}</section>:null}
+ <section className="mt-10"><h2 className="text-xl font-semibold text-[#174638]">Minhas solicitações</h2><div className="mt-3 space-y-3">{(requests||[]).map(r=><article key={r.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold">{(r.private_lesson_subjects as any)?.name||"Aula"} · {names.get(r.teacher_id)||"Professor"}</p><p className="mt-1 text-sm text-[#68756d]">Status: {r.status==="pending"?"Aguardando resposta":r.status==="accepted"?"Aceita":r.status==="declined"?"Recusada":r.status}</p>{r.teacher_message?<p className="mt-2 text-sm">Resposta: {r.teacher_message}</p>:null}</article>)}{!requests?.length?<p className="text-sm text-[#68756d]">Você ainda não fez solicitações.</p>:null}</div></section>
+ </div></main>;
+}
