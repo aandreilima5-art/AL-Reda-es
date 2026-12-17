@@ -23,7 +23,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
   }
 
   // Profile and secondary-role permissions are independent: fetch them together to avoid a serial network waterfall.
-  const [{ data: profile }, { data: corrector }, { data: monitor }, { data: instructor }] = await Promise.all([
+  const [{ data: profile }, { data: corrector }, { data: monitor }, { data: instructor }, { data: privateTeacher }] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
@@ -75,7 +75,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     const secondaryItems: NavItem[] = [
       ...(corrector?.is_enabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
       ...(monitor?.is_enabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
-      ...(instructor?.length ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : [])
+      ...(instructor?.length ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : []),\n      ...(privateTeacher?.is_enabled ? [{ label: "Aulas particulares como professor", href: "/professor", icon: "◎" }] : [])
     ];
     if (secondaryItems.length) groups.push({ title: "Outros ambientes", items: secondaryItems });
   } else {
@@ -83,7 +83,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       { label: "Painel inicial", href: role === "corrector" ? "/corrector" : role === "instructor" ? "/instructor" : role === "mentor" ? "/mentor" : "/profissional", icon: "⌂" },
       ...(corrector?.is_enabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
       ...(monitor?.is_enabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
-      ...(instructor?.length ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),
+      ...(instructor?.length ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),\n      ...(privateTeacher?.is_enabled ? [{ label: "Aulas particulares", href: "/professor", icon: "◎" }] : []),
       ...(role === "mentor" ? [{ label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])
     ]}];
   }
