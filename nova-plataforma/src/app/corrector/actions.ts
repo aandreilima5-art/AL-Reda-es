@@ -15,7 +15,7 @@ async function requireCorrector() {
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   const {data:correctorAccess}=await supabase.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id",user.id).maybeSingle();
-  if(!profile||!["corrector","mentor"].includes(profile.role)||!correctorAccess?.is_enabled) throw new Error("Acesso exclusivo para corretores habilitados.");
+  if(!profile||!correctorAccess?.is_enabled) throw new Error("Acesso exclusivo para corretores habilitados.");
   return {supabase,user};
 }
 
