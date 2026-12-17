@@ -77,8 +77,15 @@ begin
   where id = target_slot_id and created_by = actor
     and status = 'booked' and starts_at > now();
   if not found then raise exception 'Reserva não encontrada ou não pode mais ser confirmada.'; end if;
+
+  insert into public.user_notifications(user_id,notification_type,title,body,href,in_app_visible)
+  select s.booked_by,'monitoring_confirmed','Monitoria confirmada',
+    'Seu monitor confirmou disponibilidade para a monitoria agendada.',
+    '/student/monitoria',true
+  from public.monitoring_availability_slots s
+  where s.id = target_slot_id and s.booked_by is not null;
 end;
-$$;
+$;
 
 create or replace function public.cancel_monitoring_booking(
   target_slot_id uuid,
@@ -134,8 +141,18 @@ begin
       cancelled_at = now(),
       cancellation_reason = coalesce(nullif(btrim(reason),''),'Cancelada pelo monitor')
   where id = slot_row.id;
+
+  insert into public.user_notifications(user_id,notification_type,title,body,href,in_app_visible)
+  values (
+    slot_row.booked_by,'monitoring_cancelled','Monitoria cancelada',
+    'Seu monitor cancelou a sessão de ' ||
+      to_char(slot_row.starts_at at time zone 'America/Recife','DD/MM/YYYY às HH24:MI') ||
+      '. O crédito e o limite de monitoria foram devolvidos. Motivo: ' ||
+      coalesce(nullif(btrim(reason),''),'Cancelada pelo monitor'),
+    '/student/monitoria',true
+  );
 end;
-$$;
+$;
 
 -- Allow the owner to reopen a cancelled slot without changing another monitor's slot.
 create or replace function public.corrector_set_monitoring_slot(
