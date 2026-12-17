@@ -460,3 +460,98 @@ html[data-theme="light"] main .rsa-student-performance-card h3 {
   color: #493765 !important;
 }
 html[data-theme="light"] .rsa-mobile-overlay { background: rgba(26,39,40,.28) !important; }
+
+
+/* Refinamento do modo claro: off-white como base, paleta evidente nos blocos e ações. */
+html[data-theme="light"] {
+  --rsa-accent: #477b91;
+  --rsa-accent-hover: #315c70;
+  --rsa-accent-soft: #e1edf1;
+  --rsa-line: rgba(49,92,112,.20);
+}
+/* Navegação e ações principais em azul-petróleo, sem perder contraste. */
+html[data-theme="light"] .rsa-sidebar a[class*="bg-[#477b91]"],
+html[data-theme="light"] .rsa-sidebar a[aria-current="page"] {
+  background: linear-gradient(120deg,#477b91,#315c70) !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(49,92,112,.2) !important;
+}
+html[data-theme="light"] main button[class*="bg-[#174638]"],
+html[data-theme="light"] main a[class*="bg-[#174638]"],
+html[data-theme="light"] main button[class*="bg-[#477b91]"],
+html[data-theme="light"] main a[class*="bg-[#477b91]"] {
+  background: linear-gradient(120deg,#477b91,#315c70) !important;
+  color: #fff !important;
+  border-color: #315c70 !important;
+}
+/* Badges, chips e pequenos quadrados coloridos ficam visíveis em vez de cinza. */
+html[data-theme="light"] main [class*="bg-[#edf2ec]"],
+html[data-theme="light"] main [class*="bg-[#e6eef0]"],
+html[data-theme="light"] main [class*="bg-[#e1edf1]"] {
+  background: #dcebf0 !important;
+  color: #28566a !important;
+  border: 1px solid #b7d1db !important;
+}
+html[data-theme="light"] main [class*="bg-[#eee8f7]"],
+html[data-theme="light"] main [class*="bg-[#f0eafa]"] {
+  background: #eee5fa !important;
+  color: #543b7c !important;
+  border: 1px solid #d4c2ed !important;
+}
+/* Cards de destaque: tons de azul e roxo mais saturados, com conteúdo legível. */
+html[data-theme="light"] main .rsa-student-performance-card {
+  background: linear-gradient(135deg,#e4d8f5 0%,#d7c7ee 100%) !important;
+  border: 1px solid #b99cdd !important;
+  box-shadow: 0 12px 28px rgba(91,63,132,.14) !important;
+  color: #34234f !important;
+}
+html[data-theme="light"] main .rsa-student-essay-card {
+  background: linear-gradient(135deg,#e6dcf7 0%,#d2c0ec 100%) !important;
+  border: 1px solid #ad8ed6 !important;
+}
+html[data-theme="light"] main .rsa-student-goals-card {
+  background: linear-gradient(135deg,#dcecf0 0%,#c8e0e7 100%) !important;
+  border: 1px solid #9fc5d1 !important;
+  color: #244c5b !important;
+}
+html[data-theme="light"] main .rsa-student-simulado-card {
+  background: linear-gradient(135deg,#dce7f7 0%,#c5d8ef 100%) !important;
+  border: 1px solid #9bb7dc !important;
+  color: #29456a !important;
+}
+html[data-theme="light"] main .rsa-student-performance-card p,
+html[data-theme="light"] main .rsa-student-performance-card span,
+html[data-theme="light"] main .rsa-student-performance-card a,
+html[data-theme="light"] main .rsa-student-performance-card h2,
+html[data-theme="light"] main .rsa-student-performance-card h3 {
+  color: inherit !important;
+}
+/* Módulos e aulas com cabeçalhos azul-petróleo e conteúdo off-white. */
+html[data-theme="light"] .rsa-course-module-trigger,
+html[data-theme="light"] main .rsa-course-module-trigger {
+  background: linear-gradient(110deg,#477b91,#315c70) !important;
+  color: #fff !important;
+  border-color: #315c70 !important;
+}
+html[data-theme="light"] .rsa-course-module-trigger span,
+html[data-theme="light"] .rsa-course-module-trigger h3,
+html[data-theme="light"] .rsa-course-module-trigger p {
+  color: #fff !important;
+}
+html[data-theme="light"] .rsa-course-kind-badge {
+  background: #d8e8ed !important;
+  color: #28566a !important;
+  border: 1px solid #aacbd6 !important;
+}
+html[data-theme="light"] .rsa-course-complete-button {
+  background: #477b91 !important;
+  color: #fff !important;
+  border-color: #315c70 !important;
+}
+/* Ícones e marcadores de navegação mantêm acento da marca. */
+html[data-theme="light"] .rsa-sidebar a span:first-child {
+  color: #477b91 !important;
+}
+html[data-theme="light"] .rsa-sidebar a[class*="bg-[#477b91]"] span:first-child {
+  color: #fff !important;
+}
