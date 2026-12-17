@@ -41,7 +41,6 @@ export default async function AdminDashboardPage() {
         { title: "Notificações", description: "Configure e-mails, avisos internos e consulte o histórico de envios.", href: "/admin/notificacoes", icon: "♧", accent: "blue" },
         { title: "Depoimentos", description: "Gerencie fotos, avaliações e feedbacks exibidos no site.", href: "/admin/depoimentos", icon: "❝", accent: "violet" },
         { title: "Nossa equipe", description: "Edite perfis, fotos, atribuições, trajetórias e a ordem de exibição na página Sobre nós.", href: "/admin/equipe", icon: "♙", accent: "mint" },
-        { title: "Identidade visual", description: "Personalize a aparência e o fundo da plataforma.", href: "/admin/visual", icon: "◈", accent: "blue" }
       ]
     },
     {
@@ -50,8 +49,8 @@ export default async function AdminDashboardPage() {
       description: "Acompanhe a operação de correção de redações, análise de simulados e mentoria.",
       items: [
         { title: "Gestão de mentoria", description: "Crie planos, matricule alunos e atribua mentores.", href: "/admin/mentoria", icon: "✧", accent: "violet" },
-        { title: "Professores particulares", description: "Habilite ou remova a função de professor particular de qualquer conta cadastrada.", href: "/admin/professores/acessos", icon: "▣", accent: "violet" },
-        { title: "Professores particulares", description: "Habilite professores e gerencie o catálogo de matérias e vínculos.", href: "/admin/professores/disciplinas", icon: "▣", accent: "violet" },
+        { title: "Acessos de professores", description: "Habilite ou remova a função de professor particular das contas cadastradas.", href: "/admin/professores/acessos", icon: "▣", accent: "violet" },
+        { title: "Disciplinas dos professores", description: "Gerencie o catálogo de matérias e os vínculos de cada professor.", href: "/admin/professores/disciplinas", icon: "▣", accent: "violet" },
         { title: "Monitores de simulados", description: "Promova monitores e gerencie a equipe de acompanhamento.", href: "/admin/acompanhamento", icon: "◷", accent: "mint" },
         { title: "Redações", description: "Acompanhe envios, correções e distribuição.", href: "/admin/redacoes", icon: "✎", accent: "mint" },
         { title: "Corretores", description: "Gerencie disponibilidade, especialidades e remuneração.", href: "/admin/corretores", icon: "✓", accent: "blue" }
@@ -64,9 +63,9 @@ export default async function AdminDashboardPage() {
       items: [
         { title: "Planos e pacotes", description: "Defina preços, créditos, modalidades e publicação das ofertas.", href: "/admin/planos", icon: "▱", accent: "mint" },
         { title: "Cupons e bolsas", description: "Crie descontos promocionais e bolsas integrais de até 100%.", href: "/admin/cupons", icon: "%", accent: "violet" },
-        { title: "Pagamentos PIX", description: "Analise comprovantes e aprove ou recuse solicitações.", href: "/admin/pagamentos", icon: "＄", accent: "blue" },
+        
         { title: "Compras", description: "Consulte todos os pedidos, pagamentos por cartão e PIX, status e eventos do Asaas.", href: "/admin/compras", icon: "▣", accent: "mint" },
-        { title: "Configurar PIX", description: "Atualize a chave e os dados para recebimento.", href: "/admin/pix", icon: "⌁", accent: "violet" },
+        { title: "PIX · Configuração e pagamentos", description: "Atualize os dados de recebimento e analise comprovantes em um só lugar.", href: "/admin/pix", icon: "⌁", accent: "violet" },
         { title: "Créditos", description: "Conceda créditos, ajuste saldos e consulte extratos.", href: "/admin/creditos", icon: "◉", accent: "blue" },
         { title: "Remuneração da equipe", description: "Consulte valores a pagar por contribuinte, histórico e registre pagamentos realizados.", href: "/admin/remuneracao", icon: "R$", accent: "mint" }
       ]
