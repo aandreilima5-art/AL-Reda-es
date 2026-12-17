@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getProfessionalAreas } from "@/components/professional-area-switcher";
+import { getProfessionalAreas, type ProfessionalArea } from "@/components/professional-area-switcher";
 
-const areas = {
+const areas: Record<ProfessionalArea, { title: string; description: string; href: string; label: string }> = {
   redacao: { title: "Redação", description: "Correção de redações, fila de prioridade e monitoria.", href: "/corrector", label: "Entrar no ambiente" },
   mentoria: { title: "Mentoria", description: "Acompanhamento individual, planos de estudo e encontros.", href: "/mentor", label: "Entrar no ambiente" },
+  cursos: { title: "Cursos", description: "Gestão dos cursos aos quais você foi associado como instrutor.", href: "/instructor", label: "Entrar no ambiente" },
   aulas: { title: "Aulas particulares", description: "Solicitações, convites, disponibilidade e aulas.", href: "/professor", label: "Entrar no ambiente" }
 };
 
