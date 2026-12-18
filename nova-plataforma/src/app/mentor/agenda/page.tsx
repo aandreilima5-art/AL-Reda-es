@@ -4,7 +4,6 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {respondMentorshipSessionRequest} from "../actions";
 import MentorAvailabilityManager from "./availability-manager";
 
-const weekdays=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
 
 export default async function MentorAgendaPage(){
  const s=await createSupabaseServerClient();
@@ -16,7 +15,7 @@ export default async function MentorAgendaPage(){
  ]);
  const isAdmin=p?.role==="admin";
  if(!isAdmin && p?.role!=="mentor" && mentorAccess?.is_enabled!==true) redirect("/");
- const [{data:availability,error:availabilityError},{data:requests,error:requestsError}]=await Promise.all([
+ const [{data:availability},{data:requests,error:requestsError}]=await Promise.all([
   s.from("mentorship_weekly_availability").select("*").eq("mentor_id",user.id).order("weekday").order("starts_at"),
   s.from("mentorship_session_requests").select("id,requested_at,duration_minutes,student_note,created_at,profiles:student_id(full_name),mentorship_enrollments(id,mentorship_plans(title))").eq("mentor_id",user.id).eq("status","pending").order("requested_at")
  ]);

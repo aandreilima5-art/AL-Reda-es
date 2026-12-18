@@ -166,34 +166,16 @@ export async function completeMentorshipSession(fd:FormData){
 }
 
 export async function saveWeeklyAvailabilityBatch(serialized: string) {
- const {supabase,user,role}=await mentorClient();
- if(role!=="mentor"&&role!=="admin") throw new Error("Apenas mentores podem editar a disponibilidade.");
- let entries:any[];
+ const {supabase,user}=await mentorClient();
+ let entries:unknown;
  try { entries=JSON.parse(serialized); } catch { throw new Error("A lista de horários está inválida."); }
  if(!Array.isArray(entries)||entries.length>100) throw new Error("Ajuste a quantidade de faixas (máximo de 100).");
- const normalized=entries.map((x:any)=>{
-  const weekday=Number(x.weekday), starts=String(x.starts_at||""), ends=String(x.ends_at||""), slot=Number(x.slot_minutes);
-  if(!Number.isInteger(weekday)||weekday<0||weekday>6||!/^([01]\d|2[0-3]):[0-5]\d$/.test(starts)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(ends)||ends<=starts||![30,45,60,90,120].includes(slot)) throw new Error("Confira o dia, os horários e a duração de cada faixa.");
-  return {id:x.id?String(x.id):undefined,mentor_id:user.id,weekday,starts_at:starts,ends_at:ends,slot_minutes:slot,active:true};
+
+ const {data,error}=await supabase.rpc("mentor_save_weekly_availability_batch",{
+  target_entries:entries
  });
- for(let i=0;i<normalized.length;i++) for(let j=i+1;j<normalized.length;j++){
-  const a=normalized[i],b=normalized[j];
-  if(a.weekday===b.weekday && a.starts_at<b.ends_at && b.starts_at<a.ends_at) throw new Error("Existem faixas sobrepostas no mesmo dia. Ajuste antes de salvar.");
- }
- const {data:current,error:readError}=await supabase.from("mentorship_weekly_availability").select("id").eq("mentor_id",user.id);
- if(readError) throw new Error(readError.message);
- const currentIds=new Set((current||[]).map((x:any)=>x.id));
- const submittedIds=normalized.filter(x=>x.id).map(x=>x.id);
- if(submittedIds.some((id:string)=>!currentIds.has(id))) throw new Error("Uma das faixas não pertence à sua agenda. Atualize a página e tente novamente.");
- if(normalized.length){
-  const {error}=await supabase.from("mentorship_weekly_availability").upsert(normalized,{onConflict:"id"});
-  if(error) throw new Error("Não foi possível salvar as faixas: "+error.message);
- }
- const toDelete=[...currentIds].filter((id:any)=>!submittedIds.includes(id));
- if(toDelete.length){
-  const {error}=await supabase.from("mentorship_weekly_availability").delete().eq("mentor_id",user.id).in("id",toDelete);
-  if(error) throw new Error("Não foi possível remover as faixas antigas: "+error.message);
- }
- revalidatePath("/mentor/agenda"); revalidatePath("/student/mentoria");
- return {success:true,count:normalized.length};
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor/agenda");
+ revalidatePath("/student/mentoria");
+ return {success:true,availability:Array.isArray(data)?data:[],saved:Array.isArray(data)?data.length:0};
 }
