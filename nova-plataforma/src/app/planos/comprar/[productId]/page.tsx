@@ -10,7 +10,7 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   const { data: product } = await supabase.from("billing_products")
-    .select("id,title,description,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,product_type,interval_unit,interval_count")
+    .select("id,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,product_type,interval_unit,interval_count")
     .eq("id", productId).eq("is_active", true).single();
   if (!product) notFound();
   const checkoutPath = `/planos/comprar/${product.id}`;
@@ -23,7 +23,7 @@ export default async function PixPurchasePage({ params }: { params: Promise<{ pr
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Escolha como deseja pagar</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{product.title}</h1>
       <p className="mt-2 text-sm text-[#68756d]">{product.description || "Créditos independentes para correção, monitoria de redação, acompanhamento de simulados e mentoria."}</p>
-      <p className="mt-5 text-3xl font-semibold text-[#174638]">{money(Number(product.price))}</p>
+      <div className="mt-5">{product.is_on_sale ? <><p className="text-sm font-medium text-[#8A70B8] line-through">{money(Number(product.original_price ?? product.price))}</p><span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-[#8A55B5] to-[#B56BCB] px-3 py-1 text-xs font-extrabold tracking-wide text-white">OFERTA ESPECIAL</span></> : null}<p className={`mt-1 text-3xl font-extrabold ${product.is_on_sale ? "text-[#8245A7]" : "text-[#174638]"}`}>{money(Number(product.price))}</p></div>
       <div className="mt-3 space-y-2 text-sm text-[#53645a]">
         {product.essay_credits > 0 ? <p className="text-base font-semibold text-[#174638]">{product.essay_credits} {product.essay_credits === 1 ? "correção de redação" : "correções de redação"}</p> : null}
         {product.monitoring_credits > 0 ? <p><span className="inline-flex items-center gap-2 rounded-full border border-[#BFE5D5] bg-[#EFFAF4] px-3 py-1.5 text-xs font-semibold text-[#216B4D]"><span className="rounded-full bg-[#D5F1E2] px-2 py-0.5">{product.monitoring_credits} {product.monitoring_credits === 1 ? "crédito" : "créditos"}</span> de monitoria incluídos</span></p> : null}

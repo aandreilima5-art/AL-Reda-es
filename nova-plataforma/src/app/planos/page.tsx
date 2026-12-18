@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 type Course = { id: string; title: string; slug: string; description: string | null };
 type Product = {
   id: string; course_id: string | null; title: string; description: string | null;
-  product_type: string; price: number | string; essay_credits: number; monitoring_credits: number;
+  product_type: string; price: number | string; original_price: number | string | null; is_on_sale: boolean; essay_credits: number; monitoring_credits: number;
   mentorship_credits: number; accompaniment_credits: number; interval_unit: string | null;
   interval_count: number; display_location: "redacao" | "mentoria" | "both";
 };
@@ -17,7 +17,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     searchParams,
     supabase.from("courses").select("id,title,slug,description").eq("status", "published").eq("is_listed", true).order("title"),
     supabase.from("billing_products")
-      .select("id,course_id,title,description,product_type,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,interval_unit,interval_count,display_location")
+      .select("id,course_id,title,description,product_type,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,interval_unit,interval_count,display_location")
       .eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("billing_product_courses").select("product_id,course_id")
   ]);

@@ -17,7 +17,10 @@ function readProduct(formData: FormData) {
   const title = String(formData.get("title") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const productType = String(formData.get("product_type") || "");
-  const price = Number(String(formData.get("price") || "").replace(",", "."));
+  const regularPrice = Number(String(formData.get("regular_price") || "").replace(",", "."));
+  const isOnSale = formData.get("is_on_sale") === "on";
+  const promotionPriceRaw = String(formData.get("promotion_price") || "").trim();
+  const promotionPrice = promotionPriceRaw ? Number(promotionPriceRaw.replace(",", ".")) : null;
   const essayCreditsInput = Number(formData.get("essay_credits"));
   const monitoringCreditsInput = Number(formData.get("monitoring_credits"));
   const mentorshipCreditsInput = Number(formData.get("mentorship_credits"));
@@ -36,7 +39,9 @@ function readProduct(formData: FormData) {
   if (!["redacao", "mentoria", "both"].includes(displayLocation)) throw new Error("Escolha onde o plano será exibido.");
   if (!["essay_subscription", "essay_credit_pack", "course_subscription"].includes(productType)) throw new Error("Tipo de plano inválido.");
   if (productType === "course_subscription" && !courseId) throw new Error("Selecione o curso ao qual este produto dará acesso.");
-  if (!Number.isFinite(price) || price <= 0 || price > 99999) throw new Error("Informe um preço válido.");
+  if (!Number.isFinite(regularPrice) || regularPrice <= 0 || regularPrice > 99999) throw new Error("Informe um preço normal válido.");
+  if (isOnSale && (!promotionPrice || !Number.isFinite(promotionPrice) || promotionPrice <= 0 || promotionPrice >= regularPrice)) throw new Error("O preço promocional deve ser maior que zero e menor que o preço normal.");
+  if (!isOnSale && promotionPriceRaw && (!Number.isFinite(promotionPrice as number) || (promotionPrice as number) <= 0 || (promotionPrice as number) >= regularPrice)) throw new Error("Se informar um preço promocional, ele deve ser menor que o preço normal.");
   if (![essayCredits, monitoringCredits, mentorshipCredits, accompanimentCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
   if (productType === "essay_subscription" && essayCredits < 1) throw new Error("Assinaturas precisam incluir créditos de correção.");
   if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0 || accompanimentCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso para combinar as quatro carteiras.");
@@ -47,7 +52,9 @@ function readProduct(formData: FormData) {
     product_type: productType,
     title,
     description: description || null,
-    price,
+    price: isOnSale ? promotionPrice : regularPrice,
+    original_price: regularPrice,
+    is_on_sale: isOnSale,
     currency: "BRL",
     essay_credits: essayCredits,
     monitoring_credits: monitoringCredits,
