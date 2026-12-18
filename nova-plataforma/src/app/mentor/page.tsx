@@ -1,28 +1,127 @@
 import Link from "next/link";
-import {redirect} from "next/navigation";
+import {redirect,notFound} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {ProfessionalAreaSwitcher} from "@/components/professional-area-switcher";
-import {saveMentorshipStudyPlan,createMentorshipGoal,createMentorshipSession,updateMentorshipSession,cancelMentorshipSession,updateMentorshipGoalStatus,completeMentorshipSession} from "./actions";
+import {saveMentorshipStudyPlan,createMentorshipGoal,updateMentorshipGoalStatus,updateMentorshipSession,cancelMentorshipSession,completeMentorshipSession} from "./actions";
+
+function statusLabel(status:string){
+ return status==="active"?"Acompanhamento ativo":status==="completed"?"Concluída":status==="cancelled"?"Cancelada":status||"Em andamento";
+}
+function dateLabel(value:string){
+ return new Date(value).toLocaleDateString("pt-BR",{timeZone:"America/Recife",day:"2-digit",month:"long",year:"numeric"});
+}
 function toRecifeInput(value:string){
- const d=new Date(value);
- const parts=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Recife",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(d);
+ const parts=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Recife",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value));
  return parts.replace(" ","T").slice(0,16);
 }
-export default async function MentorDashboard(){
- const s=await createSupabaseServerClient(); const {data:{user}}=await s.auth.getUser(); if(!user) redirect("/login");
- const {data:p}=await s.from("profiles").select("role,full_name").eq("id",user.id).single(); if(!p) redirect("/"); const {data:mentorAccess}=await s.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(); if(p?.role!=="mentor" && p?.role!=="admin" && mentorAccess?.is_enabled!==true) redirect("/");
- const {data:accompanimentAccess}=await s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
- const {data:correctorAccess}=await s.from("corrector_profiles").select("profile_id,is_available").eq("profile_id",user.id).maybeSingle();
- let query=s.from("mentorship_enrollments").select("id,status,created_at,profiles:profiles!mentorship_enrollments_student_id_fkey(full_name),mentorship_plans(title),mentorship_study_plans(title,objective,content),mentorship_goals(id,title,description,due_date,status),mentorship_sessions(id,scheduled_at,duration_minutes,meeting_url,notes,status)").order("created_at",{ascending:false});
- if(p.role!=="admin") query=query.eq("mentor_id",user.id); const {data:rows,error}=await query;
- return <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-5xl"><div className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="text-sm">Redações S.A.</Link><ProfessionalAreaSwitcher current="mentoria" /></div>
- <p className="mt-7 text-xs uppercase tracking-widest text-[#a78bfa]">Área profissional</p><h1 className="mt-2 text-3xl font-bold">Olá, {p.full_name||"mentor"}.</h1><p className="mt-2">Acompanhe seus alunos, organize os estudos e agende encontros.</p><div className="mt-5 flex flex-wrap gap-3"><Link href="/mentor/agenda" className="rounded-xl bg-[#20d6a0] px-4 py-3 text-sm font-bold text-[#06283a]">Editar calendário semanal →</Link>{correctorAccess?.is_available?<Link href="/corrector" className="rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold">Acessar correção de redações →</Link>:null}{accompanimentAccess?<Link href="/acompanhamento-monitor" className="rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold">Agenda de simulados →</Link>:null}</div>
- <div className="mt-8 space-y-6">{error?<p className="rounded-xl border p-4">Erro ao carregar alunos: {error.message}</p>:(rows||[]).length===0?<p className="rounded-2xl border border-dashed border-white/20 p-8 text-sm opacity-75">Nenhum aluno está vinculado a este mentor. Peça à administração para atribuir uma matrícula existente ou criar uma nova com seu nome.</p>:(rows||[]).map((r:any)=><article key={r.id} className="space-y-5 rounded-2xl border border-white/10 bg-white/5 p-5">
- <div><h2 className="text-xl font-semibold">{r.profiles?.full_name||"Aluno"}</h2><p className="mt-1 text-sm opacity-75">{r.mentorship_plans?.title||"Mentoria"} · {r.status}</p></div>
- <section className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold">Plano de estudos</h3>{r.mentorship_study_plans?.[0]&&<p className="my-2 text-sm opacity-80">{r.mentorship_study_plans[0].title} — {r.mentorship_study_plans[0].objective}</p>}
- <form action={saveMentorshipStudyPlan} className="mt-3 grid gap-3"><input type="hidden" name="enrollment_id" value={r.id}/><input name="title" required placeholder="Título do plano" className="rounded-lg border bg-transparent p-3"/><input name="objective" placeholder="Objetivo" className="rounded-lg border bg-transparent p-3"/><textarea name="content" placeholder="Cronograma, disciplinas e orientações" rows={4} className="rounded-lg border bg-transparent p-3"/><button className="rounded-lg bg-[#7c6cf2] px-4 py-2 font-semibold text-white">Salvar plano de estudos</button></form></section>
- <section className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold">Metas do aluno</h3><ul className="my-2 list-disc pl-5 text-sm">{(r.mentorship_goals||[]).map((g:any)=><li key={g.id} className="mb-2"><div>{g.title}{g.due_date?" — até "+g.due_date:""}</div><form action={updateMentorshipGoalStatus} className="mt-1 flex items-center gap-2"><input type="hidden" name="enrollment_id" value={r.id}/><input type="hidden" name="goal_id" value={g.id}/><select name="status" defaultValue={g.status} className="rounded-md border bg-transparent p-1 text-xs"><option value="pending">Pendente</option><option value="in_progress">Em andamento</option><option value="completed">Concluída</option></select><button className="text-xs underline">Atualizar</button></form></li>)}</ul>
- <form action={createMentorshipGoal} className="mt-3 grid gap-3 border-t border-white/10 pt-4"><input type="hidden" name="enrollment_id" value={r.id}/><div><p className="text-sm font-semibold">Metas da devolutiva</p><p className="mt-1 text-xs opacity-65">Registre uma meta por linha. Todas serão enviadas para o painel do aluno.</p></div><textarea name="goals" required rows={4} placeholder={"Ex.: Revisar estrutura dos parágrafos\nTreinar interpretação de texto\nFazer duas redações nesta semana"} className="rounded-lg border bg-transparent p-3 text-sm"/><input name="description" placeholder="Orientação complementar (opcional)" className="rounded-lg border bg-transparent p-3"/><label className="text-xs">Prazo sugerido<input name="due_date" type="date" className="mt-1 w-full rounded-lg border bg-transparent p-3"/></label><button className="rounded-lg bg-[#477b91] px-4 py-2.5 font-semibold text-white">Salvar metas da devolutiva</button></form></section>
- <section className="rounded-xl border border-white/10 p-4"><h3 className="font-semibold">Encontros</h3><div className="my-3 space-y-3">{(r.mentorship_sessions||[]).map((x:any)=><article key={x.id} className="rounded-lg border border-white/10 p-3"><p className="text-sm font-semibold">{new Date(x.scheduled_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})} · {x.duration_minutes} min · {x.status}</p>{x.meeting_url?<a href={x.meeting_url} target="_blank" rel="noreferrer" className="mt-1 block text-xs underline">Abrir link do encontro</a>:null}{x.status==="scheduled"?<><form action={updateMentorshipSession} className="mt-3 grid gap-2 sm:grid-cols-2"><input type="hidden" name="session_id" value={x.id}/><label className="text-xs">Data e horário<input name="scheduled_at" type="datetime-local" required defaultValue={toRecifeInput(x.scheduled_at)} className="mt-1 w-full rounded-lg border bg-transparent p-2"/></label><label className="text-xs">Duração (minutos)<input name="duration_minutes" type="number" min="15" max="240" defaultValue={x.duration_minutes} className="mt-1 w-full rounded-lg border bg-transparent p-2"/></label><input name="meeting_url" type="url" defaultValue={x.meeting_url||""} placeholder="Link da reunião" className="rounded-lg border bg-transparent p-2 text-sm"/><input name="notes" defaultValue={x.notes||""} placeholder="Orientações para o aluno" className="rounded-lg border bg-transparent p-2 text-sm"/><button className="rounded-lg bg-[#7c6cf2] px-3 py-2 text-sm font-semibold text-white sm:col-span-2">Salvar alterações</button></form><div className="mt-2 flex flex-wrap gap-4"><form action={completeMentorshipSession}><input type="hidden" name="enrollment_id" value={r.id}/><input type="hidden" name="session_id" value={x.id}/><button className="text-xs text-[#20d6a0] underline">Marcar como realizado</button></form><form action={cancelMentorshipSession}><input type="hidden" name="session_id" value={x.id}/><button className="text-xs text-red-300 underline">Cancelar encontro</button></form></div></>:null}</article>)}</div><form action={createMentorshipSession} className="mt-4 grid gap-3 border-t border-white/10 pt-4"><p className="text-sm font-semibold">Agendar encontro manualmente</p><input type="hidden" name="enrollment_id" value={r.id}/><label className="text-sm">Data e horário<input name="scheduled_at" type="datetime-local" required className="mt-1 w-full rounded-lg border bg-transparent p-3"/></label><input name="duration_minutes" type="number" min="15" max="240" defaultValue="30" className="rounded-lg border bg-transparent p-3"/><input name="meeting_url" type="url" placeholder="Link da reunião (opcional)" className="rounded-lg border bg-transparent p-3"/><input name="notes" placeholder="Orientações para o encontro" className="rounded-lg border bg-transparent p-3"/><button className="rounded-lg border px-4 py-2">Agendar encontro</button></form></section>
- </article>)}</div></div></main>;
+
+export default async function MentorDashboard({searchParams}:{searchParams:{aluno?:string}}){
+ const s=await createSupabaseServerClient();
+ const {data:{user}}=await s.auth.getUser();
+ if(!user) redirect("/login");
+ const [{data:p},{data:mentorAccess}]=await Promise.all([
+  s.from("profiles").select("role,full_name").eq("id",user.id).maybeSingle(),
+  s.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
+ ]);
+ if(!p) redirect("/");
+ const isAdmin=p.role==="admin";
+ if(!isAdmin && p.role!=="mentor" && mentorAccess?.is_enabled!==true) redirect("/");
+ const [{data:accompanimentAccess},{data:correctorAccess}]=await Promise.all([
+  s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(),
+  s.from("corrector_profiles").select("profile_id,is_available").eq("profile_id",user.id).maybeSingle()
+ ]);
+ let enrollmentsQuery=s.from("mentorship_enrollments").select("id,student_id,mentor_id,status,created_at,mentorship_plans(title)").order("created_at",{ascending:false});
+ if(!isAdmin) enrollmentsQuery=enrollmentsQuery.eq("mentor_id",user.id);
+ const {data:enrollments,error}=await enrollmentsQuery;
+ const rows=enrollments||[];
+ const studentIds=[...new Set(rows.map((r:any)=>r.student_id).filter(Boolean))];
+ const {data:studentProfiles}=studentIds.length
+  ? await s.from("profiles").select("id,full_name").in("id",studentIds)
+  : {data:[] as any[]};
+ const nameById=new Map((studentProfiles||[]).map((x:any)=>[x.id,x.full_name]));
+ const selectedId=searchParams?.aluno;
+ const selected=selectedId?rows.find((r:any)=>r.id===selectedId):null;
+ if(selectedId&&!selected) notFound();
+ let study:any=null,goals:any[]=[],sessions:any[]=[];
+ if(selected){
+  const [a,b,c]=await Promise.all([
+   s.from("mentorship_study_plans").select("*").eq("enrollment_id",selected.id).maybeSingle(),
+   s.from("mentorship_goals").select("*").eq("enrollment_id",selected.id).order("due_date"),
+   s.from("mentorship_sessions").select("*").eq("enrollment_id",selected.id).order("scheduled_at",{ascending:false})
+  ]);
+  study=a.data;goals=b.data||[];sessions=c.data||[];
+ }
+ const activeCount=rows.filter((r:any)=>r.status==="active").length;
+ const pendingGoals=goals.filter((g:any)=>g.status!=="completed").length;
+ const completedGoals=goals.filter((g:any)=>g.status==="completed").length;
+ return <main className="min-h-screen bg-[#f7f7f2] px-4 py-7 text-[#26383c] sm:px-7 sm:py-10">
+  <div className="mx-auto max-w-6xl">
+   <div className="flex flex-wrap items-center justify-between gap-4">
+    <Link href="/" className="text-sm font-semibold text-[#376d7a]">Redações S.A.</Link>
+    <ProfessionalAreaSwitcher current="mentoria"/>
+   </div>
+   <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#527f8b]">Área do mentor</p>
+   <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+    <div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{selected?"Acompanhamento do aluno":"Olá, "+(p.full_name||"mentor")+"."}</h1>
+     <p className="mt-2 max-w-2xl text-sm text-[#6b797b]">{selected?"Organize o plano, acompanhe as metas e registre a evolução deste aluno.":"Sua central de acompanhamento: acompanhe sua carteira, organize estudos e conduza a evolução de cada aluno."}</p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+     {selected?<Link href="/mentor" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold hover:bg-[#f0f4f2]">← Voltar aos alunos</Link>:null}
+     <Link href="/mentor/agenda" className="rounded-xl bg-[#376f7d] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#2d5e6a]">Gerenciar minha agenda →</Link>
+     {correctorAccess?.is_available?<Link href="/corrector" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Área de correção</Link>:null}
+     {accompanimentAccess?.is_enabled?<Link href="/acompanhamento-monitor" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Monitoria de simulados</Link>:null}
+    </div>
+   </div>
+   {selected?<>
+    <section className="mt-7 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-7">
+     <div className="flex flex-wrap items-start justify-between gap-4">
+      <div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Aluno acompanhado</p><h2 className="mt-2 text-2xl font-bold">{nameById.get(selected.student_id)||"Nome não disponível"}</h2><p className="mt-1 text-sm text-[#718080]">{(selected.mentorship_plans as any)?.title||"Plano de mentoria"} · {statusLabel(selected.status)}</p><p className="mt-1 text-xs text-[#879392]">Vínculo desde {dateLabel(selected.created_at)}</p></div>
+      <span className="rounded-full bg-[#eaf3ef] px-3 py-1.5 text-xs font-semibold text-[#39745e]">{statusLabel(selected.status)}</span>
+     </div>
+     <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="rounded-2xl bg-[#f5f7f4] p-4"><p className="text-xs text-[#74817e]">Metas concluídas</p><p className="mt-1 text-2xl font-bold">{completedGoals}</p></div>
+      <div className="rounded-2xl bg-[#f5f7f4] p-4"><p className="text-xs text-[#74817e]">Metas em aberto</p><p className="mt-1 text-2xl font-bold">{pendingGoals}</p></div>
+      <div className="rounded-2xl bg-[#f5f7f4] p-4"><p className="text-xs text-[#74817e]">Encontros registrados</p><p className="mt-1 text-2xl font-bold">{sessions.length}</p></div>
+     </div>
+    </section>
+    <div className="mt-6 grid gap-5 lg:grid-cols-2">
+     <section className="rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
+      <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Organização</p><h2 className="mt-1 text-xl font-bold">Plano de estudos</h2></div><span className="rounded-lg bg-[#f0edfb] px-2.5 py-1 text-xs font-semibold text-[#7058a8]">Individual</span></div>
+      <form action={saveMentorshipStudyPlan} className="mt-5 grid gap-3">
+       <input type="hidden" name="enrollment_id" value={selected.id}/>
+       <label className="grid gap-1 text-xs font-semibold text-[#596b6b]">Título do plano<input name="title" required defaultValue={study?.title||""} placeholder="Ex.: Plano de estudos — janeiro" className="rounded-xl border border-[#dce3df] bg-white px-3 py-3 text-sm font-normal text-[#26383c] outline-none focus:border-[#648e99]"/></label>
+       <label className="grid gap-1 text-xs font-semibold text-[#596b6b]">Objetivo<input name="objective" defaultValue={study?.objective||""} placeholder="Qual é o principal objetivo deste planejamento?" className="rounded-xl border border-[#dce3df] bg-white px-3 py-3 text-sm font-normal text-[#26383c] outline-none focus:border-[#648e99]"/></label>
+       <label className="grid gap-1 text-xs font-semibold text-[#596b6b]">Cronograma e orientações<textarea name="content" defaultValue={study?.content||""} rows={5} placeholder="Disciplinas, horários, conteúdos e orientações..." className="rounded-xl border border-[#dce3df] bg-white px-3 py-3 text-sm font-normal text-[#26383c] outline-none focus:border-[#648e99]"/></label>
+       <button className="rounded-xl bg-[#376f7d] px-4 py-3 text-sm font-semibold text-white hover:bg-[#2d5e6a]">Salvar plano de estudos</button>
+      </form>
+     </section>
+     <section className="rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
+      <p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Acompanhamento contínuo</p><h2 className="mt-1 text-xl font-bold">Metas do aluno</h2>
+      <div className="mt-4 space-y-3">{goals.length?goals.map((g:any)=><div key={g.id} className="rounded-2xl border border-[#e7ece8] p-3"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{g.title}</p>{g.description?<p className="mt-1 text-xs text-[#718080]">{g.description}</p>:null}<p className="mt-1 text-xs text-[#8a9692]">Prazo: {g.due_date||"A definir"}</p></div><span className={"rounded-full px-2 py-1 text-[11px] font-semibold "+(g.status==="completed"?"bg-[#e6f3eb] text-[#39745e]":g.status==="in_progress"?"bg-[#f0edfb] text-[#7058a8]":"bg-[#f5f1e6] text-[#8b7139]")}>{g.status==="completed"?"Concluída":g.status==="in_progress"?"Em andamento":"Pendente"}</span></div><form action={updateMentorshipGoalStatus} className="mt-3 flex gap-2"><input type="hidden" name="enrollment_id" value={selected.id}/><input type="hidden" name="goal_id" value={g.id}/><select name="status" defaultValue={g.status} className="min-w-0 flex-1 rounded-lg border border-[#dce3df] bg-white p-2 text-xs text-[#26383c]"><option value="pending">Pendente</option><option value="in_progress">Em andamento</option><option value="completed">Concluída</option></select><button className="rounded-lg border border-[#dce3df] px-3 text-xs font-semibold">Atualizar</button></form></div>):<p className="rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#718080]">Nenhuma meta cadastrada ainda. Crie as primeiras metas abaixo.</p>}</div>
+      <form action={createMentorshipGoal} className="mt-5 grid gap-3 border-t border-[#e8ede9] pt-5">
+       <input type="hidden" name="enrollment_id" value={selected.id}/>
+       <label className="grid gap-1 text-xs font-semibold text-[#596b6b]">Novas metas <textarea name="goals" required rows={4} placeholder={"Uma meta por linha:\nRevisar funções orgânicas\nResolver 30 questões de biologia"} className="rounded-xl border border-[#dce3df] px-3 py-3 text-sm font-normal text-[#26383c]"/></label>
+       <input name="description" placeholder="Orientação complementar (opcional)" className="rounded-xl border border-[#dce3df] px-3 py-3 text-sm"/>
+       <label className="grid gap-1 text-xs font-semibold text-[#596b6b]">Prazo sugerido<input name="due_date" type="date" className="rounded-xl border border-[#dce3df] px-3 py-3 text-sm font-normal"/></label>
+       <button className="rounded-xl bg-[#8068b4] px-4 py-3 text-sm font-semibold text-white">Adicionar metas ao checklist do aluno</button>
+      </form>
+     </section>
+    </div>
+    <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
+     <p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Histórico</p><h2 className="mt-1 text-xl font-bold">Encontros de mentoria</h2>
+     {sessions.length?<div className="mt-4 grid gap-3 md:grid-cols-2">{sessions.map((x:any)=><article key={x.id} className="rounded-2xl border border-[#e7ece8] p-4"><p className="font-semibold">{new Date(x.scheduled_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})}</p><p className="mt-1 text-xs text-[#718080]">{x.duration_minutes} minutos · {x.status}</p>{x.notes?<p className="mt-3 whitespace-pre-wrap text-sm">{x.notes}</p>:null}{x.meeting_url?<a href={x.meeting_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-[#376f7d] underline">Abrir link do encontro</a>:null}{x.status==="scheduled"?<div className="mt-3 flex flex-wrap gap-3"><form action={completeMentorshipSession}><input type="hidden" name="enrollment_id" value={selected.id}/><input type="hidden" name="session_id" value={x.id}/><button className="text-xs font-semibold text-[#39745e] underline">Marcar como realizado</button></form><form action={cancelMentorshipSession}><input type="hidden" name="session_id" value={x.id}/><button className="text-xs text-red-600 underline">Cancelar</button></form></div>:null}</article>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#718080]">Os encontros solicitados pelo aluno aparecerão aqui.</p>}
+    </section>
+   </>:<>
+    <section className="mt-7 grid gap-3 sm:grid-cols-3">
+     <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Alunos na carteira</p><p className="mt-2 text-3xl font-bold">{rows.length}</p></div>
+     <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Acompanhamentos ativos</p><p className="mt-2 text-3xl font-bold">{activeCount}</p></div>
+     <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Agenda e disponibilidade</p><p className="mt-2 text-sm font-semibold">Organize seus horários</p><Link href="/mentor/agenda" className="mt-2 inline-block text-xs font-semibold text-[#376f7d] underline">Abrir calendário semanal</Link></div>
+    </section>
+    <section className="mt-8">
+     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Sua carteira</p><h2 className="mt-1 text-2xl font-bold">Meus alunos</h2><p className="mt-1 text-sm text-[#718080]">Selecione um aluno para abrir seu resumo e trabalhar no acompanhamento individual.</p></div><span className="rounded-full bg-[#eaf1ef] px-3 py-1.5 text-xs font-semibold text-[#47716c]">{rows.length} vínculo(s)</span></div>
+     {error?<p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar sua carteira: {error.message}</p>:!rows.length?<div className="mt-5 rounded-3xl border border-dashed border-[#cfdad5] bg-white p-8 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf3ef] text-xl">◎</div><h3 className="mt-3 text-lg font-semibold">Sua carteira ainda está vazia</h3><p className="mx-auto mt-2 max-w-lg text-sm text-[#718080]">Quando um aluno contratar a mentoria e escolher você, o vínculo aparecerá aqui automaticamente.</p></div>:<div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{rows.map((r:any)=>{const name=nameById.get(r.student_id)||"Nome não disponível";return <Link key={r.id} href={"/mentor?aluno="+encodeURIComponent(r.id)} className="group rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#a8c2bf] hover:shadow-md"><div className="flex items-start justify-between gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#edf3ef] text-lg font-bold text-[#47716c]">{String(name).trim().charAt(0).toUpperCase()||"A"}</div><span className={"rounded-full px-2.5 py-1 text-[11px] font-semibold "+(r.status==="active"?"bg-[#e6f3eb] text-[#39745e]":"bg-[#f2f2ed] text-[#737c77]")}>{statusLabel(r.status)}</span></div><h3 className="mt-4 text-lg font-bold group-hover:text-[#376f7d]">{name}</h3><p className="mt-1 text-sm text-[#718080]">{(r.mentorship_plans as any)?.title||"Mentoria individual"}</p><p className="mt-4 border-t border-[#edf0ed] pt-3 text-xs text-[#82908b]">Aluno desde {dateLabel(r.created_at)}</p><p className="mt-3 text-sm font-semibold text-[#376f7d]">Abrir acompanhamento →</p></Link>})}</div>}
+    </section>
+   </>}
+  </div>
+ </main>;
 }
