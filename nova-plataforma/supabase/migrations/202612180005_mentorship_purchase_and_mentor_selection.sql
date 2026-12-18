@@ -25,13 +25,25 @@ create table if not exists public.mentor_public_profiles (
 );
 
 alter table public.mentor_public_profiles enable row level security;
+create or replace function public.is_enabled_mentor(target_mentor_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.mentor_profiles mp
+    where mp.profile_id = target_mentor_id and mp.is_enabled = true
+  );
+$;
+revoke all on function public.is_enabled_mentor(uuid) from public, anon;
+grant execute on function public.is_enabled_mentor(uuid) to authenticated;
+
 drop policy if exists "Public can read enabled mentor profiles" on public.mentor_public_profiles;
 create policy "Public can read enabled mentor profiles"
 on public.mentor_public_profiles for select to authenticated
-using (exists (
-  select 1 from public.mentor_profiles mp
-  where mp.profile_id = mentor_id and mp.is_enabled = true
-));
+using (public.is_enabled_mentor(mentor_id));
 drop policy if exists "Mentors manage own public profile" on public.mentor_public_profiles;
 create policy "Mentors manage own public profile"
 on public.mentor_public_profiles for all to authenticated
@@ -58,6 +70,10 @@ begin
      or coalesce(new.mentorship_credits_snapshot, 0) <= 0 then
     return new;
   end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.student_id::text, 8719)
+  );
 
   select e.mentor_id into current_mentor
   from public.mentorship_enrollments e
