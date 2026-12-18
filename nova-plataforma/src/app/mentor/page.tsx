@@ -73,6 +73,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
     </div>
     <div className="flex flex-wrap gap-2">
      {selected?<Link href="/mentor" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold hover:bg-[#f0f4f2]">← Voltar aos alunos</Link>:null}
+     <Link href="/mentor/perfil" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Meu perfil público</Link>
      <Link href="/mentor/agenda" className="rounded-xl bg-[#376f7d] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#2d5e6a]">Gerenciar minha agenda →</Link>
      {correctorAccess?.is_available?<Link href="/corrector" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Área de correção</Link>:null}
      {accompanimentAccess?.is_enabled?<Link href="/acompanhamento-monitor" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Monitoria de simulados</Link>:null}

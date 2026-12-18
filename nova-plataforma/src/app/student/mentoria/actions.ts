@@ -52,3 +52,20 @@ export async function updateStudentDailyTaskStatus(fd:FormData){
  if(error) throw new Error(error.message);
  revalidatePath("/student/mentoria"); revalidatePath("/student");
 }
+
+
+export async function selectMentorshipMentor(fd:FormData){
+ const supabase=await createSupabaseServerClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user) redirect("/login");
+ const enrollmentId=String(fd.get("enrollment_id")||"").trim();
+ const mentorId=String(fd.get("mentor_id")||"").trim();
+ if(!enrollmentId||!mentorId) throw new Error("Selecione um mentor disponível.");
+ const {error}=await supabase.rpc("student_select_mentorship_mentor",{
+  target_enrollment_id:enrollmentId,target_mentor_id:mentorId
+ });
+ if(error) throw new Error(error.message);
+ revalidatePath("/student/mentoria");
+ revalidatePath("/mentor");
+ revalidatePath("/student");
+}

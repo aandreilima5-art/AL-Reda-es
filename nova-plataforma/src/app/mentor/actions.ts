@@ -212,3 +212,18 @@ export async function saveStudentDailyTasks(enrollmentId:string,serialized:strin
  revalidatePath("/mentor"); revalidatePath("/student/mentoria"); revalidatePath("/student");
  return {saved:Number(data)||0};
 }
+
+
+export async function saveMentorPublicProfile(fd:FormData){
+ const {supabase,user}=await mentorClient();
+ const {data:access}=await supabase.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
+ if(access?.is_enabled!==true) throw new Error("Seu acesso de mentor precisa estar habilitado.");
+ const {data:profile}=await supabase.from("profiles").select("full_name").eq("id",user.id).single();
+ const value=(name:string,max=3000)=>String(fd.get(name)||"").trim().slice(0,max);
+ const ageRaw=value("age",3),age=ageRaw?Number(ageRaw):null;
+ if(age!==null&&(!Number.isInteger(age)||age<18||age>100)) throw new Error("Informe uma idade válida.");
+ const payload={mentor_id:user.id,display_name:value("display_name",120)||profile?.full_name||"Mentor",photo_url:value("photo_url",1000)||null,headline:value("headline",180)||null,age,education:value("education"),trajectory:value("trajectory"),subjects:value("subjects"),teaching_style:value("teaching_style"),interests:value("interests"),favorite_music:value("favorite_music"),hobbies:value("hobbies"),updated_at:new Date().toISOString()};
+ const {error}=await supabase.from("mentor_public_profiles").upsert(payload,{onConflict:"mentor_id"});
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor/perfil");revalidatePath("/student/mentoria");
+}
