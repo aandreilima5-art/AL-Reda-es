@@ -38,3 +38,17 @@ export async function updateStudentGoalStatus(fd:FormData){
  revalidatePath("/student");
  revalidatePath("/student/mentoria");
 }
+
+export async function updateStudentDailyTaskStatus(fd:FormData){
+ const supabase=await createSupabaseServerClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user) redirect("/login");
+ const taskId=String(fd.get("task_id")||"").trim();
+ const status=String(fd.get("status")||"");
+ if(!taskId||!["pending","completed"].includes(status)) throw new Error("Atividade inválida.");
+ const {error}=await supabase.rpc("student_update_daily_task_status",{
+  target_task_id:taskId,target_status:status
+ });
+ if(error) throw new Error(error.message);
+ revalidatePath("/student/mentoria"); revalidatePath("/student");
+}
