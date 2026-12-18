@@ -45,7 +45,7 @@ export default async function StudentMentorshipPage(){
  const mentorshipBalance=(creditRows||[]).reduce((sum:any,row:any)=>sum+Number(row.amount_delta),0);
  let study:any=null,goals:any[]=[],sessions:any[]=[],requests:any[]=[],windows:any[]=[],schedule:any[]=[];
  if(active){
-  const [a,b,c,d,e]=await Promise.all([
+  const [a,b,c,d,e,f]=await Promise.all([
    s.from("mentorship_study_plans").select("*").eq("enrollment_id",active.id).maybeSingle(),
    s.from("mentorship_goals").select("*").eq("enrollment_id",active.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",active.id).order("scheduled_at"),
