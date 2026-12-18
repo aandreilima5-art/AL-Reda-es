@@ -179,3 +179,21 @@ export async function saveWeeklyAvailabilityBatch(serialized: string) {
  revalidatePath("/student/mentoria");
  return {success:true,availability:Array.isArray(data)?data:[],saved:Array.isArray(data)?data.length:0};
 }
+
+
+export async function saveStudentWeeklySchedule(enrollmentId:string, serialized:string){
+ const {supabase,user,role}=await mentorClient();
+ if(!enrollmentId) throw new Error("Aluno não identificado.");
+ await verifyEnrollment(supabase,enrollmentId,user.id,role);
+ let entries:unknown;
+ try{entries=JSON.parse(serialized);}catch{throw new Error("O calendário enviado é inválido.");}
+ if(!Array.isArray(entries)||entries.length>238) throw new Error("O calendário deve ter no máximo 238 horários.");
+ const {data,error}=await supabase.rpc("mentor_save_student_weekly_schedule",{
+  target_enrollment_id:enrollmentId,target_entries:entries
+ });
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor");
+ revalidatePath("/student/mentoria");
+ revalidatePath("/student");
+ return {success:true,saved:Number(data)||0};
+}
