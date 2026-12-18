@@ -45,6 +45,7 @@ export async function saveCorrection(formData:FormData) {
   const completedScores=scoreRows.every(x=>x.score!==null);
   const calculatedScore=completedScores?scoreRows.reduce((sum,x)=>sum+(x.score||0),0):null;
   if(score!==null&&score>Number(rubric.max_score)) throw new Error("A nota final ultrapassa o limite deste modelo.");
+  if(status==="completed"&&!completedScores) throw new Error("Preencha a pontuação de todos os critérios antes de concluir.");
   const finalScore=score===null?calculatedScore:score;
   const {data:assignment,error:assignmentError}=await supabase.from("essay_assignments")
     .select("id,essay_id,corrector_id,status").eq("id",assignmentId).eq("essay_id",essayId)
