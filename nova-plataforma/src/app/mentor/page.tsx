@@ -47,7 +47,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  if(selectedId&&!selected) notFound();
  let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],performance:any={essays:[],simulados:[],alerts:[]};
  if(selected){
-  const [a,b,c]=await Promise.all([
+  const [a,b,c,d,e]=await Promise.all([
    s.from("mentorship_study_plans").select("*").eq("enrollment_id",selected.id).maybeSingle(),
    s.from("mentorship_goals").select("*").eq("enrollment_id",selected.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",selected.id).order("scheduled_at",{ascending:false}),
