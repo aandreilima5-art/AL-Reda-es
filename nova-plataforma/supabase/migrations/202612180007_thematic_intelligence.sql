@@ -83,6 +83,8 @@ declare
   essay_row public.essays%rowtype;
   prompt_row public.essay_prompts%rowtype;
   axis_label text;
+  selected_group_id uuid;
+  selected_group_name text;
 begin
   if new.status <> 'completed'::public.correction_status then
     return new;

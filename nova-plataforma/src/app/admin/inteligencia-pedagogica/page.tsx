@@ -36,7 +36,7 @@ export default async function PedagogicalIntelligencePage({searchParams}:{search
   const byTheme=new Map<string,Snapshot[]>();
   for(const r of current){const a=r.axis_name||"Sem eixo";byAxis.set(a,[...(byAxis.get(a)||[]),r]);const t=r.theme_title||"Tema livre";byTheme.set(t,[...(byTheme.get(t)||[]),r]);}
   const axisStats=[...byAxis.entries()].map(([name,list])=>({name,count:list.length,score:avg(list.filter(r=>r.total_score!==null).map(r=>Number(r.total_score)).filter(Number.isFinite))})).sort((a,b)=>(a.score??9999)-(b.score??9999));
-  const themeStats=[...byTheme.entries()].map(([name,list])=>({name,count:list.length,score:avg(list.map(r=>Number(r.total_score)).filter(Number.isFinite))})).sort((a,b)=>(a.score??9999)-(b.score??9999)).slice(0,12);
+  const themeStats=[...byTheme.entries()].map(([name,list])=>({name,count:list.length,score:avg(list.filter(r=>r.total_score!==null).map(r=>Number(r.total_score)).filter(Number.isFinite))})).sort((a,b)=>(a.score??9999)-(b.score??9999)).slice(0,12);
   const regressed=competenceData.filter(c=>c.score!==null&&c.prior!==null&&c.score<c.prior-10);
   const lowAxes=axisStats.filter(a=>a.count>=5&&a.score!==null&&a.score<700);
   const lowThemes=themeStats.filter(t=>t.count>=5&&t.score!==null&&t.score<700);
