@@ -53,6 +53,8 @@ export default async function AdminDashboardPage() {
         { title: "Disciplinas dos professores", description: "Gerencie o catálogo de matérias e os vínculos de cada professor.", href: "/admin/professores/disciplinas", icon: "▣", accent: "violet" },
         { title: "Monitores de simulados", description: "Promova monitores e gerencie a equipe de acompanhamento.", href: "/admin/acompanhamento", icon: "◷", accent: "mint" },
         { title: "Redações", description: "Acompanhe envios, correções e distribuição.", href: "/admin/redacoes", icon: "✎", accent: "mint" },
+        { title: "Banco de Temas e Eixos", description: "Cadastre temas, organize eixos e mantenha um acervo de propostas.", href: "/admin/temas", icon: "▤", accent: "violet" },
+        { title: "Inteligência Pedagógica", description: "Analise notas, competências, regressões e dificuldades por tema e eixo.", href: "/admin/inteligencia-pedagogica", icon: "◫", accent: "blue" },
         { title: "Corretores", description: "Gerencie disponibilidade, especialidades e remuneração.", href: "/admin/corretores", icon: "✓", accent: "blue" }
       ]
     },

@@ -25,6 +25,8 @@ export async function saveCorrection(formData:FormData) {
   const status=String(formData.get("status")||"draft");
   const feedback=String(formData.get("general_feedback")||"").trim();
   const scoreRaw=String(formData.get("score")||"").trim();
+  const competenceKeys=["c1_score","c2_score","c3_score","c4_score","c5_score"] as const;
+  const competenceScores=Object.fromEntries(competenceKeys.map(key=>{const raw=String(formData.get(key)||"").trim();const value=raw===""?null:Number(raw);if(value!==null&&(!Number.isFinite(value)||value<0||value>200)) throw new Error("Cada competência deve receber uma nota entre 0 e 200.");return [key,value];}));
   const uploaded=formData.get("correction_file");
   const file=uploaded instanceof File&&uploaded.size>0?uploaded:null;
   if(!assignmentId||!essayId) throw new Error("Identificação da redação inválida.");
