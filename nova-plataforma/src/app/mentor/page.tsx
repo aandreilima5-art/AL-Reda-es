@@ -52,9 +52,10 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
    s.from("mentorship_goals").select("*").eq("enrollment_id",selected.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",selected.id).order("scheduled_at",{ascending:false}),
    s.from("mentorship_study_schedule_items").select("id,weekday,starts_at,ends_at,subject,activity,notes").eq("enrollment_id",selected.id).order("weekday").order("starts_at"),
-   s.rpc("mentor_get_student_performance",{target_enrollment_id:selected.id})
+   s.rpc("mentor_get_student_performance",{target_enrollment_id:selected.id}),
+   s.from("mentorship_daily_tasks").select("id,weekday,title,details,status").eq("enrollment_id",selected.id).order("weekday").order("created_at")
   ]);
-  study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;
+  study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;dailyTasks=f.data||[];
  }
  const activeCount=rows.filter((r:any)=>r.status==="active").length;
  const pendingGoals=goals.filter((g:any)=>g.status!=="completed").length;
