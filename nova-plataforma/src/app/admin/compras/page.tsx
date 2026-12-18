@@ -86,8 +86,6 @@ export default async function AdminComprasPage() {
             </article>;
           })}
         </div>
-
-        </div>
         {!completedRows.length && !error ? <p className="rounded-2xl border border-dashed border-[#cbd8cd] bg-white p-8 text-center text-sm text-[#68756d]">Nenhuma compra paga e concluída até o momento.</p> : null}
         {otherRows.length > 0 ? <details className="mt-6 overflow-hidden rounded-2xl border border-[#e1e7df] bg-white">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-[#52665a]">
