@@ -83,6 +83,7 @@ export async function saveCorrection(formData:FormData) {
   }
   const payload={
     status,score,general_feedback:feedback||null,
+    ...competenceScores,
     correction_storage_path:storagePath,
     started_at:startedAt||(status==="draft"?null:new Date().toISOString()),
     completed_at:status==="completed"?new Date().toISOString():null

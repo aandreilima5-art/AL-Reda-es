@@ -15,12 +15,14 @@ export default async function PedagogicalIntelligencePage({searchParams}:{search
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="admin") redirect("/");
-  const [{data:courseRows},{data:axisRows}]=await Promise.all([
+  const [{data:courseRows},{data:axisRows},{data:groupRows}]=await Promise.all([
     supabase.from("courses").select("id,title").order("title"),
-    supabase.from("essay_axes").select("id,name").eq("is_active",true).order("name")
+    supabase.from("essay_axes").select("id,name").eq("is_active",true).order("name"),
+    supabase.from("course_groups").select("id,name,course_id").eq("is_active",true).order("name")
   ]);
   let query=supabase.from("essay_performance_snapshots").select("*").order("completed_at",{ascending:false}).limit(2000);
   if(params.course) query=query.eq("course_id",params.course);
+  if(params.group) query=query.eq("group_id",params.group);
   if(params.axis) query=query.eq("axis_id",params.axis);
   const {data,error}=await query;
   const rows=(data||[]) as Snapshot[];
