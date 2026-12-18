@@ -3,11 +3,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 async function mentorClient(){
- const supabase=await createSupabaseServerClient(); const {data:{user}}=await supabase.auth.getUser();
+ const supabase=await createSupabaseServerClient();
+ const {data:{user}}=await supabase.auth.getUser();
  if(!user) redirect("/login");
- const {data:p}=await supabase.from("profiles").select("role").eq("id",user.id).single();
- if(p?.role!=="mentor" && p?.role!=="admin") redirect("/");
- return {supabase,user,role:p.role};
+ const [{data:p},{data:mentorAccess}]=await Promise.all([
+  supabase.from("profiles").select("role").eq("id",user.id).maybeSingle(),
+  supabase.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
+ ]);
+ const isAdmin=p?.role==="admin";
+ const hasMentorAccess=p?.role==="mentor" || mentorAccess?.is_enabled===true;
+ if(!isAdmin && !hasMentorAccess) redirect("/");
+ // Normaliza o papel apenas dentro do ambiente de mentoria. O papel principal
+ // da conta continua intacto (professor/corretor).
+ return {supabase,user,role:isAdmin?"admin":"mentor"};
 }
 async function verifyEnrollment(supabase:any,id:string,userId:string,role:string){
  let q=supabase.from("mentorship_enrollments").select("id").eq("id",id);

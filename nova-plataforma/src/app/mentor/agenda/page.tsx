@@ -9,8 +9,12 @@ export default async function MentorAgendaPage(){
  const s=await createSupabaseServerClient();
  const {data:{user}}=await s.auth.getUser();
  if(!user) redirect("/login");
- const {data:p}=await s.from("profiles").select("role,full_name").eq("id",user.id).single();
- if(p?.role!=="mentor"&&p?.role!=="admin") redirect("/");
+ const [{data:p},{data:mentorAccess}]=await Promise.all([
+  s.from("profiles").select("role,full_name").eq("id",user.id).maybeSingle(),
+  s.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
+ ]);
+ const isAdmin=p?.role==="admin";
+ if(!isAdmin && p?.role!=="mentor" && mentorAccess?.is_enabled!==true) redirect("/");
  const [{data:availability,error:availabilityError},{data:requests,error:requestsError}]=await Promise.all([
   s.from("mentorship_weekly_availability").select("*").eq("mentor_id",user.id).order("weekday").order("starts_at"),
   s.from("mentorship_session_requests").select("id,requested_at,duration_minutes,student_note,created_at,profiles:student_id(full_name),mentorship_enrollments(id,mentorship_plans(title))").eq("mentor_id",user.id).eq("status","pending").order("requested_at")
