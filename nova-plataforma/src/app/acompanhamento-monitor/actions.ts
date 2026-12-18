@@ -68,3 +68,34 @@ export async function updateAccompanimentBooking(formData: FormData) {
   revalidatePath("/acompanhamento-monitor");
   revalidatePath("/student/acompanhamento");
 }
+
+export async function saveAccompanimentSlotsBatch(changes: { startsAt: string; available: boolean }[]) {
+  const { supabase } = await requireMonitor();
+  if (!Array.isArray(changes) || changes.length < 1 || changes.length > 238) {
+    throw new Error("Selecione pelo menos um horário e no máximo 238 alterações por vez.");
+  }
+  const unique = new Map<string, boolean>();
+  for (const item of changes) {
+    const start = String(item?.startsAt || "");
+    const available = item?.available;
+    const date = new Date(start);
+    if (!start || Number.isNaN(date.getTime()) || typeof available !== "boolean") {
+      throw new Error("Há um horário inválido na seleção.");
+    }
+    if (date.getTime() <= Date.now() || date.getMinutes() % 30 !== 0 || date.getSeconds() !== 0) {
+      throw new Error("Todos os horários precisam ser futuros e começar em blocos de 30 minutos.");
+    }
+    unique.set(date.toISOString(), available);
+  }
+  // A interface envia um único lote; as operações usam a mesma regra de
+  // autorização e proteção de reservas já aplicada pelo RPC existente.
+  for (const [start, available] of unique) {
+    const { error } = await supabase.rpc("monitor_set_accompaniment_slot", {
+      slot_start: start, make_available: available
+    });
+    if (error) throw new Error("Falha ao salvar " + new Date(start).toLocaleString("pt-BR") + ": " + error.message);
+  }
+  revalidatePath("/acompanhamento-monitor");
+  revalidatePath("/student/acompanhamento");
+  return { success: true, saved: unique.size };
+}
