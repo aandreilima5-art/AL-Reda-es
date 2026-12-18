@@ -22,12 +22,24 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     supabase.from("billing_product_courses").select("product_id,course_id")
   ]);
 
-  const courses = (coursesData || []) as Course[];
+  const publishedCourses = (coursesData || []) as Course[];
   const courseByProduct = new Map((associationsData || []).map((item: {product_id:string;course_id:string}) => [item.product_id, item.course_id]));
-  const products = ((productsData || []) as Product[]).map(product => ({
+  const publishedCourseIds = new Set(publishedCourses.map(course => course.id));
+  const rawProducts = ((productsData || []) as Product[]).map(product => ({
     ...product,
+    display_location: product.display_location || "both",
     course_id: courseByProduct.get(product.id) || product.course_id || null
-  })).filter(product => product.course_id);
+  }));
+  // Keep active plans visible even when an older product has no valid course association
+  // or its associated course is not currently listed in the public catalog.
+  const unassignedProducts = rawProducts.filter(product => !product.course_id || !publishedCourseIds.has(product.course_id));
+  const courses = unassignedProducts.length
+    ? [...publishedCourses, { id: "__other_plans__", title: "Outros planos", slug: "outros-planos", description: "Planos disponíveis sem vínculo com um curso publicado." }]
+    : publishedCourses;
+  const products = rawProducts.map(product => ({
+    ...product,
+    course_id: product.course_id && publishedCourseIds.has(product.course_id) ? product.course_id : "__other_plans__"
+  }));
 
   return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
     <MarketingNav active="redacao" />
