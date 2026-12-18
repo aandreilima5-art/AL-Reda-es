@@ -21,15 +21,12 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
     supabase.from("essay_assignments")
       .select("id,essay_id,corrector_id,status,essays!inner(id,title,submission_text,storage_path,submitted_at,status)")
       .eq("id",assignmentId).eq("corrector_id",user.id).eq("status","active").single(),
-    supabase.from("essay_corrections").select("id,status,score,general_feedback,c1_score,c2_score,c3_score,c4_score,c5_score,correction_storage_path").eq("assignment_id",assignmentId).maybeSingle()
+    supabase.from("essay_corrections").select("id,status,score,general_feedback,rubric_id,criterion_scores,correction_storage_path").eq("assignment_id",assignmentId).maybeSingle()
   ]);
   if(error||!assignment) notFound();
   const essay=assignment.essays as unknown as {id:string;title:string;submission_text:string|null;storage_path:string|null;submitted_at:string|null;status:string};
   const isComplete=correction?.status==="completed";
-  const [{data:models},{data:criterionScores}]=await Promise.all([
-    supabase.from("essay_rubrics").select("id,title,max_score,instructions,rubric_criteria(id,title,description,max_score,sort_order)").eq("is_active",true).order("created_at",{ascending:true}),
-    Promise.resolve({data:[] as any[]})
-  ]);
+  const {data:models}=await supabase.from("essay_rubrics").select("id,title,max_score,instructions,rubric_criteria(id,title,description,max_score,sort_order)").eq("is_active",true).order("created_at",{ascending:true});
   const [{data:submissionFileData},{data:correctionFileData}]=await Promise.all([
     essay.storage_path?supabase.storage.from("essay-submissions").createSignedUrl(essay.storage_path,3600):Promise.resolve({data:null}),
     correction?.correction_storage_path?supabase.storage.from("essay-corrections").createSignedUrl(correction.correction_storage_path,3600):Promise.resolve({data:null})
@@ -41,7 +38,7 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
       <article className="mt-6 min-h-72 rounded-2xl border border-[#e1e7df] bg-white p-6"><h2 className="font-semibold text-[#174638]">Texto enviado</h2>{essay.submission_text?<p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#34483d]">{essay.submission_text}</p>:signedUrl?<a href={signedUrl} target="_blank" rel="noreferrer" className="mt-4 inline-block font-semibold text-[#477763] underline">Abrir arquivo enviado</a>:<p className="mt-4 text-sm text-amber-700">Arquivo não disponível. Verifique o armazenamento privado.</p>}</article>
     </section><section><div className="rounded-2xl border border-[#e1e7df] bg-white p-6"><h2 className="text-lg font-semibold text-[#174638]">Registrar correção</h2>{isComplete?<p className="mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800">Esta correção já foi concluída. A edição posterior não está disponível nesta primeira versão.</p>:<form action={saveCorrection} className="mt-5 space-y-4">
       <input type="hidden" name="assignment_id" value={assignmentId}/><input type="hidden" name="essay_id" value={essay.id}/>
-      <CorrectionRubricFields models={(models||[]) as any} initialRubricId={(correction as any)?.rubric_id||null} initialScores={{}} />
+      <CorrectionRubricFields models={(models||[]) as any} initialRubricId={(correction as any)?.rubric_id||null} initialScores={Object.fromEntries(((correction as any)?.criterion_scores||[]).map((row:any)=>[row.criterion_id,row.score]))} />
       <label className="block text-sm font-medium text-[#34483d]">Nota final (opcional; se deixar vazia, será calculada pela soma dos critérios)<input name="score" type="number" min="0" step="0.01" defaultValue={correction?.score??""} className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm"/></label>
       <label className="block text-sm font-medium text-[#34483d]">Parecer geral<textarea name="general_feedback" required rows={9} defaultValue={correction?.general_feedback||""} placeholder="Registre os pontos positivos, aspectos a melhorar e orientações ao estudante..." className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm leading-6"/></label>
       <label className="block text-sm font-medium text-[#34483d]">Arquivo corrigido (opcional — PDF, imagem ou documento, até 25 MB)<input name="correction_file" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx,application/pdf,image/jpeg,image/png,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="mt-2 block w-full rounded-xl border border-[#dce4dc] bg-white px-4 py-3 text-sm"/></label>
