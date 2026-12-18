@@ -197,3 +197,18 @@ export async function saveStudentWeeklySchedule(enrollmentId:string, serialized:
  revalidatePath("/student");
  return {success:true,saved:Number(data)||0};
 }
+
+export async function saveStudentDailyTasks(enrollmentId:string,serialized:string){
+ const {supabase,user,role}=await mentorClient();
+ if(!enrollmentId) throw new Error("Aluno não identificado.");
+ await verifyEnrollment(supabase,enrollmentId,user.id,role);
+ let tasks:unknown;
+ try{tasks=JSON.parse(serialized);}catch{throw new Error("A lista de atividades é inválida.");}
+ if(!Array.isArray(tasks)||tasks.length>200) throw new Error("O limite é de 200 atividades por aluno.");
+ const {data,error}=await supabase.rpc("mentor_save_student_daily_tasks",{
+  target_enrollment_id:enrollmentId,target_tasks:tasks
+ });
+ if(error) throw new Error(error.message);
+ revalidatePath("/mentor"); revalidatePath("/student/mentoria"); revalidatePath("/student");
+ return {saved:Number(data)||0};
+}
