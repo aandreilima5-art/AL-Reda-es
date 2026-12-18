@@ -39,7 +39,8 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
   ? await s.from("profiles").select("id,full_name").in("id",studentIds)
   : {data:[] as any[]};
  const nameById=new Map((studentProfiles||[]).map((x:any)=>[x.id,x.full_name]));
- const resolvedSearchParams=await searchParams;\n const selectedId=resolvedSearchParams?.aluno;
+ const resolvedSearchParams=await searchParams;
+ const selectedId=resolvedSearchParams?.aluno;
  const selected=selectedId?rows.find((r:any)=>r.id===selectedId):null;
  if(selectedId&&!selected) notFound();
  let study:any=null,goals:any[]=[],sessions:any[]=[];
