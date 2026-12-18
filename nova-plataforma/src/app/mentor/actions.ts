@@ -166,7 +166,7 @@ export async function completeMentorshipSession(fd:FormData){
 }
 
 export async function saveWeeklyAvailabilityBatch(serialized: string) {
- const {supabase,user}=await mentorClient();
+ const {supabase}=await mentorClient();
  let entries:unknown;
  try { entries=JSON.parse(serialized); } catch { throw new Error("A lista de horários está inválida."); }
  if(!Array.isArray(entries)||entries.length>100) throw new Error("Ajuste a quantidade de faixas (máximo de 100).");
