@@ -50,9 +50,10 @@ export default async function StudentMentorshipPage(){
    s.from("mentorship_goals").select("*").eq("enrollment_id",active.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",active.id).order("scheduled_at"),
    s.from("mentorship_session_requests").select("*").eq("enrollment_id",active.id).order("created_at",{ascending:false}),
-   active.mentor_id?s.from("mentorship_weekly_availability").select("*").eq("mentor_id",active.mentor_id).eq("active",true).order("weekday").order("starts_at"):Promise.resolve({data:[],error:null})
+   active.mentor_id?s.from("mentorship_weekly_availability").select("*").eq("mentor_id",active.mentor_id).eq("active",true).order("weekday").order("starts_at"):Promise.resolve({data:[],error:null}),
+   s.from("mentorship_study_schedule_items").select("weekday,starts_at,ends_at,subject,activity,notes").eq("enrollment_id",active.id).order("weekday").order("starts_at")
   ]);
-  study=a.data;goals=b.data||[];sessions=c.data||[];requests=d.data||[];windows=e.data||[];
+  study=a.data;goals=b.data||[];sessions=c.data||[];requests=d.data||[];windows=e.data||[];schedule=f.data||[];
  }
  const slots=active?.mentor_id?buildAvailableSlots(windows,new Date()):[];
  const requestStatus:any={pending:"Aguardando confirmação",approved:"Confirmada",rejected:"Recusada",cancelled:"Cancelada"};
