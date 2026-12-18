@@ -1,7 +1,7 @@
 "use client";
 
 import {useMemo,useState} from "react";
-import {saveStudentWeeklySchedule} from "../actions";
+import {saveStudentWeeklySchedule} from "./actions";
 
 type Item={id?:string;weekday:number;starts_at:string;ends_at:string;subject:string;activity?:string|null;notes?:string|null};
 const DAYS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
@@ -20,7 +20,7 @@ export default function WeeklyStudyCalendar({enrollmentId,initial}:{enrollmentId
   const map=new Map<string,Item>();
   for(const item of items){
    const start=item.starts_at.slice(0,5),end=item.ends_at.slice(0,5);
-   let cursor=TIMES.indexOf(start);
+   const cursor=TIMES.indexOf(start);
    if(cursor<0)continue;
    const endIndex=TIMES.indexOf(end);
    const stop=endIndex<0?TIMES.length:endIndex;
