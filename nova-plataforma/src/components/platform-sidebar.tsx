@@ -33,14 +33,18 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     { data: monitor },
     { data: instructor },
     { data: privateTeacher },
-    { data: mentorAccess }
+    { data: mentorAccess },
+    { data: mentorshipAccessRows },
+    { data: mentorshipCreditRows }
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     supabase.from("corrector_profiles").select("is_available").eq("profile_id", user.id).maybeSingle(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1),
     supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("mentor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
+    supabase.from("mentor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+    supabase.from("mentorship_enrollments").select("id").eq("student_id", user.id).limit(1),
+    supabase.from("mentorship_credit_transactions").select("amount_delta").eq("student_id", user.id)
   ]);
 
   const role = profile?.role || "student";
@@ -50,6 +54,9 @@ export default async function PlatformSidebar({ children }: { children: React.Re
   const instructorEnabled = (instructor?.length ?? 0) > 0;
   const privateTeacherEnabled = privateTeacher?.is_enabled === true;
   const mentorEnabled = mentorAccess?.is_enabled === true;
+  const mentorshipCreditBalance = (mentorshipCreditRows || []).reduce((sum, row) => sum + Number(row.amount_delta || 0), 0);
+  // A student gains access after the first mentorship purchase and keeps it even after spending all credits.
+  const studentHasMentorshipAccess = (mentorshipAccessRows || []).length > 0 || mentorshipCreditBalance > 0;
 
   let groups: NavGroup[];
   if (role === "admin") {
@@ -90,7 +97,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
         { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
         { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
-        { label: "Mentoria", href: "/student/mentoria", icon: "✧" },
+        ...(studentHasMentorshipAccess ? [{ label: "Mentoria", href: "/student/mentoria", icon: "✧" }] : []),
         { label: "Notificações", href: "/student/notificacoes", icon: "♧" },
         { label: "Planos e créditos", href: "/planos", icon: "◉" }
       ]
