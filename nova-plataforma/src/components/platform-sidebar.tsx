@@ -32,13 +32,15 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     { data: corrector },
     { data: monitor },
     { data: instructor },
-    { data: privateTeacher }
+    { data: privateTeacher },
+    { data: mentorAccess }
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     supabase.from("corrector_profiles").select("is_available").eq("profile_id", user.id).maybeSingle(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1),
-    supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
+    supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+    supabase.from("mentor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
   ]);
 
   const role = profile?.role || "student";
@@ -47,6 +49,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
   const monitorEnabled = monitor?.is_enabled === true;
   const instructorEnabled = (instructor?.length ?? 0) > 0;
   const privateTeacherEnabled = privateTeacher?.is_enabled === true;
+  const mentorEnabled = mentorAccess?.is_enabled === true;
 
   let groups: NavGroup[];
   if (role === "admin") {
@@ -96,7 +99,8 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
       ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
       ...(instructorEnabled ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : []),
-      ...(privateTeacherEnabled ? [{ label: "Aulas particulares como professor", href: "/professor", icon: "◎" }] : [])
+      ...(privateTeacherEnabled ? [{ label: "Aulas particulares como professor", href: "/professor", icon: "◎" }] : []),
+      ...(mentorEnabled ? [{ label: "Ambiente de mentoria", href: "/mentor", icon: "✧" }] : [])
     ];
     if (secondaryItems.length) groups.push({ title: "Outros ambientes", items: secondaryItems });
   } else {
@@ -108,7 +112,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
         ...(instructorEnabled ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),
         ...(privateTeacherEnabled ? [{ label: "Aulas particulares", href: "/professor", icon: "◎" }] : []),
-        ...(role === "mentor" ? [{ label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])
+        ...(mentorEnabled || role === "mentor" ? [{ label: "Mentoria", href: "/mentor", icon: "✧" }, { label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])
       ]
     }];
   }
