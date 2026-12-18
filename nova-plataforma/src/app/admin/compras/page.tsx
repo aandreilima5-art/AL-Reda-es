@@ -120,8 +120,6 @@ export default async function AdminComprasPage() {
             </article>;
           })}
         </div>
-
-          </div>
         </details> : null}
       </section>
     </div>
