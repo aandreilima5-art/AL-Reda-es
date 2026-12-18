@@ -25,17 +25,27 @@ export async function saveCorrection(formData:FormData) {
   const status=String(formData.get("status")||"draft");
   const feedback=String(formData.get("general_feedback")||"").trim();
   const scoreRaw=String(formData.get("score")||"").trim();
-  const competenceKeys=["c1_score","c2_score","c3_score","c4_score","c5_score"] as const;
-  const competenceScores=Object.fromEntries(competenceKeys.map(key=>{const raw=String(formData.get(key)||"").trim();const value=raw===""?null:Number(raw);if(value!==null&&(!Number.isFinite(value)||value<0||value>200)) throw new Error("Cada competência deve receber uma nota entre 0 e 200.");return [key,value];}));
+  const rubricId=String(formData.get("rubric_id")||"").trim();
+  const criterionEntries=[...formData.entries()].filter(([key])=>key.startsWith("criterion_"));
+  const requestedScores=Object.fromEntries(criterionEntries.map(([key,value])=>[key.slice(10),String(value).trim()]));
   const uploaded=formData.get("correction_file");
   const file=uploaded instanceof File&&uploaded.size>0?uploaded:null;
   if(!assignmentId||!essayId) throw new Error("Identificação da redação inválida.");
   if(!["draft","in_progress","completed"].includes(status)) throw new Error("Status de correção inválido.");
   const score=scoreRaw===""?null:Number(scoreRaw);
-  if(score!==null&&(!Number.isFinite(score)||score<0||score>1000)) throw new Error("Pontuação inválida.");
+  if(score!==null&&(!Number.isFinite(score)||score<0)) throw new Error("Pontuação inválida.");
   if(status==="completed"&&!feedback) throw new Error("Inclua um parecer geral antes de concluir a correção.");
   if(file&&(file.size>MAX_FILE_SIZE||!ALLOWED_TYPES.has(file.type))) throw new Error("O arquivo deve ser PDF, JPG, PNG, TXT, DOC ou DOCX e ter até 25 MB.");
   const {supabase,user}=await requireCorrector();
+  if(!rubricId) throw new Error("Selecione o modelo de correção.");
+  const {data:rubric,error:rubricError}=await supabase.from("essay_rubrics").select("id,title,max_score,instructions,rubric_criteria(id,title,description,max_score,sort_order)").eq("id",rubricId).eq("is_active",true).single();
+  if(rubricError||!rubric) throw new Error("O modelo selecionado não está disponível.");
+  const criteria=(rubric.rubric_criteria||[]) as Array<{id:string;title:string;max_score:number;description:string|null;sort_order:number}>;
+  const scoreRows=criteria.map(c=>{const raw=requestedScores[c.id]||"";const value=raw===""?null:Number(raw);if(value!==null&&(!Number.isFinite(value)||value<0||value>Number(c.max_score))) throw new Error(`Nota inválida para ${c.title}.`);return {criterion_id:c.id,title:c.title,score:value,max_score:Number(c.max_score)};});
+  const completedScores=scoreRows.every(x=>x.score!==null);
+  const calculatedScore=completedScores?scoreRows.reduce((sum,x)=>sum+(x.score||0),0):null;
+  if(score!==null&&score>Number(rubric.max_score)) throw new Error("A nota final ultrapassa o limite deste modelo.");
+  const finalScore=score===null?calculatedScore:score;
   const {data:assignment,error:assignmentError}=await supabase.from("essay_assignments")
     .select("id,essay_id,corrector_id,status").eq("id",assignmentId).eq("essay_id",essayId)
     .eq("corrector_id",user.id).eq("status","active").single();
@@ -82,8 +92,9 @@ export async function saveCorrection(formData:FormData) {
     storagePath=nextPath;
   }
   const payload={
-    status,score,general_feedback:feedback||null,
-    ...competenceScores,
+    status,score:finalScore,general_feedback:feedback||null,
+    rubric_id:rubricId,criterion_scores:scoreRows,
+    rubric_snapshot:{id:rubric.id,title:rubric.title,max_score:Number(rubric.max_score),instructions:rubric.instructions,criteria:criteria.map(c=>({id:c.id,title:c.title,description:c.description,max_score:Number(c.max_score),sort_order:c.sort_order}))},
     correction_storage_path:storagePath,
     started_at:startedAt||(status==="draft"?null:new Date().toISOString()),
     completed_at:status==="completed"?new Date().toISOString():null
