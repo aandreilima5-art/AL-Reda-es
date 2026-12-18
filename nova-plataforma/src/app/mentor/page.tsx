@@ -45,9 +45,9 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  const selectedId=resolvedSearchParams?.aluno;
  const selected=selectedId?rows.find((r:any)=>r.id===selectedId):null;
  if(selectedId&&!selected) notFound();
- let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],performance:any={essays:[],simulados:[],alerts:[]};
+ let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],performance:any={essays:[],simulados:[],alerts:[]};
  if(selected){
-  const [a,b,c,d,e]=await Promise.all([
+  const [a,b,c,d,e,f]=await Promise.all([
    s.from("mentorship_study_plans").select("*").eq("enrollment_id",selected.id).maybeSingle(),
    s.from("mentorship_goals").select("*").eq("enrollment_id",selected.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",selected.id).order("scheduled_at",{ascending:false}),
@@ -113,7 +113,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
      </section>
     </div>
     <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
-     <WeeklyStudyCalendar enrollmentId={selected.id} initial={schedule}/>
+     <WeeklyStudyCalendar enrollmentId={selected.id} initial={schedule} initialTasks={dailyTasks}/>
     <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Desempenho acadêmico</p><h2 className="mt-1 text-xl font-bold">Redações e simulados</h2><p className="mt-1 text-sm text-[#718080]">O mentor visualiza notas e devolutivas, sem acesso aos textos originais ou arquivos enviados.</p></div>{performance.alerts?.length?<span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">{performance.alerts.length} alerta(s) de regressão</span>:null}</div>
      {performance.alerts?.length?<div className="mt-4 space-y-2">{performance.alerts.map((a:any)=><div key={a.id} className="rounded-xl border border-red-200 bg-red-50 p-3"><p className="text-sm font-semibold text-red-800">Regressão em {a.source_type==="essay"?"redação":"simulado"}</p><p className="mt-1 text-xs text-red-700">Nota anterior: {a.previous_score} · Nota atual: {a.current_score} · Variação: {a.difference}</p></div>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-sm text-[#718080]">Nenhuma regressão identificada nos resultados registrados.</p>}
