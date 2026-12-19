@@ -49,8 +49,8 @@ export default async function PixPurchasePage({ params, searchParams }: { params
           <p className="mt-1 text-xs font-medium text-[#756B83]">Total {money(optionPrice)}</p>
         </> : <p className="text-3xl font-extrabold text-[#8245A7]">{money(optionPrice)}{option.code.includes("recurring") ? <span className="ml-1 text-sm font-semibold text-[#8A70B8]">/ mês</span> : null}</p>}
         {option.is_on_sale ? <p className="mt-1 text-sm font-semibold text-[#75439A]">Você economiza {money(option.code === "monthly_recurring" ? Number(option.original_price) - optionPrice : option.code === "annual_recurring" ? (Number(option.original_price) - optionPrice) * 12 : Number(option.original_price) - optionPrice)}{option.code === "monthly_recurring" ? " por mês" : option.code === "annual_recurring" ? " no ano" : " no total"}</p> : null}
-      </div> : <div className="mt-5"><p className="text-3xl font-extrabold text-[#174638]">{money(Number(product.price))}</p></div>}
-      {!option ? <div className="mt-3 space-y-2 text-sm text-[#53645a]">
+      </div> : availableOptions.length ? null : <div className="mt-5"><p className="text-3xl font-extrabold text-[#174638]">{money(Number(product.price))}</p></div>}
+      {!option && !availableOptions.length ? <div className="mt-3 space-y-2 text-sm text-[#53645a]">
         {product.essay_credits > 0 ? <p className="font-semibold text-[#174638]">{product.essay_credits} correções de redação</p> : null}
         {product.monitoring_credits > 0 ? <p>{product.monitoring_credits} créditos de monitoria incluídos</p> : null}
         {product.mentorship_credits > 0 ? <p>{product.mentorship_credits} créditos de mentoria</p> : null}
@@ -58,8 +58,8 @@ export default async function PixPurchasePage({ params, searchParams }: { params
       </div> : null}
 
       {!option && availableOptions.length ? <div className="mt-7 rounded-2xl border border-[#e5d9f0] bg-[#fcf9ff] p-5"><h2 className="font-semibold text-[#50386A]">Outras modalidades de pagamento</h2><p className="mt-1 text-sm text-[#756B83]">Escolha a forma de pagamento que melhor funciona para você.</p><div className="mt-4 space-y-3">{availableOptions.map((item: PaymentOption) => { const value = Number(item.is_on_sale && item.sale_price != null ? item.sale_price : item.price); const count = Math.max(1, Number(item.installment_count || 12)); const recurring = item.code === "monthly_recurring" || item.code === "annual_recurring"; return <div key={item.id} className="rounded-xl border border-[#e5d9f0] bg-white p-4"><p className="font-semibold text-[#50386A]">{item.title}</p><p className="mt-1 text-xs text-[#756B83]">{item.monthly_mentorship_credits} crédito(s) liberados por mês</p>{item.is_on_sale ? <p className="mt-2 text-xs text-[#8A70B8] line-through">{item.code === "annual_installment" ? count+"x de "+money(Number(item.original_price)/count) : money(Number(item.original_price))+(recurring ? " / mês" : "")}</p> : null}<p className="mt-1 text-xl font-extrabold text-[#8245A7]">{item.code === "annual_installment" ? count+"x de "+money(value/count) : money(value)+(recurring ? " / mês" : "")}</p><Link href={"/planos/comprar/"+product.id+"?optionId="+item.id} className="mt-3 inline-flex rounded-lg bg-[#8A70B8] px-4 py-2.5 text-sm font-semibold text-white">Escolher esta modalidade</Link></div>; })}</div></div> : null}
-      {!user ? <div className="mt-7 rounded-xl border border-[#dce4dc] p-5"><p className="text-sm text-[#53645a]">Para comprar, primeiro crie sua conta gratuita de aluno ou entre em uma conta existente.</p><div className="mt-4 flex flex-wrap gap-3"><Link href={`/cadastro?next=${encodeURIComponent(checkoutPath)}`} className="rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Criar conta</Link><Link href={`/login?next=${encodeURIComponent(checkoutPath)}`} className="rounded-xl border border-[#cbd8cd] px-4 py-3 text-sm font-semibold text-[#174638]">Entrar</Link></div></div> :
-      <div className="mt-7 rounded-2xl border border-[#dce4dc] p-5">
+      {!user && (option || !availableOptions.length) ? <div className="mt-7 rounded-xl border border-[#dce4dc] p-5"><p className="text-sm text-[#53645a]">Para comprar, primeiro crie sua conta gratuita de aluno ou entre em uma conta existente.</p><div className="mt-4 flex flex-wrap gap-3"><Link href={`/cadastro?next=${encodeURIComponent(checkoutPath)}`} className="rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Criar conta</Link><Link href={`/login?next=${encodeURIComponent(checkoutPath)}`} className="rounded-xl border border-[#cbd8cd] px-4 py-3 text-sm font-semibold text-[#174638]">Entrar</Link></div></div> :
+      {(option || !availableOptions.length) ? <div className="mt-7 rounded-2xl border border-[#dce4dc] p-5">
         <h2 className="font-semibold text-[#174638]">Pagamento seguro pelo Asaas</h2>
         <p className="mt-2 text-sm leading-6 text-[#68756d]">Você será direcionado ao ambiente seguro do Asaas. Os créditos serão liberados conforme a modalidade escolhida e após a confirmação da cobrança.</p>
         <form action={startAsaasCardCheckout} className="mt-4 space-y-4">
@@ -82,9 +82,9 @@ export default async function PixPurchasePage({ params, searchParams }: { params
           <p className="text-xs leading-5 text-[#68756d]">O desconto será validado antes da cobrança. Cupons de bolsa integral ainda precisam ser ativados pela equipe para esta nova modalidade.</p>
           <button className="w-full rounded-xl bg-[#174638] px-5 py-3.5 text-sm font-semibold text-white">Aceitar e continuar para pagamento</button>
         </form>
-      </div>}
+      </div> : null}
 
-      {!option && user ? <>
+      {!option && !availableOptions.length && user ? <>
         <div className="mt-7 rounded-2xl bg-[#f3f6f1] p-5">
           <h2 className="font-semibold text-[#174638]">Dados para transferência</h2>
           {pix?.pix_key ? <><p className="mt-3 text-sm text-[#53645a]">Chave PIX ({pix.pix_key_type || "tipo não informado"})</p><p className="mt-1 break-all text-lg font-semibold text-[#174638]">{pix.pix_key}</p>{pix.pix_holder ? <p className="mt-2 text-sm text-[#53645a]">Titular: {pix.pix_holder}</p> : null}{pix.pix_bank ? <p className="text-sm text-[#53645a]">Instituição: {pix.pix_bank}</p> : null}</> : <p className="mt-3 text-sm text-[#68756d]">Os dados do PIX ainda não foram configurados. Entre em contato com o administrador.</p>}
