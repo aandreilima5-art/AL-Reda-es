@@ -78,7 +78,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   selected_product public.billing_products%rowtype;
   selected_option public.billing_product_payment_options%rowtype;
@@ -126,13 +126,13 @@ begin
   new.discount_amount_snapshot := round(selected_product.price * coalesce(new.discount_percent_snapshot,0) / 100.0, 2);
   return new;
 end;
-$;
+$$;
 
 -- Do not attach unrelated product wallets to a mentorship-only payment option.
 create or replace function public.snapshot_new_wallets_billing_payment()
 returns trigger
 language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if new.payment_option_id is not null then
     new.private_lesson_credits_snapshot := 0;
@@ -144,7 +144,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.snapshot_new_wallets_billing_payment() from public, anon, authenticated;
 
 create or replace function public.create_asaas_mentorship_checkout_order(
@@ -299,7 +299,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   current_mentor uuid;
 begin
@@ -338,7 +338,7 @@ begin
   on conflict (billing_payment_id) where billing_payment_id is not null do nothing;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.release_due_mentorship_credits()
 returns integer
