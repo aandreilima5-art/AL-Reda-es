@@ -23,8 +23,8 @@ export async function createInteractiveSession(formData: FormData) {
   if (title.length < 3 || title.length > 140 || !startsAt || !endsAt) {
     redirect("/monitoria-interativa?error=invalid");
   }
-  const start = new Date(startsAt);
-  const end = new Date(endsAt);
+  const start = new Date(startsAt + ":00-03:00");
+  const end = new Date(endsAt + ":00-03:00");
   if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) {
     redirect("/monitoria-interativa?error=invalid");
   }
