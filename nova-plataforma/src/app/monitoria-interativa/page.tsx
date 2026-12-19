@@ -18,7 +18,7 @@ export default async function InteractiveMonitoringPanel({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const [{ data: profile }, { data: access }] = await Promise.all([
-    supabase.from("profiles").select("full_name").eq("id", user.id).single(),
+    supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
     supabase.from("corrector_profiles").select("profile_id").eq("profile_id", user.id).maybeSingle()
   ]);
   if (profile?.role !== "corrector" || !access?.profile_id) redirect("/");
