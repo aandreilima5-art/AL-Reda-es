@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { adjustStudentCredits, setStudentMonitoringLimit, adjustStudentAccompanimentCredits } from "./actions";
+import { adjustStudentCredits, setStudentMonitoringLimit, adjustStudentAccompanimentCredits, adjustStudentPrivateLessonCredits, adjustStudentInteractiveMonitoringCredits } from "./actions";
 
 export default async function AdminCreditsPage({ searchParams }: { searchParams: Promise<{ updated?: string; limit_updated?: string; accompaniment_updated?: string }> }) {
   const supabase = await createSupabaseServerClient();
@@ -10,11 +10,11 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
   const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "admin") redirect("/");
 
-  const [{ data: students, error: studentsError }, { data: ledger, error: ledgerError }, { data: monitoringLedger, error: monitoringError }, { data: accompanimentLedger, error: accompanimentError }] = await Promise.all([
+  const [{ data: students, error: studentsError }, { data: ledger, error: ledgerError }, { data: monitoringLedger, error: monitoringError }, { data: accompanimentLedger, error: accompanimentError }, { data: privateLessonLedger, error: privateLessonError }, { data: interactiveLedger, error: interactiveError }] = await Promise.all([
     supabase.from("profiles").select("id,full_name,created_at").eq("role", "student").order("full_name", { ascending: true }).limit(500),
     supabase.from("essay_credit_transactions").select("id,student_id,transaction_type,amount_delta,description,created_at").order("created_at", { ascending: false }).limit(5000),
     supabase.from("monitoring_credit_transactions").select("student_id,amount_delta,transaction_type").limit(10000),
-    supabase.from("accompaniment_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000)
+    supabase.from("accompaniment_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000),\n    supabase.from("private_lesson_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000),\n    supabase.from("interactive_monitoring_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000)
   ]);
   const balance = new Map<string, number>();
   for (const item of ledger || []) balance.set(item.student_id, (balance.get(item.student_id) || 0) + Number(item.amount_delta));
@@ -26,7 +26,7 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
   }
   const accompanimentBalance = new Map<string, number>();
   for (const item of accompanimentLedger || []) accompanimentBalance.set(item.student_id, (accompanimentBalance.get(item.student_id) || 0) + Number(item.amount_delta));
-  const names = new Map((students || []).map(student => [student.id, student.full_name || "Aluno sem nome"]));
+  const privateLessonBalance = new Map<string, number>();\n  for (const item of privateLessonLedger || []) privateLessonBalance.set(item.student_id, (privateLessonBalance.get(item.student_id) || 0) + Number(item.amount_delta));\n  const interactiveBalance = new Map<string, number>();\n  for (const item of interactiveLedger || []) interactiveBalance.set(item.student_id, (interactiveBalance.get(item.student_id) || 0) + Number(item.amount_delta));\n  const names = new Map((students || []).map(student => [student.id, student.full_name || "Aluno sem nome"]));
   const params = await searchParams;
 
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
@@ -35,19 +35,33 @@ export default async function AdminCreditsPage({ searchParams }: { searchParams:
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão financeira</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Créditos e limite de monitorias</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Correção, monitoria de redação, acompanhamento de simulados e mentoria possuem carteiras independentes. Você pode conceder ou retirar créditos de acompanhamento manualmente.</p>
       {params.updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Ajuste de créditos registrado com sucesso.</p> : null}
       {params.limit_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Limite de monitorias atualizado com sucesso.</p> : null}
-      {params.accompaniment_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de acompanhamento ajustados com sucesso.</p> : null}
+      {params.accompaniment_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de acompanhamento ajustados com sucesso.</p> : null}\n      {params.private_lesson_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de aula particular ajustados com sucesso.</p> : null}\n      {params.interactive_monitoring_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de monitoria interativa ajustados com sucesso.</p> : null}
       {studentsError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{studentsError.message}</p> : null}
-      {ledgerError || monitoringError || accompanimentError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar todos os extratos de créditos.</p> : null}
+      {ledgerError || monitoringError || accompanimentError || privateLessonError || interactiveError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar todos os extratos de créditos.</p> : null}
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
         <h2 className="text-lg font-semibold text-[#174638]">Saldo e limites por aluno</h2>
         <div className="mt-5 space-y-4">{(students || []).map(student => <article key={student.id} className="rounded-xl border border-[#e6ebe5] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-[#174638]">{student.full_name || "Aluno sem nome"}</h3><p className="mt-1 text-xs text-[#879187]">Créditos de correção: <strong className="text-[#477763]">{balance.get(student.id) || 0} crédito(s)</strong> · Acompanhamento de simulados: <strong className="text-[#477763]">{accompanimentBalance.get(student.id) || 0} crédito(s)</strong> · Limite máximo: <strong className="text-[#477763]">{(monitoringLimit.get(student.id) || 0) + (monitoringBookings.get(student.id) || 0)}</strong> · Agendadas: <strong className="text-[#477763]">{monitoringBookings.get(student.id) || 0}</strong> · Restantes: <strong className="text-[#477763]">{monitoringLimit.get(student.id) || 0}</strong></p></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-[#174638]">{student.full_name || "Aluno sem nome"}</h3><p className="mt-1 text-xs text-[#879187]">Créditos de correção: <strong className="text-[#477763]">{balance.get(student.id) || 0} crédito(s)</strong> · Acompanhamento de simulados: <strong className="text-[#477763]">{accompanimentBalance.get(student.id) || 0}</strong> · Aula particular: <strong className="text-[#477763]">{privateLessonBalance.get(student.id) || 0}</strong> · Monitoria interativa: <strong className="text-[#477763]">{interactiveBalance.get(student.id) || 0}</strong> · Limite máximo: <strong className="text-[#477763]">{(monitoringLimit.get(student.id) || 0) + (monitoringBookings.get(student.id) || 0)}</strong> · Agendadas: <strong className="text-[#477763]">{monitoringBookings.get(student.id) || 0}</strong> · Restantes: <strong className="text-[#477763]">{monitoringLimit.get(student.id) || 0}</strong></p></div></div>
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <form action={adjustStudentAccompanimentCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4 lg:col-span-2">
               <input type="hidden" name="student_id" value={student.id}/>
               <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de acompanhamento de simulados</p>
               <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="accompaniment_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label><label className="text-xs font-medium text-[#53645a]">Motivo<input name="accompaniment_reason" required minLength={4} maxLength={240} placeholder="Ex.: cortesia por participação" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label></div>
               <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de acompanhamento</button>
+            </form>
+            <form action={adjustStudentPrivateLessonCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4">
+              <input type="hidden" name="student_id" value={student.id}/>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de aula particular</p>
+              <label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="private_lesson_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
+              <label className="text-xs font-medium text-[#53645a]">Motivo<input name="private_lesson_reason" required minLength={4} maxLength={240} placeholder="Motivo do ajuste" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
+              <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de aula particular</button>
+            </form>
+            <form action={adjustStudentInteractiveMonitoringCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4">
+              <input type="hidden" name="student_id" value={student.id}/>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de monitoria interativa</p>
+              <label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="interactive_monitoring_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
+              <label className="text-xs font-medium text-[#53645a]">Motivo<input name="interactive_monitoring_reason" required minLength={4} maxLength={240} placeholder="Motivo do ajuste" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
+              <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de monitoria interativa</button>
             </form>
             <form action={adjustStudentCredits} className="grid gap-3">
               <input type="hidden" name="student_id" value={student.id}/>
