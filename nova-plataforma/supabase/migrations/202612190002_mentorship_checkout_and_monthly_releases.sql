@@ -31,7 +31,7 @@ begin
     from public.billing_product_payment_options o
     where o.id = new.payment_option_id
       and o.product_id = new.product_id
-      and o.is_active = true;
+      and (o.is_active = true or new.subscription_id is not null);
     if not found then raise exception 'Modalidade de pagamento indisponível.'; end if;
     if selected_product.mentorship_credits < 1
        or selected_product.display_location not in ('mentoria','both') then
