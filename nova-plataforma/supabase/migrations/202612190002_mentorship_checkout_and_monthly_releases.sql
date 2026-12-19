@@ -293,6 +293,53 @@ $$;
 revoke all on function public.create_asaas_mentorship_checkout_order(uuid,text,uuid,uuid) from public, anon;
 grant execute on function public.create_asaas_mentorship_checkout_order(uuid,text,uuid,uuid) to authenticated;
 
+-- A recurring subscription creates one enrollment, not one new enrollment per monthly charge.
+create or replace function public.create_mentorship_enrollment_after_payment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  current_mentor uuid;
+begin
+  if new.status <> 'paid'::public.billing_payment_status
+     or coalesce(new.mentorship_credits_snapshot, 0) <= 0 then
+    return new;
+  end if;
+
+  if new.subscription_id is not null and exists (
+    select 1
+    from public.mentorship_enrollments e
+    join public.billing_payments p on p.id = e.billing_payment_id
+    where p.subscription_id = new.subscription_id
+  ) then
+    return new;
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.student_id::text, 8719)
+  );
+  select e.mentor_id into current_mentor
+  from public.mentorship_enrollments e
+  where e.student_id = new.student_id and e.status = 'active'
+    and e.mentor_id is not null
+  order by e.created_at desc limit 1;
+
+  insert into public.mentorship_enrollments (
+    student_id, mentor_id, status, billing_payment_id, billing_product_id,
+    created_by, starts_at
+  ) values (
+    new.student_id, current_mentor,
+    case when current_mentor is null then 'pending' else 'active' end,
+    new.id, new.product_id, new.student_id,
+    case when current_mentor is null then null else coalesce(new.paid_at, now()) end
+  )
+  on conflict (billing_payment_id) where billing_payment_id is not null do nothing;
+  return new;
+end;
+$;
+
 create or replace function public.release_due_mentorship_credits()
 returns integer
 language plpgsql
