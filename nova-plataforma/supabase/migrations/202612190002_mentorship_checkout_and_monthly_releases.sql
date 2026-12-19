@@ -229,9 +229,6 @@ begin
   end if;
 
   if selected_discount = 100 then
-    if selected_option.code in ('monthly_recurring','annual_recurring') then
-      raise exception 'A bolsa integral pode ser aplicada às modalidades anuais de compra fechada, não às assinaturas recorrentes.';
-    end if;
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(current_user_id::text, 8702));
     insert into public.discount_coupon_redemptions (
       coupon_id, student_id, product_id, code_snapshot, discount_percent,
@@ -252,16 +249,18 @@ begin
       'coupon-mentorship:' || created_redemption_id::text || ':1'
     ) on conflict (idempotency_key) do nothing;
 
-    for month_number in 2..12 loop
-      insert into public.mentorship_credit_release_schedule (
-        student_id, payment_id, coupon_redemption_id, payment_option_id,
-        release_month, credits, release_at
-      ) values (
-        current_user_id, null, created_redemption_id, selected_option.id,
-        month_number, selected_option.monthly_mentorship_credits,
-        now() + ((month_number - 1) * interval '1 month')
-      ) on conflict (coupon_redemption_id, release_month) do nothing;
-    end loop;
+    if selected_option.commitment_months = 12 then
+      for month_number in 2..12 loop
+        insert into public.mentorship_credit_release_schedule (
+          student_id, payment_id, coupon_redemption_id, payment_option_id,
+          release_month, credits, release_at
+        ) values (
+          current_user_id, null, created_redemption_id, selected_option.id,
+          month_number, selected_option.monthly_mentorship_credits,
+          now() + ((month_number - 1) * interval '1 month')
+        ) on conflict (coupon_redemption_id, release_month) do nothing;
+      end loop;
+    end if;
 
     insert into public.mentorship_enrollments (
       student_id, mentor_id, status, billing_product_id, created_by, starts_at
