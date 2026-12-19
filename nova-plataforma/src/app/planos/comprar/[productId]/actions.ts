@@ -86,7 +86,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
   let optionCode: string | null = null;
   if (paymentOptionId) {
     const { data: option, error: optionError } = await supabase.from("billing_product_payment_options")
-      .select("id,product_id,code,title,requires_contract,commitment_months,monthly_mentorship_credits,installment_count,is_active")
+      .select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,requires_contract,commitment_months,monthly_mentorship_credits,installment_count,is_active")
       .eq("id", paymentOptionId).eq("product_id", product.id).eq("is_active", true).single();
     if (optionError || !option) throw new Error("A modalidade escolhida não está mais disponível.");
 
@@ -104,6 +104,11 @@ export async function startAsaasCardCheckout(formData: FormData) {
       const signerDocument = String(formData.get("signer_document") || "").trim();
       const accepted = formData.get("accept_contract") === "on";
       if (!accepted || signerName.length < 5) throw new Error("Leia e aceite o contrato anual, informando seu nome completo.");
+      const configuredPrice = Number(option.is_on_sale ? option.sale_price : option.price);
+      const priceText = configuredPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const priceClause = option.code === "annual_recurring"
+        ? "Preço mensal: " + priceText + ". Compromisso total de 12 cobranças mensais, sujeito aos descontos de cupom efetivamente validados no checkout."
+        : "Preço total da contratação anual: " + priceText + (option.code === "annual_installment" ? " em até " + option.installment_count + " parcelas no cartão." : " em pagamento à vista.") + (couponCode ? " Cupom sujeito à validação no checkout." : "");
       const contractText = [
         "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE MENTORIA — REDAÇÕES S.A.",
         "Versão 1.0",
@@ -111,10 +116,10 @@ export async function startAsaasCardCheckout(formData: FormData) {
         "Plano: " + product.title,
         "Modalidade: " + option.title,
         "Prazo de compromisso: 12 meses.",
-        "Preço contratado: " + (couponCode ? "valor sujeito à validação do cupom informado no checkout" : "conforme preço exibido nesta modalidade"),
+        priceClause,
         "Créditos: " + option.monthly_mentorship_credits + " crédito(s) de mentoria liberados por mês após a confirmação da cobrança ou conforme calendário da modalidade anual.",
-        "Cobrança: " + (option.code === "annual_recurring" ? "recorrente mensal durante o compromisso de 12 meses." : option.code === "annual_installment" ? "compra anual parcelada, sem renovação automática." : "compra anual à vista, sem renovação automática."),
-        "O cancelamento, a inadimplência, a suspensão de serviços e eventuais reembolsos observarão os termos comerciais e a legislação aplicável. O contratante declara que leu e concorda com este instrumento eletrônico.",
+        "Cobrança: " + (option.code === "annual_recurring" ? "recorrente mensal durante o compromisso de 12 meses, com encerramento programado após a décima segunda cobrança." : option.code === "annual_installment" ? "compra anual parcelada, sem renovação automática." : "compra anual à vista, sem renovação automática."),
+        "O cancelamento antecipado, a inadimplência, a suspensão de serviços e eventuais reembolsos observarão as condições comerciais apresentadas no checkout e a legislação aplicável. O contratante declara que leu e concorda com este instrumento eletrônico.",
         "A assinatura eletrônica é registrada com identificação da conta, data e hora, endereço IP quando disponível, agente do navegador e resumo criptográfico SHA-256 deste documento."
       ].join("\n");
       const agreementHash = createHash("sha256").update(contractText).digest("hex");
