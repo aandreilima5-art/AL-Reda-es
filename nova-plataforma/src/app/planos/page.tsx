@@ -4,6 +4,7 @@ import PlansCatalog from "./plans-catalog";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type Course = { id: string; title: string; slug: string; description: string | null };
+type PaymentOption = { id: string; product_id: string; code: string; title: string; price: number | string; original_price: number | string; is_on_sale: boolean; sale_price: number | string | null; monthly_mentorship_credits: number; installment_count: number | null };
 type Product = {
   id: string; course_id: string | null; title: string; description: string | null;
   product_type: string; price: number | string; original_price: number | string | null; is_on_sale: boolean; essay_credits: number; monitoring_credits: number;
@@ -13,13 +14,14 @@ type Product = {
 
 export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; scholarship?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const [params, { data: coursesData }, { data: productsData }, { data: associationsData }] = await Promise.all([
+  const [params, { data: coursesData }, { data: productsData }, { data: associationsData }, { data: paymentOptionsData }] = await Promise.all([
     searchParams,
     supabase.from("courses").select("id,title,slug,description").eq("status", "published").eq("is_listed", true).order("title"),
     supabase.from("billing_products")
       .select("id,course_id,title,description,product_type,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,display_location")
       .eq("is_active", true).order("created_at", { ascending: false }),
-    supabase.from("billing_product_courses").select("product_id,course_id")
+    supabase.from("billing_product_courses").select("product_id,course_id"),
+    supabase.from("billing_product_payment_options").select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count").eq("is_active", true).order("display_order").order("created_at")
   ]);
 
   const publishedCourses = (coursesData || []) as Course[];
@@ -63,7 +65,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
         </div>
       </div>
 
-      <PlansCatalog courses={courses} products={products} />
+      <PlansCatalog courses={courses} products={products} paymentOptions={(paymentOptionsData || []) as PaymentOption[]} />
     </div>
   </main>;
 }
