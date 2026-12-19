@@ -123,7 +123,8 @@ create table if not exists public.mentorship_credit_release_schedule (
   released_at timestamptz,
   created_at timestamptz not null default now(),
   unique(payment_id, release_month),
-  unique(coupon_redemption_id, release_month)
+  unique(coupon_redemption_id, release_month),
+  check ((payment_id is not null and coupon_redemption_id is null) or (payment_id is null and coupon_redemption_id is not null))
 );
 create index if not exists mentorship_credit_release_due_idx
   on public.mentorship_credit_release_schedule(release_at)
