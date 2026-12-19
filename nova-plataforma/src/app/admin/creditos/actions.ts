@@ -123,3 +123,21 @@ export async function adjustStudentInteractiveMonitoringCredits(formData: FormDa
   revalidatePath("/student/monitoria-interativa");
   redirect("/admin/creditos?interactive_monitoring_updated=1");
 }
+
+export async function adjustStudentMentorshipCredits(formData: FormData) {
+  const studentId = String(formData.get("student_id") || "").trim();
+  const delta = Number(formData.get("mentorship_credits_delta"));
+  const reason = String(formData.get("mentorship_reason") || "").trim();
+  if (!studentId) throw new Error("Selecione um aluno.");
+  if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 500) throw new Error("Informe uma quantidade inteira entre -500 e 500.");
+  if (reason.length < 4 || reason.length > 240) throw new Error("Informe um motivo entre 4 e 240 caracteres.");
+  const supabase = await requireAdmin();
+  const { error } = await supabase.rpc("admin_adjust_mentorship_credits", {
+    target_student_id: studentId, credits_delta: delta, adjustment_reason: reason, request_key: randomUUID()
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin/creditos");
+  revalidatePath("/student/mentoria");
+  revalidatePath("/student/mentorias");
+  redirect("/admin/creditos?mentorship_updated=1");
+}
