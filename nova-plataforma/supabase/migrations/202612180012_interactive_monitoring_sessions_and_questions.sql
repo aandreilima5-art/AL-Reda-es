@@ -95,7 +95,7 @@ for update to authenticated using (
 
 grant select on public.interactive_monitoring_sessions, public.interactive_monitoring_questions to authenticated;
 grant insert, update on public.interactive_monitoring_sessions to authenticated;
-grant update on public.interactive_monitoring_questions to authenticated;
+revoke update on public.interactive_monitoring_questions from authenticated;\ngrant update (answer, status, answered_at, updated_at) on public.interactive_monitoring_questions to authenticated;
 
 create or replace function public.submit_interactive_monitoring_question(
   target_session_id uuid,
