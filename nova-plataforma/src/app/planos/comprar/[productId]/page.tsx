@@ -16,6 +16,10 @@ export default async function PixPurchasePage({ params, searchParams }: { params
     .eq("id", productId).eq("is_active", true).single();
   if (!product) notFound();
 
+  const { data: availableOptions = [] } = await supabase.from("billing_product_payment_options")
+    .select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count,requires_contract,commitment_months")
+    .eq("product_id", product.id).eq("is_active", true).order("display_order").order("created_at");
+
   let option: PaymentOption | null = null;
   if (optionId) {
     const { data } = await supabase.from("billing_product_payment_options")
@@ -53,6 +57,7 @@ export default async function PixPurchasePage({ params, searchParams }: { params
         {product.accompaniment_credits > 0 ? <p>{product.accompaniment_credits} créditos de acompanhamento de simulados</p> : null}
       </div> : null}
 
+      {!option && availableOptions.length ? <div className="mt-7 rounded-2xl border border-[#e5d9f0] bg-[#fcf9ff] p-5"><h2 className="font-semibold text-[#50386A]">Outras modalidades de pagamento</h2><p className="mt-1 text-sm text-[#756B83]">Escolha a forma de pagamento que melhor funciona para você.</p><div className="mt-4 space-y-3">{availableOptions.map((item: PaymentOption) => { const value = Number(item.is_on_sale && item.sale_price != null ? item.sale_price : item.price); const count = Math.max(1, Number(item.installment_count || 12)); const recurring = item.code === "monthly_recurring" || item.code === "annual_recurring"; return <div key={item.id} className="rounded-xl border border-[#e5d9f0] bg-white p-4"><p className="font-semibold text-[#50386A]">{item.title}</p><p className="mt-1 text-xs text-[#756B83]">{item.monthly_mentorship_credits} crédito(s) liberados por mês</p>{item.is_on_sale ? <p className="mt-2 text-xs text-[#8A70B8] line-through">{item.code === "annual_installment" ? count+"x de "+money(Number(item.original_price)/count) : money(Number(item.original_price))+(recurring ? " / mês" : "")}</p> : null}<p className="mt-1 text-xl font-extrabold text-[#8245A7]">{item.code === "annual_installment" ? count+"x de "+money(value/count) : money(value)+(recurring ? " / mês" : "")}</p><Link href={"/planos/comprar/"+product.id+"?optionId="+item.id} className="mt-3 inline-flex rounded-lg bg-[#8A70B8] px-4 py-2.5 text-sm font-semibold text-white">Escolher esta modalidade</Link></div>; })}</div></div> : null}
       {!user ? <div className="mt-7 rounded-xl border border-[#dce4dc] p-5"><p className="text-sm text-[#53645a]">Para comprar, primeiro crie sua conta gratuita de aluno ou entre em uma conta existente.</p><div className="mt-4 flex flex-wrap gap-3"><Link href={`/cadastro?next=${encodeURIComponent(checkoutPath)}`} className="rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Criar conta</Link><Link href={`/login?next=${encodeURIComponent(checkoutPath)}`} className="rounded-xl border border-[#cbd8cd] px-4 py-3 text-sm font-semibold text-[#174638]">Entrar</Link></div></div> :
       <div className="mt-7 rounded-2xl border border-[#dce4dc] p-5">
         <h2 className="font-semibold text-[#174638]">Pagamento seguro pelo Asaas</h2>
