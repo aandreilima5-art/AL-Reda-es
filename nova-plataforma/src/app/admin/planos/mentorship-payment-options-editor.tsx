@@ -59,7 +59,7 @@ export default function MentorshipPaymentOptionsEditor({
   return (
     <form action={saveMentorshipPaymentOptions} className="mt-4 border-t border-[#eee7f4] pt-4">
       <input type="hidden" name="product_id" value={productId} />
-      <input type="hidden" name="options_json" value={JSON.stringify(rows)} />
+      <textarea aria-hidden="true" tabIndex={-1} name="options_json" value={JSON.stringify(rows)} readOnly className="hidden" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div><h4 className="text-sm font-semibold text-[#4e3568]">Todas as modalidades deste plano</h4><p className="mt-1 text-xs text-[#81748d]">Edite os valores abaixo e salve tudo de uma só vez.</p></div>
         <span className="rounded-full bg-[#f1e8fa] px-3 py-1 text-xs font-semibold text-[#754c9c]">{rows.length} configurada(s)</span>
