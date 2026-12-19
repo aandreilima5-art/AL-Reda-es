@@ -108,7 +108,7 @@ begin
   perform pg_advisory_xact_lock(204901::bigint);
   if person_name is null or length(btrim(person_name)) not between 2 and 120 or salary is null or salary<0 or share is null or share<0 or share>100 then raise exception 'Valores inválidos.'; end if;
   select coalesce(sum(p.profit_percent),0) into other_share from public.finance_people p where p.is_active and (person_id is null or p.id<>person_id);
-  if active and other_share+share>100 then raise exception 'Percentuais ultrapassam 100%.'; end if;
+  if active and other_share+share>100 then raise exception 'Percentuais ultrapassam cem por cento.'; end if;
   if person_id is null then
     insert into public.finance_people(display_name,monthly_salary,profit_percent,is_active) values(btrim(person_name),salary,share,active) returning id into result;
   else
