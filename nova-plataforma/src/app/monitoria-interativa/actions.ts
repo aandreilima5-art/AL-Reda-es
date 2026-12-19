@@ -9,8 +9,9 @@ async function requireInteractiveMonitor() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: access } = await supabase.from("corrector_profiles")
-    .select("is_enabled").eq("profile_id", user.id).maybeSingle();
-  if (!access?.is_enabled) redirect("/");
+    .select("profile_id").eq("profile_id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (profile?.role !== "corrector" || !access?.profile_id) redirect("/");
   return { supabase, user };
 }
 
