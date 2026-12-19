@@ -70,6 +70,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=" + encodeURIComponent("/planos/comprar/" + productId));
+  const admin = createSupabaseAdminClient();
   const requestedMode = String(formData.get("payment_mode") || "detached");
   const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase();
   const paymentOptionId = String(formData.get("payment_option_id") || "").trim();
@@ -117,7 +118,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
         "A assinatura eletrônica é registrada com identificação da conta, data e hora, endereço IP quando disponível, agente do navegador e resumo criptográfico SHA-256 deste documento."
       ].join("\n");
       const agreementHash = createHash("sha256").update(contractText).digest("hex");
-      const { data: agreement, error: agreementError } = await supabase.from("mentorship_agreements").insert({
+      const { data: agreement, error: agreementError } = await admin.from("mentorship_agreements").insert({
         student_id: user.id, product_id: product.id, payment_option_id: option.id,
         agreement_version: "1.0", agreement_text: contractText, agreement_sha256: agreementHash,
         signer_full_name: signerName, signer_document: signerDocument || null,
@@ -129,7 +130,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
       if (formData.get("accept_terms") !== "on") throw new Error("Aceite os termos da modalidade mensal para continuar.");
       const termsText = "TERMOS DA MENTORIA MENSAL — REDAÇÕES S.A. Versão 1.0. Cobrança recorrente mensal sem fidelidade. A renovação ocorre a cada mês até o cancelamento. O cancelamento interrompe as próximas cobranças, sem compromisso mínimo de permanência. Os créditos do ciclo são liberados após a confirmação da respectiva cobrança. O aluno pode solicitar cancelamento pelos canais de atendimento da plataforma.";
       const termsHash = createHash("sha256").update(termsText).digest("hex");
-      const { data: acceptance, error: termsError } = await supabase.from("mentorship_terms_acceptances").insert({
+      const { data: acceptance, error: termsError } = await admin.from("mentorship_terms_acceptances").insert({
         student_id: user.id, product_id: product.id, payment_option_id: option.id,
         terms_version: "1.0", terms_text: termsText, terms_sha256: termsHash,
         accepted_ip: ip, user_agent: userAgent
@@ -180,7 +181,6 @@ export async function startAsaasCardCheckout(formData: FormData) {
     redirect("/planos?scholarship=1");
   }
 
-  const admin = createSupabaseAdminClient();
   const apiKey = process.env.ASAAS_API_KEY;
   if (!apiKey) {
     await admin.from("billing_payments").update({ status: "failed" }).eq("id", order.payment_id);
