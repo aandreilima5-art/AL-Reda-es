@@ -39,7 +39,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") redirect("/");
   const [{ data, error }, { data: coursesData }, { count: archivedCount }, { data: paymentOptionsData }, params] = await Promise.all([
-    supabase.from("billing_products").select("id,product_type,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,is_active,display_location,course_id,is_featured_public,featured_payment_option_code").eq("is_active", true).order("created_at", { ascending: false }),
+    supabase.from("billing_products").select("id,product_type,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,is_active,display_location,course_id,featured_payment_option_code").eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("courses").select("id,title").order("title"),
     supabase.from("billing_products").select("id", { count: "exact", head: true }).eq("is_active", false),
     supabase.from("billing_product_payment_options").select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count,is_active,requires_contract").order("display_order").order("created_at"),
