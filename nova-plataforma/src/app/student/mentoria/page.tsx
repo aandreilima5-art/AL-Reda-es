@@ -57,7 +57,8 @@ export default async function StudentMentorshipPage(){
  const active=(rows||[]).find((r:any)=>r.status==="active");
  const pendingEnrollment=(rows||[]).find((r:any)=>r.status==="pending"&&(r.billing_payment_id||r.billing_product_id));
  const {data:availableMentors}=pendingEnrollment?await s.from("mentor_public_profiles").select("mentor_id,display_name,photo_url,headline,age,education,trajectory,subjects,teaching_style,interests,favorite_music,hobbies").order("display_name"):{data:[] as any[]};
- const mentorshipBalance=(creditRows||[]).reduce((sum:any,row:any)=>sum+Number(row.amount_delta),0);\n const cancellableMonthly=(subscriptionRows||[]).filter((x:any)=>x.payment_option_code_snapshot==="monthly_recurring"&&x.provider_subscription_id);
+ const mentorshipBalance=(creditRows||[]).reduce((sum:any,row:any)=>sum+Number(row.amount_delta),0);
+ const cancellableMonthly=(subscriptionRows||[]).filter((x:any)=>x.payment_option_code_snapshot==="monthly_recurring"&&x.provider_subscription_id);
  // First access requires a mentorship purchase/credit. Once an enrollment exists, access remains even at zero balance.
  if(!error && !creditError && (rows||[]).length===0 && mentorshipBalance<=0) redirect("/student");
  let study:any=null,goals:any[]=[],sessions:any[]=[],requests:any[]=[],windows:any[]=[],schedule:any[]=[],dailyTasks:any[]=[];
