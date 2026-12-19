@@ -12,24 +12,6 @@ export default async function HomePage() {
   const supabase = await createSupabaseServerClient();
   const { data: testimonials } = await supabase.from("student_testimonials").select("id, student_name, course_name, feedback, score_label, photo_path").eq("is_published", true).eq("show_home", true).order("sort_order").order("created_at", { ascending: false }).limit(6);
   const reviews = (testimonials || []).map((item) => ({ ...item, photo_url: item.photo_path ? supabase.storage.from("student-testimonials").getPublicUrl(item.photo_path).data.publicUrl : null }));
-  const { data: featuredPlan } = await supabase.from("billing_products")
-    .select("id,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,featured_payment_option_code")
-    .eq("is_active", true).eq("is_featured_public", true).maybeSingle();
-  const { data: featuredOption } = featuredPlan?.featured_payment_option_code
-    ? await supabase.from("billing_product_payment_options")
-        .select("id,title,price,original_price,is_on_sale,sale_price,code,monthly_mentorship_credits")
-        .eq("product_id", featuredPlan.id).eq("code", featuredPlan.featured_payment_option_code).eq("is_active", true).maybeSingle()
-    : { data: null };
-  const featuredPrice = featuredOption
-    ? Number(featuredOption.is_on_sale && featuredOption.sale_price != null ? featuredOption.sale_price : featuredOption.price)
-    : Number(featuredPlan?.price || 0);
-  const featuredOriginal = featuredOption
-    ? Number(featuredOption.original_price ?? featuredOption.price)
-    : Number(featuredPlan?.original_price ?? featuredPlan?.price ?? 0);
-  const featuredDiscounted = Boolean((featuredOption?.is_on_sale || featuredPlan?.is_on_sale) && featuredOriginal > featuredPrice);
-  const featuredCheckout = featuredPlan
-    ? "/planos/comprar/" + featuredPlan.id + (featuredOption ? "?optionId=" + featuredOption.id : "")
-    : "/planos";
   return (
     <main className="rsa-marketing-page min-h-screen overflow-hidden bg-[#0b2238] text-white">
       <MarketingNav active="redacao" />
@@ -53,32 +35,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-      {featuredPlan ? <section className="border-b border-white/10 bg-[#101f38] px-6 py-14 md:py-16">
-        <div className="mx-auto max-w-5xl">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold uppercase tracking-[.2em] text-[#c4b5fd]">Oferta em destaque</p>
-            <h2 className="mt-3 text-3xl font-black text-white sm:text-4xl">Comece pelo plano ideal para sua evolução.</h2>
-          </div>
-          <article className="mx-auto mt-8 max-w-2xl rounded-3xl border border-[#a78bfa]/40 bg-gradient-to-br from-[#292448] via-[#172b45] to-[#103c50] p-6 shadow-2xl sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#c4b5fd]">Plano principal</p>
-            <h3 className="mt-2 text-2xl font-extrabold text-white">{featuredPlan.title}</h3>
-            {featuredPlan.description ? <p className="mt-2 text-sm leading-6 text-slate-300">{featuredPlan.description}</p> : null}
-            {featuredOption ? <p className="mt-4 text-sm font-semibold text-[#d8c9ff]">{featuredOption.title}</p> : null}
-            {featuredDiscounted ? <p className="mt-3 text-sm text-slate-400 line-through">{featuredOriginal.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}{featuredOption?.code.includes("recurring") ? " / mês" : ""}</p> : null}
-            <p className="mt-1 text-4xl font-black text-white">{featuredPrice.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}<span className="ml-2 text-sm font-semibold text-slate-300">{featuredOption?.code.includes("recurring") ? "/ mês" : ""}</span></p>
-            {featuredDiscounted ? <p className="mt-1 text-xs font-semibold text-[#c4b5fd]">Condição especial disponível</p> : null}
-            {featuredPlan.essay_credits > 0 || featuredPlan.monitoring_credits > 0 || featuredPlan.mentorship_credits > 0 || featuredOption?.monthly_mentorship_credits ? <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-200">
-              {featuredPlan.essay_credits > 0 ? <span>{featuredPlan.essay_credits} correções</span> : null}
-              {featuredPlan.monitoring_credits > 0 ? <span>{featuredPlan.monitoring_credits} monitorias</span> : null}
-              {(featuredOption?.monthly_mentorship_credits || featuredPlan.mentorship_credits) > 0 ? <span>{featuredOption?.monthly_mentorship_credits || featuredPlan.mentorship_credits} créditos de mentoria</span> : null}
-            </div> : null}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href={featuredCheckout} className="inline-flex flex-1 justify-center rounded-full bg-[#a78bfa] px-6 py-3.5 text-sm font-extrabold text-[#1d1530] transition hover:bg-[#c4b5fd]">Escolher este plano</Link>
-              <Link href="/planos" className="inline-flex flex-1 justify-center rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold text-white hover:bg-white/10">Ver todos os planos</Link>
-            </div>
-          </article>
-        </div>
-      </section> : null}
       <section className="mx-auto max-w-7xl px-6 py-16 md:py-20">
         <p className="text-xs font-bold uppercase tracking-[.2em] text-[#a78bfa]">Tudo em um só lugar</p><h2 className="mt-3 text-3xl font-bold sm:text-4xl">Treine com direção. Evolua com consistência.</h2>
         <div className="mt-9 grid gap-4 md:grid-cols-3">{features.map(([title,body],i)=><article key={title} className="rounded-2xl border border-white/10 bg-white/[.045] p-6"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a78bfa]/15 font-black text-[#c4b5fd]">0{i+1}</span><h3 className="mt-5 text-lg font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{body}</p></article>)}</div>
