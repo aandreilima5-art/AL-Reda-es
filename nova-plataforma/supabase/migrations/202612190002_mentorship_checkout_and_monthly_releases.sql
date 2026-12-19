@@ -392,6 +392,59 @@ begin
 end;
 $$;
 
+-- Allow scholarship enrollments to select a mentor without a fake payment record.
+create or replace function public.student_select_mentorship_mentor(
+  target_enrollment_id uuid,
+  target_mentor_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  student uuid := (select auth.uid());
+  selected_enrollment uuid;
+begin
+  if student is null then raise exception 'Faça login para escolher seu mentor.'; end if;
+  if not exists (
+    select 1 from public.mentor_profiles mp
+    where mp.profile_id = target_mentor_id and mp.is_enabled = true
+  ) or not exists (
+    select 1 from public.mentor_public_profiles mpp where mpp.mentor_id = target_mentor_id
+  ) then raise exception 'Este mentor não está disponível para escolha.'; end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(student::text, 8719));
+  if exists (
+    select 1 from public.mentorship_enrollments e
+    where e.student_id = student and e.status = 'active' and e.mentor_id is not null
+  ) then raise exception 'Você já possui um mentor vinculado. Solicite à equipe uma alteração, se necessário.'; end if;
+
+  select e.id into selected_enrollment
+  from public.mentorship_enrollments e
+  where e.id = target_enrollment_id and e.student_id = student and e.status = 'pending'
+    and (
+      e.billing_payment_id is not null
+      or exists (
+        select 1 from public.discount_coupon_redemptions r
+        where r.student_id = e.student_id and r.product_id = e.billing_product_id
+          and r.status = 'paid' and r.discount_percent = 100
+      )
+    )
+  for update;
+  if selected_enrollment is null then raise exception 'Matrícula pendente não encontrada.'; end if;
+
+  update public.mentorship_enrollments
+  set mentor_id = target_mentor_id, status = 'active',
+      starts_at = coalesce(starts_at, now()), updated_at = now()
+  where id = selected_enrollment and student_id = student and status = 'pending';
+  return selected_enrollment;
+end;
+$;
+
+revoke all on function public.student_select_mentorship_mentor(uuid,uuid) from public, anon;
+grant execute on function public.student_select_mentorship_mentor(uuid,uuid) to authenticated;
+
 create or replace function public.release_due_mentorship_credits()
 returns integer
 language plpgsql
