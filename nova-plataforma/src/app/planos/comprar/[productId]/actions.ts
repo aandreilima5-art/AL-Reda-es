@@ -211,11 +211,18 @@ export async function startAsaasCardCheckout(formData: FormData) {
   if (paymentMode === "installment") {
     body.installment = { maxInstallmentCount: Math.max(2, Math.min(12, Number(order.installment_count || 10))) };
   } else if (paymentMode === "recurring") {
-    body.subscription = {
+    const firstDueDate = new Date(Date.now() + 86400000);
+    const subscriptionConfig: Record<string, unknown> = {
       cycle: optionCode ? "MONTHLY" : asaasCycle(product.interval_unit as string, Number(product.interval_count || 1)),
       externalReference: order.payment_id,
-      nextDueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+      nextDueDate: firstDueDate.toISOString().slice(0, 10)
     };
+    if (optionCode === "annual_recurring") {
+      const finalDueDate = new Date(firstDueDate);
+      finalDueDate.setMonth(finalDueDate.getMonth() + 11);
+      subscriptionConfig.endDate = finalDueDate.toISOString().slice(0, 10);
+    }
+    body.subscription = subscriptionConfig;
   }
 
   const apiBase = process.env.ASAAS_ENVIRONMENT === "sandbox"
