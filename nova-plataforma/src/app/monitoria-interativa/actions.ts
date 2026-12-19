@@ -80,3 +80,12 @@ export async function completeInteractiveSession(formData: FormData) {
   revalidatePath("/monitoria-interativa");
   redirect("/monitoria-interativa?" + (error || !data ? "error=complete" : "saved=completed"));
 }
+
+export async function answerGeneralQuestion(formData: FormData) {
+  const { supabase } = await requireInteractiveMonitor();
+  const id=String(formData.get("question_id")||"").trim(), answer=String(formData.get("answer")||"").trim();
+  if(!id||answer.length<2||answer.length>10000)redirect("/monitoria-interativa?general=error#minhas-duvidas");
+  const {error}=await supabase.rpc("answer_general_question",{question_id:id,answer_body:answer});
+  revalidatePath("/monitoria-interativa");revalidatePath("/student/duvidas");revalidatePath("/admin/duvidas");
+  redirect("/monitoria-interativa?general="+(error?"error":"answered")+"#minhas-duvidas");
+}
