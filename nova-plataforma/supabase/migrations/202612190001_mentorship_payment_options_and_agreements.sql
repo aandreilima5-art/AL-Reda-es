@@ -114,14 +114,16 @@ grant select on public.mentorship_terms_acceptances to authenticated;
 create table if not exists public.mentorship_credit_release_schedule (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete restrict,
-  payment_id uuid not null references public.billing_payments(id) on delete restrict,
+  payment_id uuid references public.billing_payments(id) on delete restrict,
+  coupon_redemption_id uuid references public.discount_coupon_redemptions(id) on delete restrict,
   payment_option_id uuid not null references public.billing_product_payment_options(id) on delete restrict,
   release_month integer not null check (release_month between 1 and 12),
   credits integer not null check (credits > 0),
   release_at timestamptz not null,
   released_at timestamptz,
   created_at timestamptz not null default now(),
-  unique(payment_id, release_month)
+  unique(payment_id, release_month),
+  unique(coupon_redemption_id, release_month)
 );
 create index if not exists mentorship_credit_release_due_idx
   on public.mentorship_credit_release_schedule(release_at)
