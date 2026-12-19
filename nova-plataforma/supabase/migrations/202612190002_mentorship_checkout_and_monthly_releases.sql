@@ -128,6 +128,25 @@ begin
 end;
 $;
 
+-- Do not attach unrelated product wallets to a mentorship-only payment option.
+create or replace function public.snapshot_new_wallets_billing_payment()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $
+begin
+  if new.payment_option_id is not null then
+    new.private_lesson_credits_snapshot := 0;
+    new.interactive_monitoring_credits_snapshot := 0;
+  else
+    select p.private_lesson_credits, p.interactive_monitoring_credits
+      into new.private_lesson_credits_snapshot, new.interactive_monitoring_credits_snapshot
+    from public.billing_products p where p.id = new.product_id;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.snapshot_new_wallets_billing_payment() from public, anon, authenticated;
+
 create or replace function public.create_asaas_mentorship_checkout_order(
   target_payment_option_id uuid,
   target_coupon_code text default null,
