@@ -18,12 +18,13 @@ as $$
 declare
   selected_product public.billing_products%rowtype;
   selected_option public.billing_product_payment_options%rowtype;
+  selected_subscription public.billing_subscriptions%rowtype;
   base_amount numeric(10,2);
   selected_discount integer;
 begin
   select * into selected_product
   from public.billing_products p
-  where p.id = new.product_id and p.is_active = true;
+  where p.id = new.product_id and (p.is_active = true or new.subscription_id is not null);
   if not found then raise exception 'Produto não encontrado ou indisponível.'; end if;
 
   if new.payment_option_id is not null then
@@ -37,11 +38,24 @@ begin
        or selected_product.display_location not in ('mentoria','both') then
       raise exception 'A modalidade não pertence a um plano de mentoria.';
     end if;
-    base_amount := case when selected_option.is_on_sale then selected_option.sale_price else selected_option.price end;
     new.payment_option_title_snapshot := selected_option.title;
     new.payment_option_code_snapshot := selected_option.code;
-    new.mentorship_monthly_credits_snapshot := selected_option.monthly_mentorship_credits;
-    new.mentorship_credits_snapshot := selected_option.monthly_mentorship_credits;
+    if new.subscription_id is not null then
+      select * into selected_subscription
+      from public.billing_subscriptions s
+      where s.id = new.subscription_id and s.student_id = new.student_id
+        and s.product_id = new.product_id and s.payment_option_id = new.payment_option_id;
+      if not found then raise exception 'Assinatura recorrente incompatível com a modalidade de mentoria.'; end if;
+      base_amount := selected_subscription.price_snapshot;
+      new.discount_percent_snapshot := selected_subscription.discount_percent_snapshot;
+      new.discount_amount_snapshot := selected_subscription.discount_amount_snapshot;
+      new.mentorship_monthly_credits_snapshot := selected_subscription.mentorship_monthly_credits_snapshot;
+      new.mentorship_credits_snapshot := selected_subscription.mentorship_monthly_credits_snapshot;
+    else
+      base_amount := case when selected_option.is_on_sale then selected_option.sale_price else selected_option.price end;
+      new.mentorship_monthly_credits_snapshot := selected_option.monthly_mentorship_credits;
+      new.mentorship_credits_snapshot := selected_option.monthly_mentorship_credits;
+    end if;
   else
     base_amount := selected_product.price;
     new.mentorship_monthly_credits_snapshot := 0;
@@ -58,8 +72,12 @@ begin
   if selected_discount not between 0 and 99 then
     raise exception 'Percentual de desconto inválido para pagamento.';
   end if;
-  new.discount_amount_snapshot := round(base_amount * selected_discount / 100.0, 2);
-  new.amount := base_amount - new.discount_amount_snapshot;
+  if new.subscription_id is null then
+    new.discount_amount_snapshot := round(base_amount * selected_discount / 100.0, 2);
+    new.amount := base_amount - new.discount_amount_snapshot;
+  else
+    new.amount := base_amount;
+  end if;
   if new.amount <= 0 then raise exception 'O valor final precisa ser maior que zero.'; end if;
   new.currency := selected_product.currency;
   new.product_title_snapshot := selected_product.title;
