@@ -56,7 +56,7 @@ export async function saveMentorshipPaymentOptions(formData: FormData) {
       original_price: originalPrice,
       is_on_sale: isOnSale,
       sale_price: isOnSale ? salePrice : null,
-      price: isOnSale ? salePrice : originalPrice,
+      price: isOnSale ? (salePrice as number) : originalPrice,
       payment_methods: ["CREDIT_CARD"],
       commitment_months: code === "monthly_recurring" ? 1 : 12,
       monthly_mentorship_credits: credits,
