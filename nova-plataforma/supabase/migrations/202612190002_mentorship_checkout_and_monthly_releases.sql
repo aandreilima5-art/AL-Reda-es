@@ -400,7 +400,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   student uuid := (select auth.uid());
   selected_enrollment uuid;
@@ -439,7 +439,7 @@ begin
   where id = selected_enrollment and student_id = student and status = 'pending';
   return selected_enrollment;
 end;
-$;
+$$;
 
 revoke all on function public.student_select_mentorship_mentor(uuid,uuid) from public, anon;
 grant execute on function public.student_select_mentorship_mentor(uuid,uuid) to authenticated;
