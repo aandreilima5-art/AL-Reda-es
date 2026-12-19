@@ -5,11 +5,12 @@ import { createBillingProduct, updateBillingProduct } from "./actions";
 import DeleteInactiveProductButton from "./delete-inactive-product-button";
 import ArchiveProductButton from "./archive-product-button";
 import { toggleMentorshipPaymentOption } from "./payment-options-actions";
+import { setFeaturedPublicPlan } from "./actions";
 import MentorshipPaymentOptionsEditor from "./mentorship-payment-options-editor";
 
 type Product = {
   id: string; product_type: string; title: string; description: string | null; course_id?: string | null;
-  price: number; original_price: number | null; is_on_sale: boolean; essay_credits: number; monitoring_credits: number; mentorship_credits: number; accompaniment_credits: number; private_lesson_credits: number; interactive_monitoring_credits: number; interval_unit: string | null;
+  price: number; original_price: number | null; is_on_sale: boolean; essay_credits: number; monitoring_credits: number; mentorship_credits: number; accompaniment_credits: number; private_lesson_credits: number; interactive_monitoring_credits: number; interval_unit: string | null; is_featured_public?: boolean; featured_payment_option_code?: string | null;
   interval_count: number; is_active: boolean; display_location: "redacao" | "mentoria" | "both";
 };
 
@@ -32,14 +33,14 @@ function ProductFields({ product, prefix, courses }: { product?: Product; prefix
   </>;
 }
 
-export default async function AdminPlansPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; delete_error?: string; archived?: string; archive_error?: string; payment_option_saved?: string }> }) {
+export default async function AdminPlansPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; delete_error?: string; archived?: string; archive_error?: string; payment_option_saved?: string; featured_saved?: string }> }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") redirect("/");
   const [{ data, error }, { data: coursesData }, { count: archivedCount }, { data: paymentOptionsData }, params] = await Promise.all([
-    supabase.from("billing_products").select("id,product_type,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,is_active,display_location,course_id").eq("is_active", true).order("created_at", { ascending: false }),
+    supabase.from("billing_products").select("id,product_type,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,is_active,display_location,course_id,is_featured_public,featured_payment_option_code").eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("courses").select("id,title").order("title"),
     supabase.from("billing_products").select("id", { count: "exact", head: true }).eq("is_active", false),
     supabase.from("billing_product_payment_options").select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count,is_active,requires_contract").order("display_order").order("created_at"),
@@ -52,6 +53,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/admin" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel administrativo</span></Link><Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link></div></header>
     <div className="mx-auto max-w-7xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão comercial</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Planos e pacotes</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Crie e altere livremente preços, quantidades e ofertas. Desativar um plano o retira do catálogo sem apagar seu histórico de vendas.</p>
+      {params.featured_saved === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Plano em destaque atualizado na página inicial pública.</p> : null}
       {params.payment_option_saved === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Modalidade de pagamento salva.</p> : null}
       {params.archived === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Plano arquivado. Ele saiu do catálogo e está disponível na área de planos arquivados.</p> : null}
       {params.archive_error ? <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">Não foi possível arquivar este plano. Atualize a página e tente novamente.</p> : null}
@@ -61,6 +63,24 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
       {params.delete_error === "not_found" ? <p role="alert" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">O plano não foi encontrado ou não está inativo. Atualize a página e tente novamente.</p> : null}
       {params.delete_error === "failed" ? <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">Não foi possível excluir o plano. Tente novamente; se persistir, verifique os vínculos desse plano.</p> : null}
       {error ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error.message}</p> : null}
+      <section className="mt-8 rounded-2xl border border-[#cbb8e2] bg-[#fbf8ff] p-6 sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8055a8]">Página inicial pública</p>
+        <h2 className="mt-2 text-xl font-semibold text-[#4e3568]">Escolher o plano principal em destaque</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-[#766985]">Selecione o plano que aparecerá na página inicial. Para planos de mentoria, escolha também a modalidade que será apresentada como principal (por exemplo, anual recorrente). Apenas um plano ficará em destaque por vez.</p>
+        <form action={setFeaturedPublicPlan} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1"><label htmlFor="featured-selection" className="mb-1 block text-xs font-semibold text-[#675574]">Plano e modalidade principal</label>
+            <select id="featured-selection" name="featured_selection" required defaultValue={products.find(p => p.is_featured_public) ? products.find(p => p.is_featured_public)!.id + "::" + (products.find(p => p.is_featured_public)!.featured_payment_option_code || "") : ""} className="w-full rounded-lg border border-[#e2d8eb] bg-white px-3 py-3 text-sm">
+              <option value="" disabled>Selecione o plano que aparecerá na página inicial</option>
+              {products.map(product => {
+                const options = paymentOptions.filter((option:any) => option.product_id === product.id && option.is_active);
+                return options.length ? options.map((option:any) => <option key={product.id + "::" + option.code} value={product.id + "::" + option.code}>{product.title} — {option.title}</option>) : <option key={product.id} value={product.id + "::"}>{product.title} — preço principal do plano</option>;
+              })}
+            </select>
+          </div>
+          <button className="rounded-xl bg-[#754c9c] px-5 py-3 text-sm font-semibold text-white">Salvar plano em destaque</button>
+        </form>
+        {products.some(p => p.is_featured_public) ? <p className="mt-3 text-xs font-medium text-[#684e91]">Em destaque atualmente: {products.find(p => p.is_featured_public)?.title}</p> : <p className="mt-3 text-xs text-[#81748d]">Nenhum plano principal foi escolhido ainda.</p>}
+      </section>
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8"><h2 className="text-lg font-semibold text-[#174638]">Adicionar novo plano</h2><form action={createBillingProduct} className="mt-5 grid gap-4 md:grid-cols-2"><ProductFields prefix="new-" courses={courses} /><div className="md:col-span-2"><button className="rounded-xl bg-[#174638] px-5 py-3 text-sm font-semibold text-white">Cadastrar plano</button></div></form></section>
       <section className="mt-10 rounded-2xl border border-[#d9c9eb] bg-[#fcf9ff] p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8055a8]">Mentoria · modalidades de cobrança</p>
