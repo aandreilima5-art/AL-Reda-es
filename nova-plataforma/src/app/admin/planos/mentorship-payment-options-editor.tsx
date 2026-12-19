@@ -69,7 +69,7 @@ export default function MentorshipPaymentOptionsEditor({
           <section key={row.code} className="rounded-xl border border-[#e8dff0] bg-[#fdfbff] p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-[#4e3568]">{choices.find((item) => item.value === row.code)?.label}</p>
-              <label className="flex items-center gap-2 text-xs font-medium text-[#675574]"><input type="checkbox" checked={row.is_active} onChange={(e) => patch(index, { is_active: e.target.checked })} className="accent-[#8055a8]" /> Disponível para compra</label>
+              <div className="flex items-center gap-3"><label className="flex items-center gap-2 text-xs font-medium text-[#675574]"><input type="checkbox" checked={row.is_active} onChange={(e) => patch(index, { is_active: e.target.checked })} className="accent-[#8055a8]" /> Disponível para compra</label><button type="button" onClick={() => { if (window.confirm(`Excluir a modalidade “${row.title}” deste plano?`)) setRows((current) => current.filter((_, i) => i !== index)); }} className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Excluir modalidade</button></div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs font-semibold text-[#675574]">Nome exibido ao aluno<input value={row.title} onChange={(e) => patch(index, { title: e.target.value })} maxLength={100} required className="mt-1 w-full rounded-lg border border-[#e2d8eb] bg-white px-3 py-2.5 text-sm font-normal" /></label>
@@ -83,13 +83,13 @@ export default function MentorshipPaymentOptionsEditor({
             </div>
           </section>
         ))}
-        {!rows.length ? <p className="rounded-lg border border-dashed border-[#e2d8eb] p-4 text-sm text-[#81748d]">Nenhuma modalidade adicionada. Escolha uma abaixo para começar.</p> : null}
+        {!rows.length ? <p className="rounded-lg border border-dashed border-[#e2d8eb] p-4 text-sm text-[#81748d]">Todas as modalidades foram removidas. Salve para confirmar a exclusão no plano.</p> : null}
       </div>
       {available.length ? <div className="mt-4 flex flex-wrap items-center gap-2">
         <select value={newCode} onChange={(e) => setNewCode(e.target.value as Option["code"])} className="min-w-0 flex-1 rounded-lg border border-[#e2d8eb] bg-white px-3 py-2.5 text-sm">{available.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
         <button type="button" onClick={() => setRows((current) => [...current, { ...blank(newCode), monthly_mentorship_credits: String(Math.max(1, credits)) }])} className="rounded-lg border border-[#cbb5df] px-4 py-2.5 text-sm font-semibold text-[#754c9c] hover:bg-[#f7f1fc]">+ Adicionar modalidade</button>
       </div> : <p className="mt-3 text-xs text-[#81748d]">As quatro modalidades já foram adicionadas. Você pode editar ou desativar qualquer uma.</p>}
-      <div className="mt-4 flex justify-end"><button type="submit" disabled={!rows.length} className="rounded-xl bg-[#754c9c] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Salvar todas as modalidades</button></div>
+      <div className="mt-4 flex justify-end"><button type="submit" className="rounded-xl bg-[#754c9c] px-5 py-3 text-sm font-semibold text-white">{rows.length ? "Salvar todas as modalidades" : "Confirmar exclusão das modalidades"}</button></div>
     </form>
   );
 }
