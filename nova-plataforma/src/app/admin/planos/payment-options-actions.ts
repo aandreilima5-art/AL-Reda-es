@@ -31,7 +31,7 @@ function parseOption(formData: FormData) {
   if (!Number.isFinite(originalPrice) || originalPrice <= 0 || originalPrice > 99999) throw new Error("Informe o preço normal da modalidade.");
   if (isOnSale && (!salePrice || !Number.isFinite(salePrice) || salePrice <= 0 || salePrice >= originalPrice)) throw new Error("O preço promocional precisa ser menor que o preço normal.");
   if (!isOnSale && saleRaw && (!Number.isFinite(salePrice as number) || (salePrice as number) <= 0 || (salePrice as number) >= originalPrice)) throw new Error("O preço promocional precisa ser menor que o preço normal.");
-  if (!Number.isInteger(credits) || credits < 0 || credits > 100) throw new Error("Informe os créditos mensais de mentoria (0 a 100).");
+  if (!Number.isInteger(credits) || credits < 1 || credits > 100) throw new Error("Informe de 1 a 100 créditos de mentoria por mês.");
   if (code === "annual_installment" && (!Number.isInteger(installmentCount) || (installmentCount as number) < 2 || (installmentCount as number) > 12)) throw new Error("Escolha de 2 a 12 parcelas.");
   return {
     product_id: productId,
