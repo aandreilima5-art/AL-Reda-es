@@ -81,7 +81,7 @@ begin
     execute format('revoke all on public.%I from public,anon,authenticated',t);
     execute format('grant select,insert,update,delete on public.%I to service_role',t);
   end loop;
-end $$;
+end; $$;
 
 -- Rate limit shared across instances. Count attempts atomically, not in browser memory.
 create or replace function public.finance_take_pin_attempt(actor uuid)
@@ -97,7 +97,7 @@ begin
     where public.finance_access_attempts.window_started_at<=now()-interval '15 minutes' or public.finance_access_attempts.attempts<5
     returning attempts into accepted;
   return accepted is not null;
-end $$;
+end; $$;
 revoke all on function public.finance_take_pin_attempt(uuid) from public,anon,authenticated;
 grant execute on function public.finance_take_pin_attempt(uuid) to service_role;
 
@@ -116,7 +116,7 @@ begin
     if result is null then raise exception 'Pessoa não encontrada.'; end if;
   end if;
   return result;
-end $$;
+end; $$;
 revoke all on function public.finance_save_person(uuid,text,numeric,numeric,boolean) from public,anon,authenticated;
 grant execute on function public.finance_save_person(uuid,text,numeric,numeric,boolean) to service_role;
 
@@ -131,7 +131,7 @@ begin
   insert into public.finance_monthly_obligations(period,person_id,name_snapshot,kind,amount)
   select target_period,p.id,p.display_name,'salary',p.monthly_salary from public.finance_people p where p.is_active and p.monthly_salary>0
   on conflict(period,person_id,kind) do nothing;
-end $$;
+end; $$;
 revoke all on function public.finance_generate_payroll(date,uuid) from public,anon,authenticated;
 grant execute on function public.finance_generate_payroll(date,uuid) to service_role;
 
@@ -151,7 +151,7 @@ begin
   select coalesce(sum(amount_snapshot),0) into corrector_paid from public.corrector_earnings where paid_at>=start_ts and paid_at<end_ts;
   select coalesce(sum(amount),0) into cash_paid from public.finance_monthly_obligations where paid_at>=start_ts and paid_at<end_ts;
   return jsonb_build_object('sales',sales,'income',income,'expenses',expenses,'wages',wages,'wages_paid',wages_paid,'corrector_due',corrector_due,'corrector_paid',corrector_paid,'payouts',payouts,'cash_paid',cash_paid,'result',sales+income-expenses-wages-corrector_due,'cash_change',sales+income-expenses-corrector_paid-cash_paid);
-end $$;
+end; $$;
 revoke all on function public.finance_period_totals(date) from public,anon,authenticated;
 grant execute on function public.finance_period_totals(date) to service_role;
 
@@ -167,7 +167,7 @@ begin
   select coalesce(sum(amount_snapshot),0) into corrector_paid from public.corrector_earnings where paid_at>=start_ts and paid_at<=now();
   select coalesce(sum(amount),0) into paid from public.finance_monthly_obligations where paid_at>=start_ts and paid_at<=now();
   return cfg.opening_balance+sales+movement-corrector_paid-paid;
-end $$;
+end; $$;
 revoke all on function public.finance_cash_balance() from public,anon,authenticated;
 grant execute on function public.finance_cash_balance() to service_role;
 
@@ -190,7 +190,7 @@ begin
   select coalesce(sum(amount),0) into distributions from public.finance_monthly_obligations where period=target_period and kind='profit_share';
   insert into public.finance_monthly_closings(period,gross_sales,external_income,operating_expenses,salary_due,corrector_due,result_amount,distributed,retained,created_by)
     values(target_period,(totals->>'sales')::numeric,(totals->>'income')::numeric,(totals->>'expenses')::numeric,(totals->>'wages')::numeric,(totals->>'corrector_due')::numeric,result_amount,distributions,result_amount-distributions,actor);
-end $$;
+end; $$;
 revoke all on function public.finance_close_month(date,uuid) from public,anon,authenticated;
 grant execute on function public.finance_close_month(date,uuid) to service_role;
 
@@ -204,7 +204,7 @@ begin
   insert into public.finance_cash_entries(direction,entry_date,description,amount,created_by)
     values(entry_direction,entry_day,btrim(entry_description),entry_amount,actor) returning id into result;
   return result;
-end $$;
+end; $$;
 revoke all on function public.finance_add_cash_entry(date,text,text,numeric,uuid) from public,anon,authenticated;
 grant execute on function public.finance_add_cash_entry(date,text,text,numeric,uuid) to service_role;
 
@@ -216,11 +216,11 @@ begin
   update public.finance_cash_entries e set voided_at=now(),voided_by=actor
     where e.id=entry_id and e.voided_at is null and not exists(select 1 from public.finance_monthly_closings c where c.period=date_trunc('month',e.entry_date)::date) returning e.id into changed;
   if changed is null then raise exception 'Lançamento indisponível ou mês fechado.'; end if;
-end $$;
+end; $$;
 revoke all on function public.finance_void_cash_entry(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.finance_void_cash_entry(uuid,uuid) to service_role;
 create or replace function public.finance_update_salary(obligation_id uuid, new_amount numeric)
-returns void language plpgsql security definer set search_path='' as $
+returns void language plpgsql security definer set search_path='' as $$
 declare changed uuid;
 begin
   perform pg_advisory_xact_lock(204902::bigint);
@@ -228,20 +228,20 @@ begin
     where o.id=obligation_id and o.kind='salary' and o.paid_at is null
       and not exists(select 1 from public.finance_monthly_closings c where c.period=o.period) returning o.id into changed;
   if changed is null then raise exception 'Remuneração indisponível, paga ou mês fechado.'; end if;
-end $;
+end; $$;
 revoke all on function public.finance_update_salary(uuid,numeric) from public,anon,authenticated;
 grant execute on function public.finance_update_salary(uuid,numeric) to service_role;
 create or replace function public.finance_corrector_summary(target_period date)
 returns table(corrector_id uuid,display_name text,total numeric,paid numeric,pending numeric,corrections bigint)
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
   select e.corrector_id,coalesce(nullif(btrim(p.full_name),''),'Corretor'),coalesce(sum(e.amount_snapshot),0),
     coalesce(sum(e.amount_snapshot) filter(where e.paid_at is not null),0),
     coalesce(sum(e.amount_snapshot) filter(where e.paid_at is null),0),count(*)
   from public.corrector_earnings e left join public.profiles p on p.id=e.corrector_id
-  where e.earned_at>=target_period::timestamp at time zone 'America/Recife'
-    and e.earned_at<((target_period+interval '1 month')::date)::timestamp at time zone 'America/Recife'
+  where e.earned_at>=(target_period::timestamp at time zone 'America/Recife')
+    and e.earned_at<(((target_period+interval '1 month')::date)::timestamp at time zone 'America/Recife')
   group by e.corrector_id,p.full_name order by coalesce(sum(e.amount_snapshot),0) desc;
-$;
+$$;
 revoke all on function public.finance_corrector_summary(date) from public,anon,authenticated;
 grant execute on function public.finance_corrector_summary(date) to service_role;
 commit;
