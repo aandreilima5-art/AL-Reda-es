@@ -18,7 +18,7 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     searchParams,
     supabase.from("courses").select("id,title,slug,description").eq("status", "published").eq("is_listed", true).order("title"),
     supabase.from("billing_products")
-      .select("id,course_id,title,description,product_type,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,display_location")
+      .select("id,course_id,title,description,product_type,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,display_location,featured_payment_option_code")
       .eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("billing_product_courses").select("product_id,course_id"),
     supabase.from("billing_product_payment_options").select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count").eq("is_active", true).order("display_order").order("created_at")
