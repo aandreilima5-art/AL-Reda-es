@@ -69,7 +69,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
       <section className="mt-10 rounded-2xl border border-[#d9c9eb] bg-[#fcf9ff] p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8055a8]">Mentoria · modalidades de cobrança</p>
         <h2 className="mt-2 text-xl font-semibold text-[#4e3568]">Configure as formas de pagamento dentro de cada plano</h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-[#766985]">O plano continua sendo único. Aqui você cadastra mensal recorrente, anual recorrente, anual parcelado ou anual à vista, com preço e desconto próprios. As modalidades anuais exigem contrato eletrônico; a mensal exige apenas aceite dos termos.</p>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-[#766985]">O plano continua sendo único. Aqui você cadastra mensal recorrente, anual recorrente, anual parcelado ou anual à vista, com preço e desconto próprios. Nas modalidades recorrentes, informe o valor de cada mês; no anual parcelado ou à vista, informe o valor total dos 12 meses. As modalidades anuais exigem contrato eletrônico; a mensal exige apenas aceite dos termos.</p>
         <div className="mt-5 space-y-5">
           {products.filter(p => p.mentorship_credits > 0 && (p.display_location === "mentoria" || p.display_location === "both")).map(product => {
             const options = paymentOptions.filter((o:any) => o.product_id === product.id);
