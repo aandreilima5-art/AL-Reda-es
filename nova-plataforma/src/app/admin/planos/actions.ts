@@ -72,25 +72,11 @@ function readProduct(formData: FormData) {
   };
 }
 
-async function saveProductCourseAssociation(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, productId: string, courseId: string | null) {
-  const { error: deleteError } = await supabase.from("billing_product_courses").delete().eq("product_id", productId);
-  if (deleteError) throw new Error(deleteError.message);
-  if (courseId) {
-    const { error } = await supabase.from("billing_product_courses").upsert(
-      { product_id: productId, course_id: courseId },
-      { onConflict: "product_id,course_id" }
-    );
-    if (error) throw new Error(error.message);
-  }
-}
-
 export async function createBillingProduct(formData: FormData) {
   const supabase = await requireAdmin();
   const payload = readProduct(formData);
-  const courseId = String(formData.get("course_id") || "").trim() || null;
-  const { data, error } = await supabase.from("billing_products").insert(payload).select("id").single();
+  const { error } = await supabase.from("billing_products").insert(payload);
   if (error) throw new Error(error.message);
-  await saveProductCourseAssociation(supabase, data.id, courseId);
   revalidatePath("/admin/planos");
   revalidatePath("/planos");
   redirect("/admin/planos?saved=1");
@@ -156,10 +142,8 @@ export async function updateBillingProduct(formData: FormData) {
   const id = String(formData.get("id") || "").trim();
   if (!id) throw new Error("Plano não identificado.");
   const payload = readProduct(formData);
-  const courseId = String(formData.get("course_id") || "").trim() || null;
   const { error } = await supabase.from("billing_products").update(payload).eq("id", id);
   if (error) throw new Error(error.message);
-  await saveProductCourseAssociation(supabase, id, courseId);
   revalidatePath("/admin/planos");
   revalidatePath("/planos");
   redirect("/admin/planos?saved=1");
