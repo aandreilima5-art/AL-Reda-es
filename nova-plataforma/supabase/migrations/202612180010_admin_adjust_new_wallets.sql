@@ -117,4 +117,51 @@ for each row execute function public.snapshot_new_wallets_billing_payment();
 
 revoke all on function public.snapshot_new_wallets_billing_payment() from public, anon, authenticated;
 
+
+-- Bolsas integrais são registradas como resgate pago sem billing_payment.
+-- Concede as novas carteiras nesse caminho sem duplicar pagamentos pagos.
+create or replace function public.grant_new_wallets_full_scholarship()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $
+declare product_row public.billing_products%rowtype;
+begin
+  if new.status = 'paid' and new.payment_id is null
+     and (tg_op = 'INSERT' or old.status is distinct from new.status) then
+    select * into product_row
+    from public.billing_products
+    where id = new.product_id;
+    if not found then raise exception 'Produto da bolsa integral não encontrado.'; end if;
+
+    if product_row.private_lesson_credits > 0 then
+      insert into public.private_lesson_wallet_transactions(
+        student_id, amount_delta, transaction_type, description, idempotency_key
+      ) values (
+        new.student_id, product_row.private_lesson_credits, 'purchase',
+        'Bolsa integral (' || new.code_snapshot || '): ' || product_row.title,
+        'scholarship-private-lesson:' || new.id::text
+      ) on conflict (idempotency_key) do nothing;
+    end if;
+
+    if product_row.interactive_monitoring_credits > 0 then
+      insert into public.interactive_monitoring_wallet_transactions(
+        student_id, amount_delta, transaction_type, description, idempotency_key
+      ) values (
+        new.student_id, product_row.interactive_monitoring_credits, 'purchase',
+        'Bolsa integral (' || new.code_snapshot || '): ' || product_row.title,
+        'scholarship-interactive-monitoring:' || new.id::text
+      ) on conflict (idempotency_key) do nothing;
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists coupon_redemption_new_wallets on public.discount_coupon_redemptions;
+create trigger coupon_redemption_new_wallets
+after insert or update of status on public.discount_coupon_redemptions
+for each row execute function public.grant_new_wallets_full_scholarship();
+
+revoke all on function public.grant_new_wallets_full_scholarship() from public, anon, authenticated;
+
 commit;
