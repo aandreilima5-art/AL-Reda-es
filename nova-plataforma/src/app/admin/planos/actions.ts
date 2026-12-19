@@ -27,7 +27,7 @@ function readProduct(formData: FormData) {
   const accompanimentCreditsInput = Number(formData.get("accompaniment_credits"));
   const privateLessonCredits = Number(formData.get("private_lesson_credits"));
   const interactiveMonitoringCredits = Number(formData.get("interactive_monitoring_credits"));
-  // A course plan may also include any combination of the four independent credit wallets.
+  // Pacotes avulsos e planos de curso podem combinar as seis carteiras independentes.
   const essayCredits = essayCreditsInput;
   const monitoringCredits = monitoringCreditsInput;
   const mentorshipCredits = mentorshipCreditsInput;
@@ -46,7 +46,7 @@ function readProduct(formData: FormData) {
   if (!isOnSale && promotionPriceRaw && (!Number.isFinite(promotionPrice as number) || (promotionPrice as number) <= 0 || (promotionPrice as number) >= regularPrice)) throw new Error("Se informar um preço promocional, ele deve ser menor que o preço normal.");
   if (![essayCredits, monitoringCredits, mentorshipCredits, accompanimentCredits, privateLessonCredits, interactiveMonitoringCredits].every(value => Number.isInteger(value) && value >= 0 && value <= 10000)) throw new Error("Informe quantidades inteiras entre 0 e 10.000 para cada carteira.");
   if (productType === "essay_subscription" && essayCredits < 1) throw new Error("Assinaturas precisam incluir créditos de correção.");
-  if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0 || accompanimentCredits !== 0 || privateLessonCredits !== 0 || interactiveMonitoringCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso para combinar as quatro carteiras.");
+  if (productType === "essay_subscription" && (monitoringCredits !== 0 || mentorshipCredits !== 0 || accompanimentCredits !== 0 || privateLessonCredits !== 0 || interactiveMonitoringCredits !== 0)) throw new Error("Assinaturas recorrentes podem incluir apenas créditos de correção. Use um pacote avulso ou um plano de curso para combinar carteiras.");
   if (productType === "essay_credit_pack" && essayCredits + monitoringCredits + mentorshipCredits + accompanimentCredits + privateLessonCredits + interactiveMonitoringCredits < 1) throw new Error("O pacote precisa incluir ao menos um crédito.");
   if (productType !== "essay_credit_pack" && !["week", "month", "year"].includes(intervalUnit)) throw new Error("Selecione a periodicidade.");
   if (productType !== "essay_credit_pack" && (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 24)) throw new Error("Periodicidade inválida.");
