@@ -23,7 +23,7 @@ export default async function StudentInteractiveMonitoringPage({
   const [{ data: sessions, error: sessionsError }, { data: ledger, error: ledgerError }, { data: questions }] = await Promise.all([
     supabase.from("interactive_monitoring_sessions")
       .select("id,title,description,starts_at,ends_at,status,profiles:created_by(full_name)")
-      .eq("status", "scheduled").gt("ends_at", new Date().toISOString())
+      .eq("status", "scheduled").gt("starts_at", new Date().toISOString())
       .order("starts_at", { ascending: true }),
     supabase.from("interactive_monitoring_wallet_transactions")
       .select("amount_delta").eq("student_id", user.id),
