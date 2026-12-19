@@ -78,6 +78,11 @@ export async function saveMentorshipPaymentOptions(formData: FormData) {
     if (error) throw new Error(error.message);
   }
 
+  const featuredCode = String(formData.get("featured_payment_option_code") || "").trim();
+  if (featuredCode && !options.some(option => option.code === featuredCode && option.is_active)) throw new Error("A modalidade em destaque precisa estar ativa.");
+  const { error: featuredError } = await supabase.from("billing_products").update({ featured_payment_option_code: featuredCode || null }).eq("id", productId);
+  if (featuredError) throw new Error(featuredError.message);
+
   const submittedCodes = new Set(options.map((option) => option.code));
   for (const code of validCodes) {
     if (submittedCodes.has(code)) continue;
