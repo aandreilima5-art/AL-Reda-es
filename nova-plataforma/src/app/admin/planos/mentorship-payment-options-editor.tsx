@@ -51,6 +51,11 @@ export default function MentorshipPaymentOptionsEditor({
   const [newCode, setNewCode] = useState<Option["code"]>("monthly_recurring");
   const usedCodes = new Set(rows.map((row) => row.code));
   const available = choices.filter((item) => !usedCodes.has(item.value));
+  // Keep the controlled select synchronized when its previously selected option
+  // becomes unavailable after adding/removing a modality.
+  const selectedNewCode = available.some((item) => item.value === newCode)
+    ? newCode
+    : (available[0]?.value ?? "monthly_recurring");
 
   function patch(index: number, changes: Partial<Option>) {
     setRows((current) => current.map((row, i) => i === index ? { ...row, ...changes } : row));
@@ -86,8 +91,14 @@ export default function MentorshipPaymentOptionsEditor({
         {!rows.length ? <p className="rounded-lg border border-dashed border-[#e2d8eb] p-4 text-sm text-[#81748d]">Todas as modalidades foram removidas. Salve para confirmar a exclusão no plano.</p> : null}
       </div>
       {available.length ? <div className="mt-4 flex flex-wrap items-center gap-2">
-        <select value={newCode} onChange={(e) => setNewCode(e.target.value as Option["code"])} className="min-w-0 flex-1 rounded-lg border border-[#e2d8eb] bg-white px-3 py-2.5 text-sm">{available.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
-        <button type="button" onClick={() => setRows((current) => [...current, { ...blank(newCode), monthly_mentorship_credits: String(Math.max(1, credits)) }])} className="rounded-lg border border-[#cbb5df] px-4 py-2.5 text-sm font-semibold text-[#754c9c] hover:bg-[#f7f1fc]">+ Adicionar modalidade</button>
+        <select value={selectedNewCode} onChange={(e) => setNewCode(e.target.value as Option["code"])} className="min-w-0 flex-1 rounded-lg border border-[#e2d8eb] bg-white px-3 py-2.5 text-sm">{available.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
+        <button type="button" onClick={() => {
+          const codeToAdd = selectedNewCode;
+          if (rows.some((row) => row.code === codeToAdd)) return;
+          setRows((current) => [...current, { ...blank(codeToAdd), monthly_mentorship_credits: String(Math.max(1, credits)) }]);
+          const nextAvailable = choices.find((item) => item.value !== codeToAdd && !rows.some((row) => row.code === item.value));
+          if (nextAvailable) setNewCode(nextAvailable.value);
+        }} className="rounded-lg border border-[#cbb5df] px-4 py-2.5 text-sm font-semibold text-[#754c9c] hover:bg-[#f7f1fc]">+ Adicionar modalidade</button>
       </div> : <p className="mt-3 text-xs text-[#81748d]">As quatro modalidades já foram adicionadas. Você pode editar ou desativar qualquer uma.</p>}
       <div className="mt-4 flex justify-end"><button type="submit" className="rounded-xl bg-[#754c9c] px-5 py-3 text-sm font-semibold text-white">{rows.length ? "Salvar todas as modalidades" : "Confirmar exclusão das modalidades"}</button></div>
     </form>
