@@ -73,4 +73,34 @@ alter table public.billing_products
     )
   );
 
+-- O monitor pode identificar somente alunos que enviaram perguntas às suas sessões.
+drop policy if exists profiles_read_interactive_question_students on public.profiles;
+create policy profiles_read_interactive_question_students
+on public.profiles
+for select to authenticated
+using (
+  exists (
+    select 1
+    from public.interactive_monitoring_questions q
+    join public.interactive_monitoring_sessions s on s.id = q.session_id
+    where q.student_id = profiles.id
+      and s.created_by = (select auth.uid())
+  )
+  or public.is_admin()
+);
+
+-- O aluno pode visualizar o nome do monitor responsável por uma sessão agendada.
+drop policy if exists profiles_read_interactive_session_monitors on public.profiles;
+create policy profiles_read_interactive_session_monitors
+on public.profiles
+for select to authenticated
+using (
+  exists (
+    select 1
+    from public.interactive_monitoring_sessions s
+    where s.created_by = profiles.id
+      and s.status = 'scheduled'
+  )
+);
+
 commit;
