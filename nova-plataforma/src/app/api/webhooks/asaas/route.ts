@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
       }
 
       const { data: localSubscription, error: subscriptionError } = await supabase.from("billing_subscriptions")
-        .select("id,student_id,product_id,coupon_id,coupon_code_snapshot,discount_percent_snapshot,discount_amount_snapshot").eq("provider", "asaas")
+        .select("id,student_id,product_id,coupon_id,coupon_code_snapshot,discount_percent_snapshot,discount_amount_snapshot,payment_option_id,payment_option_title_snapshot,payment_option_code_snapshot,mentorship_monthly_credits_snapshot,commitment_months_snapshot").eq("provider", "asaas")
         .eq("provider_subscription_id", payload.payment.subscription).maybeSingle();
       if (subscriptionError) throw subscriptionError;
       if (!localSubscription) {
@@ -205,6 +205,11 @@ export async function POST(request: NextRequest) {
         product_title_snapshot: "Assinatura Asaas",
         product_type_snapshot: "essay_subscription",
         essay_credits_snapshot: 0,
+        mentorship_credits_snapshot: localSubscription.mentorship_monthly_credits_snapshot || 0,
+        mentorship_monthly_credits_snapshot: localSubscription.mentorship_monthly_credits_snapshot || 0,
+        payment_option_id: localSubscription.payment_option_id,
+        payment_option_title_snapshot: localSubscription.payment_option_title_snapshot,
+        payment_option_code_snapshot: localSubscription.payment_option_code_snapshot,
         payment_mode: "recurring",
         coupon_id: localSubscription.coupon_id,
         coupon_code_snapshot: localSubscription.coupon_code_snapshot,
