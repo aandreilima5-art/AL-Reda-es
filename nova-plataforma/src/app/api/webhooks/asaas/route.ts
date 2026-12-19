@@ -96,6 +96,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ received: true });
     }
 
+    if (payload.event === "SUBSCRIPTION_DELETED" && payload.subscription?.id) {
+      const { data: subscription, error } = await supabase.from("billing_subscriptions")
+        .select("id").eq("provider", "asaas")
+        .eq("provider_subscription_id", payload.subscription.id).maybeSingle();
+      if (error) throw error;
+      if (subscription) {
+        const { error: updateError } = await supabase.from("billing_subscriptions")
+          .update({ status: "cancelled", cancelled_at: new Date().toISOString(), cancel_at_period_end: false })
+          .eq("id", subscription.id);
+        if (updateError) throw updateError;
+      }
+      await markProcessed();
+      return NextResponse.json({ received: true });
+    }
+
     if (payload.event === "SUBSCRIPTION_CREATED" && payload.subscription?.id) {
       const localPaymentId = payload.subscription.externalReference;
       if (!localPaymentId) {
