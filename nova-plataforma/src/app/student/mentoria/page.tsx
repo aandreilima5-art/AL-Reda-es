@@ -52,10 +52,10 @@ export default async function StudentMentorshipPage(){
  if(p?.role!=="student") redirect("/");
  await s.rpc("expire_overdue_mentorship_goals");
  const [{data:rows,error},{data:creditRows, error:creditError}]=await Promise.all([s.from("mentorship_enrollments")
-  .select("id,mentor_id,status,starts_at,ends_at,billing_payment_id,mentorship_plans(title,description,duration_days),mentors:mentor_id(full_name)")
+  .select("id,mentor_id,status,starts_at,ends_at,billing_payment_id,billing_product_id,mentorship_plans(title,description,duration_days),mentors:mentor_id(full_name)")
   .eq("student_id",user.id).order("created_at",{ascending:false}),s.from("mentorship_credit_transactions").select("amount_delta,transaction_type,description,created_at").eq("student_id",user.id).order("created_at",{ascending:false})]);
  const active=(rows||[]).find((r:any)=>r.status==="active");
- const pendingEnrollment=(rows||[]).find((r:any)=>r.status==="pending"&&r.billing_payment_id);
+ const pendingEnrollment=(rows||[]).find((r:any)=>r.status==="pending"&&(r.billing_payment_id||r.billing_product_id));
  const {data:availableMentors}=pendingEnrollment?await s.from("mentor_public_profiles").select("mentor_id,display_name,photo_url,headline,age,education,trajectory,subjects,teaching_style,interests,favorite_music,hobbies").order("display_name"):{data:[] as any[]};
  const mentorshipBalance=(creditRows||[]).reduce((sum:any,row:any)=>sum+Number(row.amount_delta),0);
  // First access requires a mentorship purchase/credit. Once an enrollment exists, access remains even at zero balance.
