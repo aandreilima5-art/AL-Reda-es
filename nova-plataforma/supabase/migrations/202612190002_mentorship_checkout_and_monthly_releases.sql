@@ -171,6 +171,8 @@ declare
   used_count bigint;
   created_payment_id uuid;
   created_subscription_id uuid;
+  created_redemption_id uuid;
+  month_number integer;
   mode text;
 begin
   if current_user_id is null then raise exception 'Entre na sua conta para continuar.'; end if;
@@ -227,7 +229,57 @@ begin
   end if;
 
   if selected_discount = 100 then
-    raise exception 'Para aplicar uma bolsa integral nesta modalidade, solicite a ativação à equipe administrativa.';
+    if selected_option.code in ('monthly_recurring','annual_recurring') then
+      raise exception 'A bolsa integral pode ser aplicada às modalidades anuais de compra fechada, não às assinaturas recorrentes.';
+    end if;
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(current_user_id::text, 8702));
+    insert into public.discount_coupon_redemptions (
+      coupon_id, student_id, product_id, code_snapshot, discount_percent,
+      original_amount, discount_amount, final_amount, status
+    ) values (
+      selected_coupon.id, current_user_id, selected_product.id, selected_coupon.code,
+      100, base_amount, base_amount, 0, 'paid'
+    ) returning id into created_redemption_id;
+
+    update public.profiles set role = 'student'::public.app_role
+    where id = current_user_id and role = 'account'::public.app_role;
+
+    insert into public.mentorship_credit_transactions (
+      student_id, transaction_type, amount_delta, description, idempotency_key
+    ) values (
+      current_user_id, 'purchase', selected_option.monthly_mentorship_credits,
+      'Bolsa integral (' || selected_coupon.code || '): primeiro mês de mentoria — ' || selected_product.title,
+      'coupon-mentorship:' || created_redemption_id::text || ':1'
+    ) on conflict (idempotency_key) do nothing;
+
+    for month_number in 2..12 loop
+      insert into public.mentorship_credit_release_schedule (
+        student_id, payment_id, coupon_redemption_id, payment_option_id,
+        release_month, credits, release_at
+      ) values (
+        current_user_id, null, created_redemption_id, selected_option.id,
+        month_number, selected_option.monthly_mentorship_credits,
+        now() + ((month_number - 1) * interval '1 month')
+      ) on conflict (coupon_redemption_id, release_month) do nothing;
+    end loop;
+
+    insert into public.mentorship_enrollments (
+      student_id, mentor_id, status, billing_product_id, created_by, starts_at
+    )
+    select current_user_id, null, 'pending', selected_product.id, current_user_id, null
+    where not exists (
+      select 1 from public.mentorship_enrollments e
+      where e.student_id = current_user_id and e.billing_product_id = selected_product.id
+        and e.status in ('pending','active')
+    );
+
+    return jsonb_build_object(
+      'scholarship', true, 'payment_id', null, 'subscription_id', null,
+      'amount', 0, 'original_amount', base_amount, 'discount_percent', 100,
+      'discount_amount', base_amount, 'coupon_code', selected_coupon.code,
+      'payment_mode', mode, 'option_code', selected_option.code,
+      'monthly_mentorship_credits', selected_option.monthly_mentorship_credits
+    );
   end if;
 
   discount_amount := round(base_amount * selected_discount / 100.0, 2);
@@ -366,7 +418,10 @@ begin
       due_row.student_id, 'purchase', due_row.credits,
       'Créditos de mentoria do mês ' || due_row.release_month::text,
       due_row.payment_id,
-      'payment-mentorship-release:' || due_row.payment_id::text || ':' || due_row.release_month::text
+      case when due_row.payment_id is not null
+        then 'payment-mentorship-release:' || due_row.payment_id::text || ':' || due_row.release_month::text
+        else 'coupon-mentorship-release:' || due_row.coupon_redemption_id::text || ':' || due_row.release_month::text
+      end
     ) on conflict (idempotency_key) do nothing;
     update public.mentorship_credit_release_schedule
       set released_at = now() where id = due_row.id and released_at is null;
