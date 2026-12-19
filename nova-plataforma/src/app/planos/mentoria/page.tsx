@@ -58,12 +58,11 @@ export default async function MentorshipPlansPage() {
                   <p className="mt-1 text-xs leading-5 text-[#756B83]">{optionDescriptions[option.code] || "Modalidade de pagamento"}</p>
                   <p className="mt-2 text-xs text-[#756B83]">{option.monthly_mentorship_credits} crédito(s) liberados por mês{isInstallment ? " · "+installments+" parcelas" : ""}</p>
                   <div className="mt-2">
-                    {discountPercent > 0 ? <p className="text-xs font-medium text-[#8A70B8] line-through">{isInstallment ? installments+"x de "+money(originalAmount / installments) : money(originalAmount)+(option.code.includes("recurring") ? " / mês" : "")}</p> : null}
                     {isInstallment ? <>
                       <p className="text-2xl font-black text-[#75439A]">{installments}x de {money(amount / installments)}</p>
-                      <p className="mt-1 text-[11px] font-medium text-[#756B83]">Total {money(amount)}{discountPercent > 0 ? " · você economiza "+money(originalAmount - amount) : ""}</p>
+                      <p className="mt-1 text-[11px] font-medium text-[#756B83]">Total {money(amount)}</p>
                     </> : <p className="text-xl font-extrabold text-[#8245A7]">{money(amount)}{option.code.includes("recurring") ? <span className="ml-1 text-xs font-semibold text-[#8A70B8]">/ mês</span> : null}</p>}
-                    {discountPercent > 0 && !isInstallment ? <p className="mt-1 text-[11px] font-semibold text-[#75439A]">Você economiza {money(originalAmount - amount)}</p> : null}
+                    {discountPercent > 0 ? <p className="mt-1 text-[11px] font-semibold text-[#75439A]">Você economiza {money(option.code === "monthly_recurring" || option.code === "annual_recurring" ? (originalAmount - amount) * (option.code === "annual_recurring" ? 12 : 1) : originalAmount - amount)}{option.code === "monthly_recurring" ? " por mês" : option.code === "annual_recurring" ? " no ano" : " no total"}</p> : null}
                   </div>
                   <Link href={"/planos/comprar/"+product.id+"?optionId="+option.id} className="mt-3 inline-flex w-full justify-center rounded-xl bg-[#8A70B8] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">Escolher esta modalidade</Link>
                 </div>;
