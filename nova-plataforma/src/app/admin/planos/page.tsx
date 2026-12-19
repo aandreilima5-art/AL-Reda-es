@@ -71,7 +71,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
             const options = paymentOptions.filter((o:any) => o.product_id === product.id);
             return <article key={product.id} className="rounded-xl border border-[#e5d9f0] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold text-[#4e3568]">{product.title}</h3><p className="mt-1 text-xs text-[#81748d]">Plano principal · {product.mentorship_credits} crédito(s) cadastrados no produto</p></div><span className="rounded-full bg-[#f1e8fa] px-3 py-1 text-xs font-semibold text-[#754c9c]">{options.length} modalidade(s)</span></div>
-              <MentorshipPaymentOptionsEditor productId={product.id} credits={product.mentorship_credits} initialOptions={options as any} />
+              <MentorshipPaymentOptionsEditor productId={product.id} credits={product.mentorship_credits} featuredPaymentOptionCode={product.featured_payment_option_code} initialOptions={options as any} />
             </article>;
           })}
           {!products.some(p => p.mentorship_credits > 0 && (p.display_location === "mentoria" || p.display_location === "both")) ? <p className="rounded-xl border border-dashed border-[#e2d8eb] p-5 text-sm text-[#81748d]">Cadastre primeiro um plano com créditos de mentoria e exibição na área de mentoria.</p> : null}
