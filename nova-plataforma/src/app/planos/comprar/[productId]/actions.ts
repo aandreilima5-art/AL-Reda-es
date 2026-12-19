@@ -1,6 +1,7 @@
 "use server";
 
-import { randomUUID } from "crypto";
+import { randomUUID, createHash } from "crypto";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -71,28 +72,94 @@ export async function startAsaasCardCheckout(formData: FormData) {
   if (!user) redirect("/login?next=" + encodeURIComponent("/planos/comprar/" + productId));
   const requestedMode = String(formData.get("payment_mode") || "detached");
   const couponCode = String(formData.get("coupon_code") || "").trim().toUpperCase();
+  const paymentOptionId = String(formData.get("payment_option_id") || "").trim();
 
   const { data: product, error: productError } = await supabase.from("billing_products")
     .select("id,title,description,price,product_type,interval_unit,interval_count")
     .eq("id", productId).eq("is_active", true).single();
   if (productError || !product) throw new Error("Plano não encontrado ou indisponível.");
 
-  const isRecurringProduct = Boolean(product.interval_unit);
   let paymentMode: "detached" | "installment" | "recurring";
-  if (!isRecurringProduct) {
-    paymentMode = "detached";
-  } else if (product.interval_unit === "year" && requestedMode === "installment") {
-    paymentMode = "installment";
-  } else {
-    paymentMode = "recurring";
-  }
+  let orderData: any;
+  let optionTitle: string | null = null;
+  let optionCode: string | null = null;
+  if (paymentOptionId) {
+    const { data: option, error: optionError } = await supabase.from("billing_product_payment_options")
+      .select("id,product_id,code,title,requires_contract,commitment_months,monthly_mentorship_credits,installment_count,is_active")
+      .eq("id", paymentOptionId).eq("product_id", product.id).eq("is_active", true).single();
+    if (optionError || !option) throw new Error("A modalidade escolhida não está mais disponível.");
 
-  // RPC valida o cupom, limita usos e cria pedido/assinatura/reserva atomicamente.
-  const { data: orderData, error: orderError } = await supabase.rpc("create_asaas_card_checkout_order", {
-    target_product_id: product.id,
-    target_payment_mode: paymentMode,
-    target_coupon_code: couponCode || null
-  });
+    const requestHeaders = await headers();
+    const forwardedFor = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const candidateIp = forwardedFor || requestHeaders.get("x-real-ip");
+    const ip = candidateIp && /^[0-9a-fA-F:.]+$/.test(candidateIp) ? candidateIp : null;
+    const userAgent = requestHeaders.get("user-agent")?.slice(0, 500) || null;
+    const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+    let agreementId: string | null = null;
+    let termsAcceptanceId: string | null = null;
+
+    if (option.requires_contract) {
+      const signerName = String(formData.get("signer_full_name") || profile?.full_name || "").trim();
+      const signerDocument = String(formData.get("signer_document") || "").trim();
+      const accepted = formData.get("accept_contract") === "on";
+      if (!accepted || signerName.length < 5) throw new Error("Leia e aceite o contrato anual, informando seu nome completo.");
+      const contractText = [
+        "CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE MENTORIA — REDAÇÕES S.A.",
+        "Versão 1.0",
+        "Contratante: " + signerName,
+        "Plano: " + product.title,
+        "Modalidade: " + option.title,
+        "Prazo de compromisso: 12 meses.",
+        "Preço contratado: " + (couponCode ? "valor sujeito à validação do cupom informado no checkout" : "conforme preço exibido nesta modalidade"),
+        "Créditos: " + option.monthly_mentorship_credits + " crédito(s) de mentoria liberados por mês após a confirmação da cobrança ou conforme calendário da modalidade anual.",
+        "Cobrança: " + (option.code === "annual_recurring" ? "recorrente mensal durante o compromisso de 12 meses." : option.code === "annual_installment" ? "compra anual parcelada, sem renovação automática." : "compra anual à vista, sem renovação automática."),
+        "O cancelamento, a inadimplência, a suspensão de serviços e eventuais reembolsos observarão os termos comerciais e a legislação aplicável. O contratante declara que leu e concorda com este instrumento eletrônico.",
+        "A assinatura eletrônica é registrada com identificação da conta, data e hora, endereço IP quando disponível, agente do navegador e resumo criptográfico SHA-256 deste documento."
+      ].join("\n");
+      const agreementHash = createHash("sha256").update(contractText).digest("hex");
+      const { data: agreement, error: agreementError } = await supabase.from("mentorship_agreements").insert({
+        student_id: user.id, product_id: product.id, payment_option_id: option.id,
+        agreement_version: "1.0", agreement_text: contractText, agreement_sha256: agreementHash,
+        signer_full_name: signerName, signer_document: signerDocument || null,
+        signature_ip: ip, user_agent: userAgent, status: "signed"
+      }).select("id").single();
+      if (agreementError || !agreement) throw new Error(agreementError?.message || "Não foi possível registrar a assinatura do contrato.");
+      agreementId = agreement.id;
+    } else {
+      if (formData.get("accept_terms") !== "on") throw new Error("Aceite os termos da modalidade mensal para continuar.");
+      const termsText = "TERMOS DA MENTORIA MENSAL — REDAÇÕES S.A. Versão 1.0. Cobrança recorrente mensal sem fidelidade. A renovação ocorre a cada mês até o cancelamento. O cancelamento interrompe as próximas cobranças, sem compromisso mínimo de permanência. Os créditos do ciclo são liberados após a confirmação da respectiva cobrança. O aluno pode solicitar cancelamento pelos canais de atendimento da plataforma.";
+      const termsHash = createHash("sha256").update(termsText).digest("hex");
+      const { data: acceptance, error: termsError } = await supabase.from("mentorship_terms_acceptances").insert({
+        student_id: user.id, product_id: product.id, payment_option_id: option.id,
+        terms_version: "1.0", terms_text: termsText, terms_sha256: termsHash,
+        accepted_ip: ip, user_agent: userAgent
+      }).select("id").single();
+      if (termsError || !acceptance) throw new Error(termsError?.message || "Não foi possível registrar o aceite dos termos.");
+      termsAcceptanceId = acceptance.id;
+    }
+
+    const { data, error } = await supabase.rpc("create_asaas_mentorship_checkout_order", {
+      target_payment_option_id: option.id,
+      target_coupon_code: couponCode || null,
+      target_agreement_id: agreementId,
+      target_terms_acceptance_id: termsAcceptanceId
+    });
+    if (error || !data) throw new Error(error?.message || "Não foi possível preparar o pedido de mentoria.");
+    orderData = data;
+    paymentMode = data.payment_mode as "detached" | "installment" | "recurring";
+    optionTitle = option.title;
+    optionCode = option.code;
+  } else {
+    const isRecurringProduct = Boolean(product.interval_unit);
+    paymentMode = !isRecurringProduct ? "detached" : product.interval_unit === "year" && requestedMode === "installment" ? "installment" : "recurring";
+    const { data, error } = await supabase.rpc("create_asaas_card_checkout_order", {
+      target_product_id: product.id,
+      target_payment_mode: paymentMode,
+      target_coupon_code: couponCode || null
+    });
+    if (error || !data) throw new Error(error?.message || "Não foi possível preparar o pedido.");
+    orderData = data;
+  }
   if (orderError || !orderData) {
     throw new Error(orderError?.message || "Não foi possível preparar o pedido.");
   }
@@ -135,7 +202,7 @@ export async function startAsaasCardCheckout(formData: FormData) {
       expiredUrl: siteUrl + "/planos?checkout=expired"
     },
     items: [{
-      name: product.title + (order.discount_percent > 0 ? " (cupom " + order.coupon_code + ")" : ""),
+      name: product.title + (optionTitle ? " — " + optionTitle : "") + (order.discount_percent > 0 ? " (cupom " + order.coupon_code + ")" : ""),
       description: (product.description || product.title).trim().slice(0, 150),
       quantity: 1,
       value: Number(order.amount)
@@ -143,10 +210,10 @@ export async function startAsaasCardCheckout(formData: FormData) {
   };
 
   if (paymentMode === "installment") {
-    body.installment = { maxInstallmentCount: 10 };
+    body.installment = { maxInstallmentCount: Math.max(2, Math.min(12, Number(order.installment_count || 10))) };
   } else if (paymentMode === "recurring") {
     body.subscription = {
-      cycle: asaasCycle(product.interval_unit as string, Number(product.interval_count || 1)),
+      cycle: optionCode ? "MONTHLY" : asaasCycle(product.interval_unit as string, Number(product.interval_count || 1)),
       externalReference: order.payment_id,
       nextDueDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10)
     };
