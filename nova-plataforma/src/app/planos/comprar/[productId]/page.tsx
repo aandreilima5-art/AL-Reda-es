@@ -16,9 +16,10 @@ export default async function PixPurchasePage({ params, searchParams }: { params
     .eq("id", productId).eq("is_active", true).single();
   if (!product) notFound();
 
-  const { data: availableOptions = [] } = await supabase.from("billing_product_payment_options")
+  const { data: paymentOptionsData } = await supabase.from("billing_product_payment_options")
     .select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count,requires_contract,commitment_months")
     .eq("product_id", product.id).eq("is_active", true).order("display_order").order("created_at");
+  const availableOptions = paymentOptionsData ?? [];
 
   let option: PaymentOption | null = null;
   if (optionId) {
