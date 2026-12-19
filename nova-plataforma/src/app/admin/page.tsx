@@ -66,6 +66,7 @@ export default async function AdminDashboardPage() {
       title: "Planos e recebimentos",
       description: "Configure ofertas, acompanhe pagamentos e administre os créditos.",
       items: [
+        { title: "Central financeira", description: "Acesso por PIN, caixa, folha de pagamentos e distribuição de resultados.", href: "/admin/financeiro", icon: "🔒", accent: "mint" },
         { title: "Planos e pacotes", description: "Defina preços, créditos, modalidades e publicação das ofertas.", href: "/admin/planos", icon: "▱", accent: "mint" },
         { title: "Cupons e bolsas", description: "Crie descontos promocionais e bolsas integrais de até 100%.", href: "/admin/cupons", icon: "%", accent: "violet" },
         

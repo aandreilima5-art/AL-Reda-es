@@ -86,6 +86,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: "Mentoria", href: "/admin/mentoria", icon: "✧" }
       ]},
       { title: "Financeiro e gestão", items: [
+        { label: "Central financeira", href: "/admin/financeiro", icon: "🔒" },
         { label: "Planos", href: "/admin/planos", icon: "▱" },
         { label: "Pagamentos", href: "/admin/pagamentos", icon: "$" },
         { label: "Compras", href: "/admin/compras", icon: "▣" },
