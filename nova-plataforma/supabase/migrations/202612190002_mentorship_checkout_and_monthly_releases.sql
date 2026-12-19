@@ -1,0 +1,290 @@
+-- Checkout, commercial snapshots and monthly mentorship credit releases for payment options.
+begin;
+
+alter table public.billing_payments
+  add column if not exists mentorship_agreement_id uuid references public.mentorship_agreements(id) on delete set null,
+  add column if not exists mentorship_terms_acceptance_id uuid references public.mentorship_terms_acceptances(id) on delete set null;
+
+-- A single annual purchase releases month one at payment confirmation; later
+-- months are released by the due-schedule function below.
+drop index if exists public.mentorship_credit_payment_unique_idx;
+
+create or replace function public.snapshot_billing_payment_product()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  selected_product public.billing_products%rowtype;
+  selected_option public.billing_product_payment_options%rowtype;
+  base_amount numeric(10,2);
+  selected_discount integer;
+begin
+  select * into selected_product
+  from public.billing_products p
+  where p.id = new.product_id and p.is_active = true;
+  if not found then raise exception 'Produto não encontrado ou indisponível.'; end if;
+
+  if new.payment_option_id is not null then
+    select * into selected_option
+    from public.billing_product_payment_options o
+    where o.id = new.payment_option_id
+      and o.product_id = new.product_id
+      and o.is_active = true;
+    if not found then raise exception 'Modalidade de pagamento indisponível.'; end if;
+    if selected_product.mentorship_credits < 1
+       or selected_product.display_location not in ('mentoria','both') then
+      raise exception 'A modalidade não pertence a um plano de mentoria.';
+    end if;
+    base_amount := case when selected_option.is_on_sale then selected_option.sale_price else selected_option.price end;
+    new.payment_option_title_snapshot := selected_option.title;
+    new.payment_option_code_snapshot := selected_option.code;
+    new.mentorship_monthly_credits_snapshot := selected_option.monthly_mentorship_credits;
+    new.mentorship_credits_snapshot := selected_option.monthly_mentorship_credits;
+  else
+    base_amount := selected_product.price;
+    new.mentorship_monthly_credits_snapshot := 0;
+  end if;
+
+  if new.subscription_id is not null and not exists (
+    select 1 from public.billing_subscriptions s
+    where s.id = new.subscription_id
+      and s.student_id = new.student_id
+      and s.product_id = new.product_id
+  ) then raise exception 'A assinatura não corresponde ao aluno e ao produto.'; end if;
+
+  selected_discount := coalesce(new.discount_percent_snapshot, 0);
+  if selected_discount not between 0 and 99 then
+    raise exception 'Percentual de desconto inválido para pagamento.';
+  end if;
+  new.discount_amount_snapshot := round(base_amount * selected_discount / 100.0, 2);
+  new.amount := base_amount - new.discount_amount_snapshot;
+  if new.amount <= 0 then raise exception 'O valor final precisa ser maior que zero.'; end if;
+  new.currency := selected_product.currency;
+  new.product_title_snapshot := selected_product.title;
+  new.product_type_snapshot := selected_product.product_type;
+  new.essay_credits_snapshot := case when new.payment_option_id is null then selected_product.essay_credits else 0 end;
+  new.monitoring_credits_snapshot := case when new.payment_option_id is null then selected_product.monitoring_credits else 0 end;
+  new.accompaniment_credits_snapshot := case when new.payment_option_id is null then selected_product.accompaniment_credits else 0 end;
+  new.private_lesson_credits_snapshot := case when new.payment_option_id is null then selected_product.private_lesson_credits else 0 end;
+  new.interactive_monitoring_credits_snapshot := case when new.payment_option_id is null then selected_product.interactive_monitoring_credits else 0 end;
+  return new;
+end;
+$$;
+
+create or replace function public.create_asaas_mentorship_checkout_order(
+  target_payment_option_id uuid,
+  target_coupon_code text default null,
+  target_agreement_id uuid default null,
+  target_terms_acceptance_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_user_id uuid := (select auth.uid());
+  selected_option public.billing_product_payment_options%rowtype;
+  selected_product public.billing_products%rowtype;
+  selected_coupon public.discount_coupons%rowtype;
+  normalized_code text := upper(nullif(btrim(target_coupon_code), ''));
+  selected_discount integer := 0;
+  base_amount numeric(10,2);
+  discount_amount numeric(10,2);
+  final_amount numeric(10,2);
+  used_count bigint;
+  created_payment_id uuid;
+  created_subscription_id uuid;
+  mode text;
+begin
+  if current_user_id is null then raise exception 'Entre na sua conta para continuar.'; end if;
+  if not exists (select 1 from public.profiles p where p.id = current_user_id and p.role in ('account'::public.app_role,'student'::public.app_role)) then
+    raise exception 'Esta conta não está autorizada a realizar compras.';
+  end if;
+
+  select * into selected_option
+  from public.billing_product_payment_options o
+  where o.id = target_payment_option_id and o.is_active = true
+  for share;
+  if not found then raise exception 'Modalidade não encontrada ou indisponível.'; end if;
+  select * into selected_product from public.billing_products p
+  where p.id = selected_option.product_id and p.is_active = true
+  for share;
+  if not found or selected_product.mentorship_credits < 1
+     or selected_product.display_location not in ('mentoria','both') then
+    raise exception 'Plano de mentoria indisponível.';
+  end if;
+
+  if selected_option.requires_contract then
+    if target_agreement_id is null or not exists (
+      select 1 from public.mentorship_agreements a
+      where a.id = target_agreement_id and a.student_id = current_user_id
+        and a.product_id = selected_product.id and a.payment_option_id = selected_option.id
+        and a.status = 'signed'
+    ) then raise exception 'Assine o contrato anual antes de continuar.'; end if;
+  else
+    if target_terms_acceptance_id is null or not exists (
+      select 1 from public.mentorship_terms_acceptances t
+      where t.id = target_terms_acceptance_id and t.student_id = current_user_id
+        and t.product_id = selected_product.id and t.payment_option_id = selected_option.id
+    ) then raise exception 'Aceite os termos da modalidade mensal antes de continuar.'; end if;
+  end if;
+
+  mode := case when selected_option.code in ('monthly_recurring','annual_recurring') then 'recurring'
+               when selected_option.code = 'annual_installment' then 'installment'
+               else 'detached' end;
+  base_amount := case when selected_option.is_on_sale then selected_option.sale_price else selected_option.price end;
+
+  if normalized_code is not null then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(normalized_code, 441));
+    select * into selected_coupon from public.discount_coupons c
+    where c.code = normalized_code and c.is_active = true for update;
+    if not found then raise exception 'Cupom inválido ou inativo.'; end if;
+    if selected_coupon.starts_at is not null and selected_coupon.starts_at > now() then raise exception 'Este cupom ainda não está disponível.'; end if;
+    if selected_coupon.expires_at is not null and selected_coupon.expires_at <= now() then raise exception 'Este cupom expirou.'; end if;
+    if exists (select 1 from public.discount_coupon_redemptions r where r.coupon_id=selected_coupon.id and r.student_id=current_user_id and r.status in ('pending','paid')) then
+      raise exception 'Você já utilizou ou possui uma solicitação pendente deste cupom.';
+    end if;
+    select count(*) into used_count from public.discount_coupon_redemptions r where r.coupon_id=selected_coupon.id and r.status in ('pending','paid');
+    if selected_coupon.max_redemptions is not null and used_count >= selected_coupon.max_redemptions then raise exception 'Este cupom atingiu o limite de utilizações.'; end if;
+    selected_discount := selected_coupon.discount_percent;
+  end if;
+
+  if selected_discount = 100 then
+    raise exception 'Para aplicar uma bolsa integral nesta modalidade, solicite a ativação à equipe administrativa.';
+  end if;
+
+  discount_amount := round(base_amount * selected_discount / 100.0, 2);
+  final_amount := base_amount - discount_amount;
+  if final_amount <= 0 then raise exception 'O valor final precisa ser maior que zero.'; end if;
+
+  if mode = 'recurring' and selected_product.product_type in ('essay_subscription','course_subscription','course_bundle') and selected_product.interval_unit is not null then
+    insert into public.billing_subscriptions (
+      student_id, product_id, provider, status, payment_mode,
+      coupon_id, coupon_code_snapshot, discount_percent_snapshot, discount_amount_snapshot,
+      payment_option_id, payment_option_title_snapshot, payment_option_code_snapshot,
+      mentorship_monthly_credits_snapshot, commitment_months_snapshot
+    ) values (
+      current_user_id, selected_product.id, 'asaas', 'pending'::public.billing_subscription_status, 'recurring',
+      selected_coupon.id, selected_coupon.code, selected_discount, discount_amount,
+      selected_option.id, selected_option.title, selected_option.code,
+      selected_option.monthly_mentorship_credits, selected_option.commitment_months
+    ) returning id into created_subscription_id;
+  end if;
+
+  insert into public.billing_payments (
+    student_id, product_id, subscription_id, provider, status, amount, currency,
+    product_title_snapshot, product_type_snapshot, mentorship_credits_snapshot,
+    payment_mode, coupon_id, coupon_code_snapshot, discount_percent_snapshot,
+    discount_amount_snapshot, payment_option_id, payment_option_title_snapshot,
+    payment_option_code_snapshot, mentorship_monthly_credits_snapshot,
+    mentorship_agreement_id, mentorship_terms_acceptance_id
+  ) values (
+    current_user_id, selected_product.id, created_subscription_id, 'asaas',
+    'pending'::public.billing_payment_status, final_amount, selected_product.currency,
+    selected_product.title, selected_product.product_type, selected_option.monthly_mentorship_credits,
+    mode, selected_coupon.id, selected_coupon.code, selected_discount, discount_amount,
+    selected_option.id, selected_option.title, selected_option.code,
+    selected_option.monthly_mentorship_credits, target_agreement_id, target_terms_acceptance_id
+  ) returning id into created_payment_id;
+
+  if normalized_code is not null then
+    insert into public.discount_coupon_redemptions (
+      coupon_id, student_id, product_id, payment_id, code_snapshot,
+      discount_percent, original_amount, discount_amount, final_amount, status
+    ) values (
+      selected_coupon.id, current_user_id, selected_product.id, created_payment_id,
+      selected_coupon.code, selected_discount, base_amount, discount_amount, final_amount, 'pending'
+    );
+  end if;
+
+  return jsonb_build_object(
+    'payment_id', created_payment_id,
+    'subscription_id', created_subscription_id,
+    'amount', final_amount,
+    'original_amount', base_amount,
+    'discount_percent', selected_discount,
+    'discount_amount', discount_amount,
+    'coupon_code', selected_coupon.code,
+    'payment_mode', mode,
+    'option_code', selected_option.code,
+    'installment_count', selected_option.installment_count,
+    'monthly_mentorship_credits', selected_option.monthly_mentorship_credits
+  );
+end;
+$$;
+
+revoke all on function public.create_asaas_mentorship_checkout_order(uuid,text,uuid,uuid) from public, anon;
+grant execute on function public.create_asaas_mentorship_checkout_order(uuid,text,uuid,uuid) to authenticated;
+
+create or replace function public.release_due_mentorship_credits()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  due_row public.mentorship_credit_release_schedule%rowtype;
+  released_count integer := 0;
+begin
+  if coalesce((select auth.role()), '') <> 'service_role' and not public.is_admin() then
+    raise exception 'Apenas o servidor pode liberar créditos programados.';
+  end if;
+  for due_row in
+    select * from public.mentorship_credit_release_schedule
+    where released_at is null and release_at <= now()
+    order by release_at
+    for update skip locked
+  loop
+    insert into public.mentorship_credit_transactions (
+      student_id, transaction_type, amount_delta, description,
+      payment_id, idempotency_key
+    ) values (
+      due_row.student_id, 'purchase', due_row.credits,
+      'Créditos de mentoria do mês ' || due_row.release_month::text,
+      due_row.payment_id,
+      'payment-mentorship-release:' || due_row.payment_id::text || ':' || due_row.release_month::text
+    ) on conflict (idempotency_key) do nothing;
+    update public.mentorship_credit_release_schedule
+      set released_at = now() where id = due_row.id and released_at is null;
+    released_count := released_count + 1;
+  end loop;
+  return released_count;
+end;
+$$;
+revoke all on function public.release_due_mentorship_credits() from public, anon;
+grant execute on function public.release_due_mentorship_credits() to service_role, authenticated;
+
+create or replace function public.schedule_annual_mentorship_credit_releases()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare month_number integer;
+begin
+  if new.status = 'paid'::public.billing_payment_status
+     and old.status is distinct from new.status
+     and new.payment_option_code_snapshot in ('annual_installment','annual_upfront')
+     and new.mentorship_monthly_credits_snapshot > 0 then
+    for month_number in 2..12 loop
+      insert into public.mentorship_credit_release_schedule (
+        student_id, payment_id, payment_option_id, release_month, credits, release_at
+      ) values (
+        new.student_id, new.id, new.payment_option_id, month_number,
+        new.mentorship_monthly_credits_snapshot,
+        coalesce(new.paid_at, now()) + ((month_number - 1) * interval '1 month')
+      ) on conflict (payment_id, release_month) do nothing;
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists billing_payment_schedule_mentorship_credits on public.billing_payments;
+create trigger billing_payment_schedule_mentorship_credits
+after update of status on public.billing_payments
+for each row execute function public.schedule_annual_mentorship_credit_releases();
+
+commit;
