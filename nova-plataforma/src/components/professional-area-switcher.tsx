@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type ProfessionalArea = "redacao" | "mentoria" | "cursos" | "aulas";
+export type ProfessionalArea = "redacao" | "mentoria" | "cursos" | "aulas" | "monitoria";
 
 export async function getProfessionalAreas(userId: string): Promise<ProfessionalArea[]> {
   const supabase = await createSupabaseServerClient();
@@ -10,13 +10,15 @@ export async function getProfessionalAreas(userId: string): Promise<Professional
     { data: corrector },
     { data: teacher },
     { data: mentorAccess },
-    { data: instructors }
+    { data: instructors },
+    { data: monitor }
   ] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", userId).maybeSingle(),
     supabase.from("corrector_profiles").select("is_available").eq("profile_id", userId).maybeSingle(),
     supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle(),
     supabase.from("mentor_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle(),
-    supabase.from("course_instructors").select("course_id").eq("instructor_id", userId).eq("active", true).limit(1)
+    supabase.from("course_instructors").select("course_id").eq("instructor_id", userId).eq("active", true).limit(1),
+    supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle()
   ]);
 
   const areas: ProfessionalArea[] = [];
@@ -24,6 +26,7 @@ export async function getProfessionalAreas(userId: string): Promise<Professional
   if (profile?.role === "mentor" || profile?.role === "admin" || mentorAccess?.is_enabled === true) areas.push("mentoria");
   if ((instructors?.length ?? 0) > 0) areas.push("cursos");
   if (teacher?.is_enabled === true) areas.push("aulas");
+  if (monitor?.is_enabled === true) areas.push("monitoria");
   return areas;
 }
 
@@ -31,14 +34,16 @@ const labels: Record<ProfessionalArea, string> = {
   redacao: "Redação",
   mentoria: "Mentoria",
   cursos: "Cursos",
-  aulas: "Aulas particulares"
+  aulas: "Aulas particulares",
+  monitoria: "Monitoria"
 };
 
 const destinations: Record<ProfessionalArea, string> = {
   redacao: "/corrector",
   mentoria: "/mentor",
   cursos: "/instructor",
-  aulas: "/professor"
+  aulas: "/professor",
+  monitoria: "/monitoria-interativa"
 };
 
 export async function ProfessionalAreaSwitcher({ current }: { current: ProfessionalArea }) {

@@ -35,7 +35,8 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     { data: privateTeacher },
     { data: mentorAccess },
     { data: mentorshipAccessRows },
-    { data: mentorshipCreditRows }
+    { data: mentorshipCreditRows },
+    { data: interactiveMonitor }
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     supabase.from("corrector_profiles").select("is_available").eq("profile_id", user.id).maybeSingle(),
@@ -44,13 +45,15 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("mentor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("mentorship_enrollments").select("id").eq("student_id", user.id).limit(1),
-    supabase.from("mentorship_credit_transactions").select("amount_delta").eq("student_id", user.id)
+    supabase.from("mentorship_credit_transactions").select("amount_delta").eq("student_id", user.id),
+    supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
   ]);
 
   const role = profile?.role || "student";
   const name = profile?.full_name?.trim() || user.email?.split("@")[0] || "Minha conta";
   const correctorEnabled = corrector?.is_available === true;
   const monitorEnabled = monitor?.is_enabled === true;
+  const interactiveMonitorEnabled = interactiveMonitor?.is_enabled === true;
   const instructorEnabled = (instructor?.length ?? 0) > 0;
   const privateTeacherEnabled = privateTeacher?.is_enabled === true;
   const mentorEnabled = mentorAccess?.is_enabled === true;
@@ -75,7 +78,9 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       { title: "Operação", items: [
         { label: "Redações", href: "/admin/redacoes", icon: "✎" },
         { label: "Corretores", href: "/admin/corretores", icon: "✓" },
-        { label: "Monitoria", href: "/admin/monitoria", icon: "◷" },
+        { label: "Gestão de monitores", href: "/admin/monitores", icon: "◷" },
+        ...(interactiveMonitorEnabled ? [{ label: "Minha área do monitor", href: "/monitoria-interativa", icon: "◈" }] : []),
+        { label: "Monitoria de redação", href: "/admin/monitoria", icon: "◷" },
         { label: "Acompanhamento", href: "/admin/acompanhamento", icon: "▣" },
         { label: "Mentoria", href: "/admin/mentoria", icon: "✧" }
       ]},
@@ -96,6 +101,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: "Histórico", href: "/student/historico", icon: "◷" },
         { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
         { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
+        { label: "Monitoria interativa", href: "/student/monitoria-interativa", icon: "◈" },
         { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
         ...(studentHasMentorshipAccess ? [{ label: "Mentoria", href: "/student/mentoria", icon: "✧" }] : []),
         { label: "Notificações", href: "/student/notificacoes", icon: "♧" },
@@ -105,6 +111,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     const secondaryItems: NavItem[] = [
       ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
       ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
+      ...(interactiveMonitorEnabled ? [{ label: "Área do monitor", href: "/monitoria-interativa", icon: "◈" }] : []),
       ...(instructorEnabled ? [{ label: "Meus cursos como instrutor", href: "/instructor", icon: "▤" }] : []),
       ...(privateTeacherEnabled ? [{ label: "Aulas particulares como professor", href: "/professor", icon: "◎" }] : []),
       ...(mentorEnabled ? [{ label: "Ambiente de mentoria", href: "/mentor", icon: "✧" }] : [])
@@ -114,9 +121,10 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     groups = [{
       title: "Meu ambiente",
       items: [
-        { label: "Painel inicial", href: role === "corrector" ? "/corrector" : role === "instructor" ? "/instructor" : role === "mentor" ? "/mentor" : "/profissional", icon: "⌂" },
+        { label: "Painel inicial", href: interactiveMonitorEnabled ? "/profissional" : role === "corrector" ? "/corrector" : role === "instructor" ? "/instructor" : role === "mentor" ? "/mentor" : "/profissional", icon: "⌂" },
         ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
         ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
+      ...(interactiveMonitorEnabled ? [{ label: "Área do monitor", href: "/monitoria-interativa", icon: "◈" }] : []),
         ...(instructorEnabled ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),
         ...(privateTeacherEnabled ? [{ label: "Aulas particulares", href: "/professor", icon: "◎" }] : []),
         ...(mentorEnabled || role === "mentor" ? [{ label: "Mentoria", href: "/mentor", icon: "✧" }, { label: "Agenda", href: "/mentor/agenda", icon: "▦" }] : [])

@@ -51,6 +51,7 @@ export default async function AdminDashboardPage() {
         { title: "Gestão de mentoria", description: "Crie planos, matricule alunos e atribua mentores.", href: "/admin/mentoria", icon: "✧", accent: "violet" },
         { title: "Acessos de professores", description: "Habilite ou remova a função de professor particular das contas cadastradas.", href: "/admin/professores/acessos", icon: "▣", accent: "violet" },
         { title: "Disciplinas dos professores", description: "Gerencie o catálogo de matérias e os vínculos de cada professor.", href: "/admin/professores/disciplinas", icon: "▣", accent: "violet" },
+        { title: "Gestão de monitores", description: "Habilite monitores interativos, atribua disciplinas e edite a agenda semanal.", href: "/admin/monitores", icon: "◷", accent: "mint" },
         { title: "Monitores de simulados", description: "Promova monitores e gerencie a equipe de acompanhamento.", href: "/admin/acompanhamento", icon: "◷", accent: "mint" },
         { title: "Redações", description: "Acompanhe envios, correções e distribuição.", href: "/admin/redacoes", icon: "✎", accent: "mint" },
         { title: "Modelos de correção", description: "Configure ENEM, SSA/UPE, OCP e critérios próprios para cada banca.", href: "/admin/modelos-correcao", icon: "▤", accent: "violet" },

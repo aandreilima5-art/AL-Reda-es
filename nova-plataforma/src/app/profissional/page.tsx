@@ -7,7 +7,8 @@ const areas: Record<ProfessionalArea, { title: string; description: string; href
   redacao: { title: "Redação", description: "Correção de redações, fila de prioridade e monitoria.", href: "/corrector", label: "Entrar no ambiente" },
   mentoria: { title: "Mentoria", description: "Acompanhamento individual, planos de estudo e encontros.", href: "/mentor", label: "Entrar no ambiente" },
   cursos: { title: "Cursos", description: "Gestão dos cursos aos quais você foi associado como instrutor.", href: "/instructor", label: "Entrar no ambiente" },
-  aulas: { title: "Aulas particulares", description: "Solicitações, convites, disponibilidade e aulas.", href: "/professor", label: "Entrar no ambiente" }
+  aulas: { title: "Aulas particulares", description: "Solicitações, convites, disponibilidade e aulas.", href: "/professor", label: "Entrar no ambiente" },
+  monitoria: { title: "Monitoria", description: "Agenda semanal, monitorias interativas e perguntas dos alunos.", href: "/monitoria-interativa", label: "Entrar no ambiente" }
 };
 
 export default async function ProfessionalHome() {

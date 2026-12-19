@@ -11,7 +11,8 @@ async function requireInteractiveMonitor() {
   const { data: access } = await supabase.from("corrector_profiles")
     .select("profile_id").eq("profile_id", user.id).maybeSingle();
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "corrector" || !access?.profile_id) redirect("/");
+  const { data: monitor } = await supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
+  if (monitor?.is_enabled !== true && (profile?.role !== "corrector" || !access?.profile_id)) redirect("/");
   return { supabase, user };
 }
 
@@ -40,17 +41,42 @@ export async function createInteractiveSession(formData: FormData) {
 }
 
 export async function answerInteractiveQuestion(formData: FormData) {
-  const { supabase } = await requireInteractiveMonitor();
+  const { supabase, user } = await requireInteractiveMonitor();
   const questionId = String(formData.get("question_id") || "").trim();
   const answer = String(formData.get("answer") || "").trim();
   if (!questionId || answer.length < 2 || answer.length > 4000) {
     redirect("/monitoria-interativa?error=answer");
   }
-  const { error } = await supabase.from("interactive_monitoring_questions")
+  const { data: question } = await supabase.from("interactive_monitoring_questions").select("id,interactive_monitoring_sessions!inner(created_by)").eq("id", questionId).eq("interactive_monitoring_sessions.created_by", user.id).maybeSingle();
+  if (!question) redirect("/monitoria-interativa?error=answer");
+  const { error, data: updated } = await supabase.from("interactive_monitoring_questions")
     .update({ answer, status: "answered", answered_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq("id", questionId).eq("status", "pending");
-  if (error) redirect("/monitoria-interativa?error=answer");
+    .eq("id", questionId).eq("status", "pending").select("id").maybeSingle();
+  if (error || !updated) redirect("/monitoria-interativa?error=answer");
   revalidatePath("/monitoria-interativa");
   revalidatePath("/student/monitoria-interativa");
   redirect("/monitoria-interativa?answered=1");
+}
+
+export async function saveWeeklySchedule(formData: FormData) {
+  const { supabase, user } = await requireInteractiveMonitor();
+  const { error } = await supabase.rpc("save_interactive_monitor_weekly_schedule", {
+    target_id: user.id, discipline_id: String(formData.get("subject_id") || ""),
+    day_of_week: Number(formData.get("weekday")), local_time: String(formData.get("starts_local") || ""),
+    minutes: Number(formData.get("duration_minutes")), session_title: String(formData.get("title") || "").trim(),
+    enabled: formData.get("is_active") === "on"
+  });
+  revalidatePath("/monitoria-interativa");
+  revalidatePath("/student/monitoria-interativa");
+  redirect("/monitoria-interativa?" + (error ? "error=schedule" : "saved=schedule"));
+}
+
+export async function completeInteractiveSession(formData: FormData) {
+  const { supabase, user } = await requireInteractiveMonitor();
+  const id = String(formData.get("session_id") || "");
+  const { data, error } = await supabase.from("interactive_monitoring_sessions")
+    .update({ status: "completed", updated_at: new Date().toISOString() })
+    .eq("id", id).eq("created_by", user.id).eq("status", "scheduled").lte("ends_at", new Date().toISOString()).select("id").maybeSingle();
+  revalidatePath("/monitoria-interativa");
+  redirect("/monitoria-interativa?" + (error || !data ? "error=complete" : "saved=completed"));
 }

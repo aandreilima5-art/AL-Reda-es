@@ -20,6 +20,8 @@ export default async function StudentInteractiveMonitoringPage({
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "student") redirect("/");
 
+  await supabase.rpc("sync_interactive_monitoring_weekly_sessions");
+
   const [{ data: sessions, error: sessionsError }, { data: ledger, error: ledgerError }, { data: questions }] = await Promise.all([
     supabase.from("interactive_monitoring_sessions")
       .select("id,title,description,starts_at,ends_at,status,profiles:created_by(full_name)")

@@ -21,7 +21,8 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
       mentor: "/mentor",
       account: "/planos",
     };
-    platformHref = destinations[profile?.role || ""] || "/student";
+    const { data: monitorAccess } = await supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
+    platformHref = monitorAccess?.is_enabled && profile?.role !== "admin" ? "/profissional" : destinations[profile?.role || ""] || "/student";
   }
 
   return (

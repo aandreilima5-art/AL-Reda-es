@@ -100,16 +100,18 @@ export default function LoginPage() {
         return;
       }
 
-      const [{ data: correctorAccess }, { data: teacherAccess }] = await Promise.all([
+      const [{ data: correctorAccess }, { data: teacherAccess }, { data: monitorAccess }] = await Promise.all([
         supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
         supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
+        supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
       ]);
 
       const requestedNext = new URLSearchParams(window.location.search).get("next");
       const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : null;
       const hasProfessionalArea = profile.role === "mentor"
         || correctorAccess?.is_enabled === true
-        || teacherAccess?.is_enabled === true;
+        || teacherAccess?.is_enabled === true
+        || monitorAccess?.is_enabled === true;
       const destinations: Record<string, string> = {
         admin: "/admin",
         instructor: "/instructor",
@@ -118,7 +120,7 @@ export default function LoginPage() {
         mentor: "/profissional",
         account: "/planos",
       };
-      router.replace(safeNext || (hasProfessionalArea ? "/profissional" : destinations[profile.role] || "/"));
+      router.replace(safeNext || (profile.role === "admin" ? "/admin" : hasProfessionalArea ? "/profissional" : destinations[profile.role] || "/"));
       router.refresh();
     } catch (caughtError) {
       console.error("[LOGIN] Erro inesperado durante a autenticação:", caughtError);
