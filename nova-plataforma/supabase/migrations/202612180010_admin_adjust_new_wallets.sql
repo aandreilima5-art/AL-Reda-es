@@ -119,15 +119,14 @@ revoke all on function public.snapshot_new_wallets_billing_payment() from public
 
 
 -- Bolsas integrais são registradas como resgate pago sem billing_payment.
--- Concede as novas carteiras nesse caminho sem duplicar pagamentos pagos.
+-- A inserção de resgate pago concede as duas novas carteiras uma única vez.
 create or replace function public.grant_new_wallets_full_scholarship()
 returns trigger
 language plpgsql security definer set search_path = ''
-as $
+as $function$
 declare product_row public.billing_products%rowtype;
 begin
-  if new.status = 'paid' and new.payment_id is null
-     and (tg_op = 'INSERT' or old.status is distinct from new.status) then
+  if new.status = 'paid' and new.payment_id is null then
     select * into product_row
     from public.billing_products
     where id = new.product_id;
@@ -155,11 +154,11 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists coupon_redemption_new_wallets on public.discount_coupon_redemptions;
 create trigger coupon_redemption_new_wallets
-after insert or update of status on public.discount_coupon_redemptions
+after insert on public.discount_coupon_redemptions
 for each row execute function public.grant_new_wallets_full_scholarship();
 
 revoke all on function public.grant_new_wallets_full_scholarship() from public, anon, authenticated;
