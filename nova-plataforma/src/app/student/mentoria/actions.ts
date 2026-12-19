@@ -3,6 +3,7 @@
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 
 export async function requestMentorshipSession(fd:FormData){
  const supabase=await createSupabaseServerClient();
@@ -67,5 +68,41 @@ export async function selectMentorshipMentor(fd:FormData){
  if(error) throw new Error(error.message);
  revalidatePath("/student/mentoria");
  revalidatePath("/mentor");
+ revalidatePath("/student");
+}
+
+
+export async function cancelMonthlyMentorshipSubscription(fd:FormData){
+ const supabase=await createSupabaseServerClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user) redirect("/login");
+ const subscriptionId=String(fd.get("subscription_id")||"").trim();
+ if(!subscriptionId) throw new Error("Assinatura não identificada.");
+ const {data:subscription,error}=await supabase.from("billing_subscriptions")
+  .select("id,provider_subscription_id,status,payment_mode,payment_option_code_snapshot")
+  .eq("id",subscriptionId).eq("student_id",user.id).single();
+ if(error||!subscription) throw new Error("Assinatura não encontrada.");
+ if(subscription.payment_mode!=="recurring"||subscription.payment_option_code_snapshot!=="monthly_recurring")
+  throw new Error("Esta ação está disponível apenas para a mentoria mensal sem fidelidade.");
+ if(subscription.status!=="active"||!subscription.provider_subscription_id)
+  throw new Error("A assinatura ainda não está ativa no Asaas ou já foi encerrada.");
+ const apiKey=process.env.ASAAS_API_KEY;
+ if(!apiKey) throw new Error("A integração de pagamentos não está configurada.");
+ const apiBase=process.env.ASAAS_ENVIRONMENT==="sandbox"?"https://api-sandbox.asaas.com/v3":"https://api.asaas.com/v3";
+ const response=await fetch(apiBase+"/subscriptions/"+encodeURIComponent(subscription.provider_subscription_id),{
+  method:"DELETE",
+  headers:{accept:"application/json",access_token:apiKey,"User-Agent":"RedacoesSA/1.0"},
+  cache:"no-store"
+ });
+ if(!response.ok){
+  const body=await response.text();
+  throw new Error("O Asaas não conseguiu cancelar a recorrência: "+body.slice(0,300));
+ }
+ const admin=createSupabaseAdminClient();
+ const {error:updateError}=await admin.from("billing_subscriptions")
+  .update({status:"cancelled",cancelled_at:new Date().toISOString(),cancel_at_period_end:false})
+  .eq("id",subscription.id);
+ if(updateError) throw new Error("A recorrência foi encerrada no Asaas, mas não foi possível atualizar o histórico local. A equipe fará a conciliação.");
+ revalidatePath("/student/mentoria");
  revalidatePath("/student");
 }
