@@ -73,6 +73,61 @@ begin
 end;
 $$;
 
+create or replace function public.snapshot_billing_subscription_product()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  selected_product public.billing_products%rowtype;
+  selected_option public.billing_product_payment_options%rowtype;
+  base_amount numeric(10,2);
+begin
+  select * into selected_product from public.billing_products p where p.id = new.product_id;
+  if not found then raise exception 'Produto de assinatura não encontrado.'; end if;
+
+  if new.payment_option_id is not null then
+    select * into selected_option from public.billing_product_payment_options o
+    where o.id = new.payment_option_id and o.product_id = new.product_id;
+    if not found or selected_option.code not in ('monthly_recurring','annual_recurring') then
+      raise exception 'A modalidade não permite assinatura recorrente.';
+    end if;
+    base_amount := case when selected_option.is_on_sale then selected_option.sale_price else selected_option.price end;
+    new.product_title_snapshot := selected_product.title;
+    new.product_type_snapshot := selected_product.product_type;
+    new.price_snapshot := base_amount - round(base_amount * coalesce(new.discount_percent_snapshot,0) / 100.0, 2);
+    new.currency_snapshot := selected_product.currency;
+    new.essay_credits_snapshot := 0;
+    new.interval_unit_snapshot := 'month'::public.billing_interval;
+    new.interval_count_snapshot := 1;
+    new.payment_option_title_snapshot := selected_option.title;
+    new.payment_option_code_snapshot := selected_option.code;
+    new.mentorship_monthly_credits_snapshot := selected_option.monthly_mentorship_credits;
+    new.commitment_months_snapshot := selected_option.commitment_months;
+    new.discount_amount_snapshot := round(base_amount * coalesce(new.discount_percent_snapshot,0) / 100.0, 2);
+    return new;
+  end if;
+
+  if selected_product.product_type not in (
+    'essay_subscription'::public.billing_product_kind,
+    'course_subscription'::public.billing_product_kind,
+    'course_bundle'::public.billing_product_kind
+  ) then
+    raise exception 'O produto selecionado não é uma assinatura.';
+  end if;
+  new.product_title_snapshot := selected_product.title;
+  new.product_type_snapshot := selected_product.product_type;
+  new.price_snapshot := selected_product.price - round(selected_product.price * coalesce(new.discount_percent_snapshot,0) / 100.0, 2);
+  new.currency_snapshot := selected_product.currency;
+  new.essay_credits_snapshot := selected_product.essay_credits;
+  new.interval_unit_snapshot := selected_product.interval_unit;
+  new.interval_count_snapshot := selected_product.interval_count;
+  new.discount_amount_snapshot := round(selected_product.price * coalesce(new.discount_percent_snapshot,0) / 100.0, 2);
+  return new;
+end;
+$;
+
 create or replace function public.create_asaas_mentorship_checkout_order(
   target_payment_option_id uuid,
   target_coupon_code text default null,
@@ -160,7 +215,7 @@ begin
   final_amount := base_amount - discount_amount;
   if final_amount <= 0 then raise exception 'O valor final precisa ser maior que zero.'; end if;
 
-  if mode = 'recurring' and selected_product.product_type in ('essay_subscription','course_subscription','course_bundle') and selected_product.interval_unit is not null then
+  if mode = 'recurring' then
     insert into public.billing_subscriptions (
       student_id, product_id, provider, status, payment_mode,
       coupon_id, coupon_code_snapshot, discount_percent_snapshot, discount_amount_snapshot,
