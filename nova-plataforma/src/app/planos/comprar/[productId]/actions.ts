@@ -160,10 +160,6 @@ export async function startAsaasCardCheckout(formData: FormData) {
     if (error || !data) throw new Error(error?.message || "Não foi possível preparar o pedido.");
     orderData = data;
   }
-  if (orderError || !orderData) {
-    throw new Error(orderError?.message || "Não foi possível preparar o pedido.");
-  }
-
   const order = orderData as {
     payment_id: string;
     subscription_id: string | null;
@@ -173,6 +169,9 @@ export async function startAsaasCardCheckout(formData: FormData) {
     discount_amount: number;
     coupon_code: string | null;
     scholarship?: boolean;
+    payment_mode?: "detached" | "installment" | "recurring";
+    installment_count?: number | null;
+    option_code?: string;
   };
 
   if (order.scholarship) {
