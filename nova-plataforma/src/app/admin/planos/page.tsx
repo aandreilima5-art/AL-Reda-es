@@ -38,19 +38,14 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") redirect("/");
-  const [{ data, error }, { data: coursesData }, { count: archivedCount }, { data: associationsData }, { data: paymentOptionsData }, params] = await Promise.all([
+  const [{ data, error }, { data: coursesData }, { count: archivedCount }, { data: paymentOptionsData }, params] = await Promise.all([
     supabase.from("billing_products").select("id,product_type,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,is_active,display_location,course_id").eq("is_active", true).order("created_at", { ascending: false }),
     supabase.from("courses").select("id,title").order("title"),
     supabase.from("billing_products").select("id", { count: "exact", head: true }).eq("is_active", false),
-    supabase.from("billing_product_courses").select("product_id,course_id"),
     supabase.from("billing_product_payment_options").select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count,is_active,requires_contract").order("display_order").order("created_at"),
     searchParams
   ]);
-  const courseByProduct = new Map((associationsData || []).map((item: {product_id:string;course_id:string}) => [item.product_id, item.course_id]));
-  const products = ((data || []) as Product[]).map(product => ({
-    ...product,
-    course_id: courseByProduct.get(product.id) || product.course_id || null
-  }));
+  const products = (data || []) as Product[];
   const courses = coursesData || [];
   const paymentOptions = paymentOptionsData || [];
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
