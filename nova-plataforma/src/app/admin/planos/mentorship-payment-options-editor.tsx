@@ -29,10 +29,11 @@ const blank = (code: Option["code"] = "monthly_recurring"): Option => ({
 });
 
 export default function MentorshipPaymentOptionsEditor({
-  productId, credits, initialOptions,
+  productId, credits, initialOptions, featuredPaymentOptionCode,
 }: {
   productId: string;
   credits: number;
+  featuredPaymentOptionCode?: string | null;
   initialOptions: Array<{
     id: string; code: Option["code"]; title: string; price: number;
     original_price: number | null; sale_price: number | null;
@@ -48,6 +49,7 @@ export default function MentorshipPaymentOptionsEditor({
     is_on_sale: item.is_on_sale, sale_price: item.sale_price == null ? "" : String(item.sale_price),
     is_active: item.is_active,
   })));
+  const [featuredCode, setFeaturedCode] = useState(featuredPaymentOptionCode || "");
   const [newCode, setNewCode] = useState<Option["code"]>("monthly_recurring");
   const usedCodes = new Set(rows.map((row) => row.code));
   const available = choices.filter((item) => !usedCodes.has(item.value));
@@ -65,6 +67,15 @@ export default function MentorshipPaymentOptionsEditor({
     <form action={saveMentorshipPaymentOptions} className="mt-4 border-t border-[#eee7f4] pt-4">
       <input type="hidden" name="product_id" value={productId} />
       <input type="hidden" name="options_json" value={JSON.stringify(rows)} />
+      <input type="hidden" name="featured_payment_option_code" value={featuredCode} />
+      <div className="mb-4 rounded-xl border border-[#cbb5df] bg-white p-4">
+        <label className="block text-xs font-semibold text-[#675574]">Modalidade que ficará em evidência no catálogo público</label>
+        <select value={featuredCode} onChange={(e) => setFeaturedCode(e.target.value)} className="mt-2 w-full rounded-lg border border-[#e2d8eb] bg-white px-3 py-2.5 text-sm">
+          <option value="">Usar a modalidade mensal padrão</option>
+          {rows.filter(row => row.is_active).map(row => <option key={row.code} value={row.code}>{choices.find(item => item.value === row.code)?.label || row.title}</option>)}
+        </select>
+        <p className="mt-1 text-[11px] text-[#81748d]">As demais modalidades continuarão disponíveis no botão “Ver outras modalidades de pagamento”.</p>
+      </div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div><h4 className="text-sm font-semibold text-[#4e3568]">Todas as modalidades deste plano</h4><p className="mt-1 text-xs text-[#81748d]">Edite os valores abaixo e salve tudo de uma só vez.</p></div>
         <span className="rounded-full bg-[#f1e8fa] px-3 py-1 text-xs font-semibold text-[#754c9c]">{rows.length} configurada(s)</span>
@@ -74,7 +85,7 @@ export default function MentorshipPaymentOptionsEditor({
           <section key={row.code} className="rounded-xl border border-[#e8dff0] bg-[#fdfbff] p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-[#4e3568]">{choices.find((item) => item.value === row.code)?.label}</p>
-              <div className="flex items-center gap-3"><label className="flex items-center gap-2 text-xs font-medium text-[#675574]"><input type="checkbox" checked={row.is_active} onChange={(e) => patch(index, { is_active: e.target.checked })} className="accent-[#8055a8]" /> Disponível para compra</label><button type="button" aria-label={`Remover ${row.title}`} title="Remover modalidade da lista" onClick={() => { if (!row.id || window.confirm(`Excluir a modalidade “${row.title}” deste plano?`)) setRows((current) => current.filter((_, i) => i !== index)); }} className="flex h-8 w-8 items-center justify-center rounded-full border border-red-200 text-xl font-medium leading-none text-red-600 hover:bg-red-50" >×</button></div>
+              <div className="flex items-center gap-3"><label className="flex items-center gap-2 text-xs font-medium text-[#675574]"><input type="checkbox" checked={row.is_active} onChange={(e) => patch(index, { is_active: e.target.checked })} className="accent-[#8055a8]" /> Disponível para compra</label><button type="button" aria-label={`Remover ${row.title}`} title="Remover modalidade da lista" onClick={() => { if (!row.id || window.confirm(`Excluir a modalidade “${row.title}” deste plano?`)) setRows((current) => current.filter((_, i) => i !== index)); if (featuredCode === row.code) setFeaturedCode(""); }} className="flex h-8 w-8 items-center justify-center rounded-full border border-red-200 text-xl font-medium leading-none text-red-600 hover:bg-red-50" >×</button></div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs font-semibold text-[#675574]">Nome exibido ao aluno<input value={row.title} onChange={(e) => patch(index, { title: e.target.value })} maxLength={100} required className="mt-1 w-full rounded-lg border border-[#e2d8eb] bg-white px-3 py-2.5 text-sm font-normal" /></label>
