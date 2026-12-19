@@ -28,8 +28,8 @@ export async function saveMentorshipPaymentOptions(formData: FormData) {
   } catch {
     throw new Error("Não foi possível ler as modalidades. Atualize a página e tente novamente.");
   }
-  if (!Array.isArray(submitted) || submitted.length < 1 || submitted.length > 4) {
-    throw new Error("Adicione de uma a quatro modalidades antes de salvar.");
+  if (!Array.isArray(submitted) || submitted.length > 4) {
+    throw new Error("A lista de modalidades enviada é inválida.");
   }
 
   const seen = new Set<string>();
@@ -72,9 +72,19 @@ export async function saveMentorshipPaymentOptions(formData: FormData) {
     throw new Error("As modalidades só podem ser vinculadas a um plano com créditos de mentoria e exibição na área de mentoria.");
   }
 
-  const { error } = await supabase.from("billing_product_payment_options")
-    .upsert(options, { onConflict: "product_id,code" });
-  if (error) throw new Error(error.message);
+  if (options.length) {
+    const { error } = await supabase.from("billing_product_payment_options")
+      .upsert(options, { onConflict: "product_id,code" });
+    if (error) throw new Error(error.message);
+  }
+
+  const submittedCodes = new Set(options.map((option) => option.code));
+  for (const code of validCodes) {
+    if (submittedCodes.has(code)) continue;
+    const { error: deleteError } = await supabase.from("billing_product_payment_options")
+      .delete().eq("product_id", productId).eq("code", code);
+    if (deleteError) throw new Error(`Não foi possível excluir a modalidade ${code}: ${deleteError.message}`);
+  }
 
   revalidatePath("/admin/planos");
   revalidatePath("/planos/mentoria");
