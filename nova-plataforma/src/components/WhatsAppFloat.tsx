@@ -1,5 +1,5 @@
 export default function WhatsAppFloat() {
-  const phone = "5581997231722";
+  const phone = "5581993098893";
   const message = encodeURIComponent("Olá! Gostaria de informações sobre a Redações S.A.");
   return (
     <a
