@@ -19,9 +19,9 @@ export default async function InteractiveMonitoringPanel({
   if (!user) redirect("/login");
   const [{ data: profile }, { data: access }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
-    supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
+    supabase.from("corrector_profiles").select("profile_id").eq("profile_id", user.id).maybeSingle()
   ]);
-  if (!access?.is_enabled) redirect("/");
+  if (profile?.role !== "corrector" || !access?.profile_id) redirect("/");
   const { data: sessions, error } = await supabase.from("interactive_monitoring_sessions")
     .select("id,title,description,starts_at,ends_at,status,interactive_monitoring_questions(id,student_id,question,status,answer,created_at,profiles:student_id(full_name))")
     .eq("created_by", user.id).order("starts_at", { ascending: false }).limit(50);
