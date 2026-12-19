@@ -72,6 +72,31 @@ function readProduct(formData: FormData) {
   };
 }
 
+export async function setFeaturedPublicPlan(formData: FormData) {
+  const supabase = await requireAdmin();
+  const selection = String(formData.get("featured_selection") || "").trim();
+  if (!selection) throw new Error("Selecione o plano que ficará em destaque.");
+  const [productId, optionCode = ""] = selection.split("::");
+  const { data: product, error: productError } = await supabase.from("billing_products")
+    .select("id,is_active,mentorship_credits").eq("id", productId).single();
+  if (productError || !product || !product.is_active) throw new Error("Escolha um plano ativo.");
+  if (optionCode) {
+    const { data: option, error: optionError } = await supabase.from("billing_product_payment_options")
+      .select("id").eq("product_id", productId).eq("code", optionCode).eq("is_active", true).maybeSingle();
+    if (optionError || !option) throw new Error("A modalidade selecionada não está disponível para compra.");
+  }
+  const { error: clearError } = await supabase.from("billing_products")
+    .update({ is_featured_public: false, featured_payment_option_code: null }).eq("is_featured_public", true);
+  if (clearError) throw new Error(clearError.message);
+  const { error: saveError } = await supabase.from("billing_products")
+    .update({ is_featured_public: true, featured_payment_option_code: optionCode || null }).eq("id", productId);
+  if (saveError) throw new Error(saveError.message);
+  revalidatePath("/admin/planos");
+  revalidatePath("/");
+  revalidatePath("/planos");
+  redirect("/admin/planos?featured_saved=1");
+}
+
 export async function createBillingProduct(formData: FormData) {
   const supabase = await requireAdmin();
   const payload = readProduct(formData);
