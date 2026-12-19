@@ -14,6 +14,7 @@ export default async function AdminMentorshipPage({searchParams}:{searchParams:P
   supabase.from("profiles").select("id,full_name,role").neq("role","admin").order("full_name"),
   supabase.from("mentor_profiles").select("profile_id").eq("is_enabled",true),
   supabase.from("mentorship_enrollments").select("id,status,created_at,billing_product_id,profiles:student_id(full_name),mentorship_plans(title),mentors:mentor_id(full_name)").order("created_at",{ascending:false}),
+  supabase.from("mentorship_agreements").select("id,agreement_version,agreement_text,agreement_sha256,signer_full_name,signed_at,status,profiles:student_id(full_name),product:billing_products(title),payment_option:billing_product_payment_options(title)").order("signed_at",{ascending:false}).limit(100),
   searchParams
  ]);
  const students=(allProfiles||[]).filter(p=>p.role==="student");
