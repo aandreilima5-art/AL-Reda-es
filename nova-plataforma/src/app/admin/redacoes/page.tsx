@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { adjustStudentCredits } from "./actions";
 
-const labels:Record<string,string>={draft:"Rascunho",submitted:"Enviada",assigned:"Atribuída",in_review:"Em correção",returned:"Devolvida",cancelled:"Cancelada"};
+const labels:Record<string,string>={draft:"Rascunho",submitted:"Na fila geral",assigned:"Atribuída",in_review:"Em correção",returned:"Devolvida",cancelled:"Cancelada"};
 const statusStyle:Record<string,string>={draft:"bg-[#f1f1ed] text-[#77786f]",submitted:"bg-blue-50 text-blue-800",assigned:"bg-indigo-50 text-indigo-800",in_review:"bg-amber-50 text-amber-800",returned:"bg-green-50 text-green-800",cancelled:"bg-red-50 text-red-800"};
 
 export default async function AdminEssaysPage({searchParams}:{searchParams:Promise<{status?:string}>}) {
@@ -50,9 +50,9 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
   for(const row of ledger||[]) balances.set(row.student_id,(balances.get(row.student_id)||0)+row.amount_delta);
   const total=essayRows.length;
   const returnedCount=essayRows.filter(e=>e.status==="returned").length;
-  const inProgressCount=essayRows.filter(e=>e.status==="in_review"||e.status==="assigned").length;
+  const inProgressCount=essayRows.filter(e=>e.status==="in_review"||e.status==="assigned"||e.status==="submitted").length;
   const earnedTotal=(earnings||[]).reduce((sum,e)=>sum+Number(e.amount_snapshot),0);
-  const statuses=[["all","Todas"],["submitted","Enviadas"],["assigned","Atribuídas"],["in_review","Em correção"],["returned","Devolvidas"],["draft","Rascunhos"],["cancelled","Canceladas"]];
+  const statuses=[["all","Todas"],["submitted","Na fila geral"],["assigned","Atribuídas"],["in_review","Em correção"],["returned","Devolvidas"],["draft","Rascunhos"],["cancelled","Canceladas"]];
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/admin" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel administrativo</span></Link><Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link></div></header>
   <div className="mx-auto max-w-7xl px-6 py-10"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Operação acadêmica</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Redações</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Acompanhe envios, atribuições, correções e remuneração registrada. Os dados financeiros são apresentados a partir dos lançamentos imutáveis.</p>
   <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><div className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-xs text-[#758278]">Redações nesta visualização</p><p className="mt-2 text-2xl font-semibold text-[#174638]">{total}</p></div><div className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-xs text-[#758278]">Aguardando / em correção</p><p className="mt-2 text-2xl font-semibold text-[#174638]">{inProgressCount}</p></div><div className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-xs text-[#758278]">Devolvidas</p><p className="mt-2 text-2xl font-semibold text-[#174638]">{returnedCount}</p></div><div className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-xs text-[#758278]">Remuneração registrada (histórico)</p><p className="mt-2 text-2xl font-semibold text-[#174638]">R$ {earnedTotal.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}</p></div></section>

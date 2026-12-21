@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const statusLabels:Record<string,string>={
-  draft:"Rascunho",submitted:"Enviada",assigned:"Aguardando correção",
+  draft:"Rascunho",submitted:"Na fila de correção",assigned:"Aguardando correção",
   in_review:"Em correção",returned:"Devolvida",cancelled:"Cancelada",
   corrected:"Corrigida",completed:"Concluída"
 };

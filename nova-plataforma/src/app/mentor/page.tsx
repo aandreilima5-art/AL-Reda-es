@@ -31,7 +31,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  if(!isAdmin && p.role!=="mentor" && mentorAccess?.is_enabled!==true) redirect("/");
  const [{data:accompanimentAccess},{data:correctorAccess}]=await Promise.all([
   s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(),
-  s.from("corrector_profiles").select("profile_id,is_available").eq("profile_id",user.id).maybeSingle()
+  s.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id",user.id).maybeSingle()
  ]);
  await s.rpc("expire_overdue_mentorship_goals");
  let enrollmentsQuery=s.from("mentorship_enrollments").select("id,student_id,mentor_id,status,created_at,students:student_id(full_name),mentorship_plans(title)").order("created_at",{ascending:false});
@@ -80,7 +80,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
      {selected?<Link href="/mentor" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold hover:bg-[#f0f4f2]">← Voltar aos alunos</Link>:null}
      <Link href="/mentor/perfil" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Meu perfil público</Link>
      <Link href="/mentor/agenda" className="rounded-xl bg-[#376f7d] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#2d5e6a]">Gerenciar minha agenda →</Link>
-     {correctorAccess?.is_available?<Link href="/corrector" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Área de correção</Link>:null}
+     {correctorAccess?.is_enabled?<Link href="/corrector" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Área de correção</Link>:null}
      {accompanimentAccess?.is_enabled?<Link href="/acompanhamento-monitor" className="rounded-xl border border-[#d6dfdc] bg-white px-4 py-3 text-sm font-semibold">Monitoria de simulados</Link>:null}
     </div>
    </div>

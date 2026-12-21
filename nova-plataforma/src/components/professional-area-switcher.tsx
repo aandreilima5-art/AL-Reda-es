@@ -14,7 +14,7 @@ export async function getProfessionalAreas(userId: string): Promise<Professional
     { data: monitor }
   ] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", userId).maybeSingle(),
-    supabase.from("corrector_profiles").select("is_available").eq("profile_id", userId).maybeSingle(),
+    supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle(),
     supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle(),
     supabase.from("mentor_profiles").select("is_enabled").eq("profile_id", userId).maybeSingle(),
     supabase.from("course_instructors").select("course_id").eq("instructor_id", userId).eq("active", true).limit(1),
@@ -22,7 +22,7 @@ export async function getProfessionalAreas(userId: string): Promise<Professional
   ]);
 
   const areas: ProfessionalArea[] = [];
-  if (corrector?.is_available === true) areas.push("redacao");
+  if (corrector?.is_enabled === true) areas.push("redacao");
   if (profile?.role === "mentor" || profile?.role === "admin" || mentorAccess?.is_enabled === true) areas.push("mentoria");
   if ((instructors?.length ?? 0) > 0) areas.push("cursos");
   if (teacher?.is_enabled === true) areas.push("aulas");

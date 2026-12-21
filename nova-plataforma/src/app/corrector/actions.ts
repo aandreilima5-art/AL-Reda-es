@@ -19,6 +19,23 @@ async function requireCorrector() {
   return {supabase,user};
 }
 
+export async function claimEssay(formData:FormData) {
+  const essayId=String(formData.get("essay_id")||"").trim();
+  const {supabase}=await requireCorrector();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(essayId)) {
+    redirect("/corrector?queue=unavailable#fila-geral");
+  }
+  const {data,error}=await supabase.rpc("claim_shared_essay",{target_essay_id:essayId});
+  if(error||!data) {
+    revalidatePath("/corrector");
+    redirect("/corrector?queue=unavailable#fila-geral");
+  }
+  revalidatePath("/corrector");
+  revalidatePath("/student/historico");
+  revalidatePath("/admin/redacoes");
+  redirect(`/corrector/redacoes/${data}`);
+}
+
 export async function saveCorrection(formData:FormData) {
   const assignmentId=String(formData.get("assignment_id")||"").trim();
   const essayId=String(formData.get("essay_id")||"").trim();

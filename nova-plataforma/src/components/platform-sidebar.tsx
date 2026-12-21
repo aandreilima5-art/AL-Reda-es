@@ -40,7 +40,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     { data: supportAccess }
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
-    supabase.from("corrector_profiles").select("is_available").eq("profile_id", user.id).maybeSingle(),
+    supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
     supabase.from("course_instructors").select("course_id").eq("instructor_id", user.id).eq("active", true).limit(1),
     supabase.from("private_teacher_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
@@ -53,7 +53,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
 
   const role = profile?.role || "student";
   const name = profile?.full_name?.trim() || user.email?.split("@")[0] || "Minha conta";
-  const correctorEnabled = corrector?.is_available === true;
+  const correctorEnabled = corrector?.is_enabled === true;
   const monitorEnabled = monitor?.is_enabled === true;
   const interactiveMonitorEnabled = interactiveMonitor?.is_enabled === true;
   const instructorEnabled = (instructor?.length ?? 0) > 0;

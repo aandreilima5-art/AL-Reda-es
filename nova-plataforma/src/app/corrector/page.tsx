@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
+import { claimEssay } from "./actions";
+import { QueueRefresh, ClaimButton } from "./queue-controls";
 
 type Assignment = {
   id: string;
@@ -14,6 +16,8 @@ type Assignment = {
     status: string;
   } | null;
 };
+
+type QueueEssay = { essay_id:string; title:string; submitted_at:string; course_title:string|null; total_count:number };
 
 type ManagedSlot = {
   id: string;
@@ -70,7 +74,8 @@ function deadlineInfo(receivedAt: string, now: Date) {
 }
 
 
-export default async function CorrectorDashboardPage() {
+export default async function CorrectorDashboardPage({searchParams}:{searchParams:Promise<{queue?:string}>}) {
+  const params=await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -82,10 +87,10 @@ export default async function CorrectorDashboardPage() {
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("corrector_profiles").select("profile_id,is_available").eq("profile_id", user.id).maybeSingle()
+    supabase.from("corrector_profiles").select("profile_id,is_available,is_enabled").eq("profile_id", user.id).maybeSingle()
   ]);
 
-  if (profileError || !profile || !correctorAccess?.is_available) redirect("/");
+  if (profileError || !profile || !correctorAccess?.is_enabled) redirect("/");
 
   const now = new Date();
   const rangeStart = new Date(now);
@@ -93,7 +98,7 @@ export default async function CorrectorDashboardPage() {
   const rangeEnd = new Date(rangeStart);
   rangeEnd.setDate(rangeEnd.getDate() + 14);
 
-  const [{ data: rows, error: assignmentsError }, { count: completedCount, error: completedError }, { data: rawSlots, error: slotsError }] = await Promise.all([
+  const [{ data: rows, error: assignmentsError }, { count: completedCount, error: completedError }, { data: rawSlots, error: slotsError }, {data:queueRows,error:queueError}] = await Promise.all([
     supabase.from("essay_assignments")
       .select("id,assigned_at,essays!inner(id,title,submitted_at)")
       .eq("corrector_id", user.id).eq("status", "active").order("assigned_at", { ascending: true }),
@@ -102,12 +107,15 @@ export default async function CorrectorDashboardPage() {
     supabase.rpc("list_corrector_monitoring_slots", {
       range_start: rangeStart.toISOString(),
       range_end: rangeEnd.toISOString()
-    })
+    }),
+    supabase.rpc("list_shared_essay_queue")
   ]);
 
   const assignments = ((rows || []) as unknown as Assignment[])
     .filter(assignment => assignment.essays)
     .sort((a, b) => new Date(a.essays!.submitted_at || a.assigned_at).getTime() - new Date(b.essays!.submitted_at || b.assigned_at).getTime());
+  const queue=(queueRows||[]) as QueueEssay[];
+  const queueTotal=Number(queue[0]?.total_count||0);
   const slots = (rawSlots || []) as ManagedSlot[];
   const booked = slots.filter(slot => slot.status === "booked" && new Date(slot.starts_at) >= now);
   const available = slots.filter(slot => slot.status === "available" && new Date(slot.starts_at) >= now);
@@ -121,6 +129,7 @@ export default async function CorrectorDashboardPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
+      <QueueRefresh/>
       <header className="border-b border-[#e1e7df] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
@@ -144,10 +153,10 @@ export default async function CorrectorDashboardPage() {
 
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-            <div className="flex items-center justify-between gap-2"><p className="text-sm text-[#68756d]">Redações na fila</p><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Ação</span></div>
-            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{assignments.length}</p>
-            <p className="mt-1 text-xs text-[#879187]">Atribuídas e ainda não concluídas.</p>
-            <a href="#fila-correcoes" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ver redações →</a>
+            <div className="flex items-center justify-between gap-2"><p className="text-sm text-[#68756d]">Fila geral de redações</p><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Ação</span></div>
+            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{queueError?"—":queueTotal}</p>
+            <p className="mt-1 text-xs text-[#879187]">Disponíveis para a equipe assumir.</p>
+            <a href="#fila-geral" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ver redações →</a>
           </article>
           <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
             <p className="text-sm text-[#68756d]">Monitorias agendadas</p>
@@ -167,6 +176,27 @@ export default async function CorrectorDashboardPage() {
             <p className="mt-1 text-xs text-[#879187]">Total registrado na plataforma.</p>
             <span className="mt-4 inline-flex text-sm text-[#879187]">Seu histórico</span>
           </article>
+        </section>
+
+        <section id="fila-geral" className="mt-7 scroll-mt-6 rounded-2xl border border-[#dce5dc] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="text-xl font-semibold text-[#174638]">Fila geral de correções</h2><p className="mt-1 text-sm text-[#68756d]">Redações mais antigas primeiro · Prazo de 3 dias úteis</p></div>
+            <span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{queueError?"—":queueTotal} disponível(is)</span>
+          </div>
+          {params.queue==="unavailable"&&<p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível assumir a redação. Ela pode já ter sido assumida por outro corretor ou seu perfil pode estar indisponível.</p>}
+          {!correctorAccess.is_available&&<p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Seu perfil está indisponível para assumir novas redações. Você ainda pode concluir as que já assumiu.</p>}
+          {queueError?<p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a fila geral. Atualize a página.</p>:queue.length===0?<p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] p-5 text-sm text-[#68756d]">Nenhuma redação disponível no momento.</p>:
+          <div className="mt-4 divide-y divide-[#e1e7df]">{queue.map(item=>{
+            const deadline=deadlineInfo(item.submitted_at,now);
+            const tone=deadline.tone==="red"?"bg-red-50 text-red-800":deadline.tone==="yellow"?"bg-amber-50 text-amber-800":"bg-emerald-50 text-emerald-800";
+            return <article key={item.essay_id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold text-[#174638]">{item.title}</h3><p className="mt-1 text-xs text-[#68756d]">{item.course_title||"Redação avulsa"} · {dateLabel(item.submitted_at)}</p></div>
+              <span className={`rounded-lg px-3 py-2 text-xs font-semibold ${tone}`}>{deadline.label}</span>
+              <form action={claimEssay}><input type="hidden" name="essay_id" value={item.essay_id}/><ClaimButton disabled={!correctorAccess.is_available}/></form>
+            </article>;
+          })}</div>}
+          {queueTotal>queue.length&&<p className="mt-3 text-xs text-[#68756d]">Mostrando as {queue.length} redações mais antigas de {queueTotal}.</p>}
+          <p className="mt-3 text-xs text-[#879187]">Ao assumir uma redação, ela sai da fila geral e fica na sua fila de correções.</p>
         </section>
 
         <section className="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -194,8 +224,8 @@ export default async function CorrectorDashboardPage() {
         <section className="mt-8 grid gap-4 md:grid-cols-2">
           <Link href="#fila-correcoes" className="group rounded-2xl border border-[#dce5dc] bg-white p-5 transition hover:border-[#8eae98]">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 01</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Correção de redações</h2>
-            <p className="mt-2 text-sm leading-6 text-[#68756d]">Abra sua fila, acesse as redações atribuídas e registre as correções.</p>
-            <span className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ir para a fila ({assignments.length}) →</span>
+            <p className="mt-2 text-sm leading-6 text-[#68756d]">Assuma redações na fila geral e acompanhe as que estão sob sua responsabilidade.</p>
+            <span className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Minhas correções ({assignments.length}) →</span>
           </Link>
           <Link href="/corrector/monitoria" className="group rounded-2xl border border-[#dce5dc] bg-white p-5 transition hover:border-[#8eae98]">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 02</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Monitoria de redação</h2>
@@ -206,7 +236,7 @@ export default async function CorrectorDashboardPage() {
 
         <section id="fila-correcoes" className="mt-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><h2 className="text-xl font-semibold text-[#174638]">Fila de correções</h2><p className="mt-1 text-sm text-[#68756d]">Ordenada automaticamente: redações mais antigas primeiro. Prazo máximo: 3 dias úteis.</p></div>
+            <div><h2 className="text-xl font-semibold text-[#174638]">Minhas correções</h2><p className="mt-1 text-sm text-[#68756d]">Ordenada automaticamente: redações mais antigas primeiro. Prazo máximo: 3 dias úteis.</p></div>
             <span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{assignments.length} pendente(s)</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#68756d]">
@@ -215,7 +245,7 @@ export default async function CorrectorDashboardPage() {
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500"/>Prazo vencendo/vencido</span>
           </div>
           {assignmentsError ? <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a fila: {assignmentsError.message}</p> :
-            assignments.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-8 text-sm text-[#68756d]">Você não possui redações atribuídas no momento.</p> :
+            assignments.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-8 text-sm text-[#68756d]">Você ainda não tem redações atribuídas. Assuma uma na fila geral acima.</p> :
             <div className="mt-4 space-y-3">{assignments.map(assignment => {
               const receivedAt = assignment.essays!.submitted_at || assignment.assigned_at;
               const deadline = deadlineInfo(receivedAt, now);
