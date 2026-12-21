@@ -7,7 +7,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 const field="mt-2 w-full rounded-xl border border-white/10 bg-[#0a2032] px-4 py-3 text-sm text-white focus:outline-none focus:border-[#20d6a0]";
 const types:Record<string,string>={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
 const fallback:Record<string,string>={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"};
-export default function QuestionForm({subjects,compact=false,returnArea}:{subjects:{id:string;name:string}[];compact?:boolean;returnArea?:MonitoriaArea}) {
+export default function QuestionForm({subjects,compact=false,returnArea,questionValue,onQuestionChange}:{subjects:{id:string;name:string}[];compact?:boolean;returnArea?:MonitoriaArea;questionValue?:string;onQuestionChange?:(value:string)=>void}) {
   const router=useRouter(),inFlight=useRef(false);
   const [expanded,setExpanded]=useState(!compact);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[fileName,setFileName]=useState("");
@@ -47,7 +47,7 @@ export default function QuestionForm({subjects,compact=false,returnArea}:{subjec
         setError("Não foi possível registrar a dúvida. Confira a disciplina e tente novamente.");
         return;
       }
-      form.reset();setFileName("");router.replace(returnArea?"/student/monitoria-interativa?area="+returnArea+"&doubtSent=1#central":"/student/duvidas?sent=1");router.refresh();
+      form.reset();onQuestionChange?.("");setFileName("");router.replace(returnArea?"/student/monitoria-interativa?area="+returnArea+"&doubtSent=1#central":"/student/duvidas?sent=1");router.refresh();
     }catch{
       if(uploadedPath){try{await createSupabaseBrowserClient().storage.from("student-general-questions").remove([uploadedPath]);}catch{}}
       setError("Não foi possível concluir o envio. Confira sua conexão e tente novamente.");
@@ -62,7 +62,7 @@ export default function QuestionForm({subjects,compact=false,returnArea}:{subjec
   return <form onSubmit={submit} className={compact?"grid gap-3":"mt-4 grid gap-4"}>
     {!compact?<>{subjectField}{titleField}</>:null}
     <label className="text-sm font-semibold text-slate-300">{compact?"O que você não entendeu?":"Sua dúvida"}
-      <textarea name="question" required minLength={10} maxLength={5000} rows={compact&&!expanded?3:5} onFocus={()=>{if(compact)setExpanded(true)}} placeholder={compact?"Digite sua dúvida aqui…":"Descreva o ponto em que encontrou dificuldade."} className={field+" resize-y"}/>
+      <textarea name="question" value={questionValue} onChange={onQuestionChange?e=>onQuestionChange(e.target.value):undefined} required minLength={10} maxLength={5000} rows={compact&&!expanded?3:5} onFocus={()=>{if(compact)setExpanded(true)}} placeholder={compact?"Digite sua dúvida aqui…":"Descreva o ponto em que encontrou dificuldade."} className={field+" resize-y"}/>
     </label>
     {compact&&!expanded?<div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-400">Você também pode enviar uma foto da questão ou um PDF.</p><button type="button" onClick={()=>setExpanded(true)} className="rounded-xl bg-[#20d6a0] px-4 py-2.5 text-sm font-bold text-[#08283a]">Continuar</button></div>:null}
     {compact&&expanded?<div className="grid gap-3 sm:grid-cols-2">{subjectField}{titleField}</div>:null}

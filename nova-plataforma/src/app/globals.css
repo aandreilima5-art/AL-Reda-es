@@ -623,3 +623,81 @@ html[data-theme="light"] .rsa-essay-theme-option { border-color: var(--rsa-line)
 html[data-theme="light"] .rsa-essay-theme-option:has(input:checked) { border-color: #368b76 !important; background: #e2f5ed !important; }
 html[data-theme="light"] .rsa-essay-theme-option [class*="text-violet-300"] { color:#68499b !important; }
 html[data-theme="light"] .rsa-essay-theme [class*="text-[#69f0c4]"] { color:#16775f !important; }
+
+/* Student home: scoped dashboard hierarchy, retaining the platform's existing
+   color modes and performance-card palette. */
+main.rsa-student-dashboard {
+  --dash-surface: #172c3b;
+  --dash-subtle: #122432;
+  --dash-icon: rgba(108, 169, 193, .15);
+  --dash-action: #b5d6e6;
+  --dash-primary: #477b91;
+  --dash-hover: #203c4e;
+  --dash-number: #eaf3f7;
+}
+main.rsa-student-dashboard .rsa-dashboard-muted { color: var(--rsa-muted) !important; }
+main.rsa-student-dashboard .rsa-dashboard-surface,
+main.rsa-student-dashboard .rsa-dashboard-dialog {
+  background: var(--dash-surface) !important;
+  border-color: var(--rsa-line) !important;
+  color: var(--rsa-text) !important;
+  box-shadow: 0 6px 20px rgba(0,0,0,.08) !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-shortcut,
+main.rsa-student-dashboard .rsa-dashboard-notifications {
+  background: var(--dash-surface) !important;
+  border-color: var(--rsa-line) !important;
+  color: var(--rsa-text) !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-shortcut:hover,
+main.rsa-student-dashboard .rsa-dashboard-notifications:hover {
+  background: var(--dash-hover) !important;
+  border-color: var(--dash-primary) !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-shortcut-primary {
+  border-color: var(--dash-primary) !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-icon {
+  background: var(--dash-icon) !important;
+  color: var(--dash-action) !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-stat {
+  background: var(--dash-subtle) !important;
+  border: 1px solid var(--rsa-line);
+}
+main.rsa-student-dashboard a.rsa-dashboard-stat:hover { border-color: var(--dash-primary); }
+main.rsa-student-dashboard .rsa-dashboard-number { color: var(--dash-number) !important; }
+main.rsa-student-dashboard .rsa-dashboard-link { color: var(--dash-action) !important; }
+main.rsa-student-dashboard .rsa-dashboard-link:hover { text-decoration: underline; }
+main.rsa-student-dashboard .rsa-dashboard-primary {
+  background: var(--dash-primary) !important; color: #fff !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-primary:hover { background: #315c70 !important; }
+main.rsa-student-dashboard .rsa-dashboard-badge {
+  background: var(--dash-icon) !important; color: var(--dash-action) !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-course-cover {
+  background: linear-gradient(135deg,#244a60,#243448) !important;
+  color: #c4dce7 !important;
+}
+main.rsa-student-dashboard .rsa-dashboard-goal-check { border-color: rgba(193,168,246,.6) !important; }
+main.rsa-student-dashboard .rsa-dashboard-goal-done { background: #a68ce0 !important; color: #24183d !important; }
+main.rsa-student-dashboard .rsa-dashboard-dialog::backdrop { background: rgba(7,17,27,.72); }
+main.rsa-student-dashboard .rsa-dashboard-dialog:not([open]) { display: none; }
+html[data-theme="light"] main.rsa-student-dashboard {
+  --dash-surface: #fffefa;
+  --dash-subtle: #f2f5f3;
+  --dash-icon: #dcebf0;
+  --dash-action: #315c70;
+  --dash-hover: #edf5f6;
+  --dash-number: #263a40;
+}
+html[data-theme="light"] main.rsa-student-dashboard .rsa-dashboard-course-cover {
+  background: linear-gradient(135deg,#d3e5ec,#c6d7e3) !important; color: #315c70 !important;
+}
+html[data-theme="light"] main.rsa-student-dashboard .rsa-dashboard-goal-check {
+  border-color: #8c73b5 !important;
+}
+html[data-theme="light"] main.rsa-student-dashboard .rsa-dashboard-goal-done {
+  background: #805eb4 !important; color: #fff !important;
+}
