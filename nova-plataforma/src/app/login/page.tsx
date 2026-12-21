@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ResendConfirmation from "@/components/resend-confirmation";
+import { signupErrorMessage } from "@/lib/auth/confirmation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Testimonial = {
@@ -20,11 +22,15 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [needsConfirmation,setNeedsConfirmation]=useState(false);
   const [loading, setLoading] = useState(false);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [activeSlide, setActiveSlide] = useState(0);
 
   useEffect(() => {
+    const linkError=new URLSearchParams(window.location.search).get("error");
+    if(linkError==="link_invalido"){setError("O link de confirmação é inválido ou expirou. Informe seu e-mail e solicite um novo link.");setNeedsConfirmation(true);}
+    if(linkError==="link_recuperacao_invalido")setError("O link de recuperação de senha é inválido ou expirou. Use Esqueci minha senha para solicitar outro.");
     const supabase = createSupabaseBrowserClient();
     let mounted = true;
     supabase.from("student_testimonials")
@@ -58,6 +64,7 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNeedsConfirmation(false);
     setLoading(true);
     try {
       const supabase = createSupabaseBrowserClient();
@@ -66,7 +73,8 @@ export default function LoginPage() {
         password,
       });
       if (signInError) {
-        setError("Não foi possível entrar. Confira seu e-mail e sua senha.");
+        if(signInError.code==="email_not_confirmed"||/email not confirmed/i.test(signInError.message)) setNeedsConfirmation(true);
+        setError(signupErrorMessage(signInError.code,signInError.message)||( /email not confirmed/i.test(signInError.message) ? "Confirme seu e-mail antes de entrar." : "Não foi possível entrar. Confira seu e-mail e sua senha."));
         return;
       }
 
@@ -157,6 +165,7 @@ export default function LoginPage() {
                 <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-white/10 bg-[#203d58] px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-[#28d6a6] focus:ring-2 focus:ring-[#28d6a6]/15" placeholder="Sua senha" />
               </div>
               {error ? <p role="alert" className="rounded-xl border border-red-300/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p> : null}
+              {needsConfirmation&&<ResendConfirmation email={email} dark/>}
               <button type="submit" disabled={loading} className="w-full rounded-xl bg-gradient-to-r from-[#20d6a0] to-[#14b995] px-4 py-3.5 text-sm font-bold text-[#062a2b] shadow-lg shadow-emerald-500/10 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
                 {loading ? "Entrando..." : "Entrar na plataforma"}
               </button>
