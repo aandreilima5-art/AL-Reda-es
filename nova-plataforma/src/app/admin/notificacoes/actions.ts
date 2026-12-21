@@ -32,11 +32,11 @@ async function requireNotificationAdmin() {
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="admin") throw new Error("Acesso restrito ao administrador.");
-  return user;
+  return {user,supabase};
 }
 
 export async function testNotificationEmail() {
-  const user=await requireNotificationAdmin();
+  const {user}=await requireNotificationAdmin();
   const db=createSupabaseAdminClient();
   const eventKey="test:"+randomUUID();
   const {error}=await db.rpc("enqueue_notification",{
@@ -87,37 +87,53 @@ export async function sendExistingPublication(formData:FormData) {
 }
 
 export async function loadNotificationRecipients(anchorId:string,page:number=0):Promise<RecipientPage> {
-  await requireNotificationAdmin();
+  // The same authenticated admin RLS policy already used to list the history
+  // must also authorize each expanded dispatch. Service-role auth lookups are
+  // optional enrichment only; they must never prevent showing the recipients.
+  const {supabase}=await requireNotificationAdmin();
   if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(anchorId)||!Number.isInteger(page)||page<0||page>100000) {
     throw new Error("Disparo inválido.");
   }
-  const db=createSupabaseAdminClient();
-  const {data:anchor,error:anchorError}=await db.from("user_notifications")
-    .select("event_key,notification_type,created_at,title,body").eq("id",anchorId).single();
-  if(anchorError||!anchor) throw new Error("Registro de notificação indisponível.");
-  let query=db.from("user_notifications")
-    .select("id,user_id,email_status,email_error,email_sent_at,read_at,email_provider_id,email_attempt_count,email_retryable,email_expires_at,profiles(full_name)",{count:"exact"});
+  const {data:anchor,error:anchorError}=await supabase.from("user_notifications")
+    .select("event_key,notification_type,created_at,title,body").eq("id",anchorId).maybeSingle();
+  if(anchorError||!anchor) {
+    console.error("[notifications] Recipient anchor",anchorError?.code||"not_found");
+    throw new Error("Registro de notificação indisponível.");
+  }
+  let query=supabase.from("user_notifications")
+    .select("id,user_id,email_status,email_error,email_sent_at,read_at,email_provider_id,email_attempt_count,email_retryable,email_expires_at",{count:"exact"});
   if(anchor.event_key) query=query.eq("event_key",anchor.event_key);
   else query=query.is("event_key",null).eq("notification_type",anchor.notification_type)
     .eq("created_at",anchor.created_at).eq("title",anchor.title).eq("body",anchor.body);
   const {data,error,count}=await query.order("id").range(page*RECIPIENT_PAGE_SIZE,(page+1)*RECIPIENT_PAGE_SIZE-1);
-  if(error) throw new Error("Não foi possível carregar os destinatários.");
-  const rows:RecipientRow[]=[];
-  // Addresses are current auth addresses, NOT a historical address snapshot.
-  // Resolve only expanded recipients and keep concurrent requests bounded.
+  if(error){
+    console.error("[notifications] Recipient rows",error.code,error.message);
+    throw new Error("Não foi possível carregar os destinatários.");
+  }
   const items=data||[];
+  const ids=[...new Set(items.map(item=>item.user_id))];
+  const names=new Map<string,string>();
+  if(ids.length){
+    const {data:profiles,error:profileError}=await supabase.from("profiles").select("id,full_name").in("id",ids);
+    if(profileError) console.error("[notifications] Recipient names",profileError.code);
+    for(const p of profiles||[]) if(p.full_name) names.set(p.id,p.full_name);
+  }
+  let authAdmin:ReturnType<typeof createSupabaseAdminClient>|null=null;
+  try{authAdmin=createSupabaseAdminClient();}catch{console.error("[notifications] Recipient email lookup unavailable");}
+  const rows:RecipientRow[]=[];
   for(let i=0;i<items.length;i+=5) {
     const batch=await Promise.all(items.slice(i,i+5).map(async item=>{
-      const {profiles,...base}=item;
-      const profile=Array.isArray(profiles)?profiles[0]:profiles;
       let email:string|null=null;
       try{
-        const {data:authResult}=await db.auth.admin.getUserById(item.user_id);
-        email=authResult.user?.email||null;
+        if(authAdmin){
+          const {data:authResult,error:authError}=await authAdmin.auth.admin.getUserById(item.user_id);
+          if(authError) console.error("[notifications] Recipient email lookup",authError.status||"auth_error");
+          email=authResult.user?.email||null;
+        }
       }catch{/* Names/statuses remain visible even if auth lookup fails. */}
-      return {...base,name:profile?.full_name||null,email} as RecipientRow;
+      return {...item,name:names.get(item.user_id)||null,email} as RecipientRow;
     }));
     rows.push(...batch);
   }
-  return {rows,total:count||0};
+  return {rows,total:count??rows.length};
 }
