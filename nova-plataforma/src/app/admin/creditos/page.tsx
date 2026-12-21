@@ -107,7 +107,7 @@ function WalletDetails({ student, summaries, rows }: { student: Student; summari
           return <div key={wallet.key} className={panel + " min-w-0 p-3 sm:p-4"}>
             <div className="flex items-start gap-2"><Icon size={17} className="mt-0.5 shrink-0 text-[var(--rsa-muted)]" aria-hidden="true"/><span className="text-xs leading-5 font-medium text-[var(--rsa-muted)]">{wallet.label}</span></div>
             <div className="mt-2 text-2xl font-semibold tabular-nums">{balance == null ? "—" : balance}</div>
-            {balance == null ? <div className="text-xs text-[var(--rsa-muted)]">Indisponível</div> : wallet.key === "monitoring" ? <div className="text-xs text-[var(--rsa-muted)]">Saldo da carteira (consulta)</div> : null}
+            {balance == null ? <div className="text-xs text-[var(--rsa-muted)]">Indisponível</div> : wallet.key === "monitoring" ? <div className="text-xs text-[var(--rsa-muted)]">Ajustável no formulário abaixo</div> : null}
           </div>;
         })}
       </div>

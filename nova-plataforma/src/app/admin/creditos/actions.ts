@@ -8,6 +8,7 @@ import { uuidPattern } from "./wallets";
 
 const ADJUSTMENT_RPCS = {
   essay: "admin_adjust_essay_credits",
+  monitoring: "admin_adjust_monitoring_credits",
   mentorship: "admin_adjust_mentorship_credits",
   privateLesson: "admin_adjust_private_lesson_credits",
   interactive: "admin_adjust_interactive_monitoring_credits",
@@ -48,7 +49,10 @@ export async function adjustCreditWallet(_previous: AdjustmentState, formData: F
     adjustment_reason: reason,
     request_key: randomUUID(),
   });
-  if (error) return { error: error.message };
+  if (error) {
+    if (wallet === "monitoring" && (error.code === "PGRST202" || error.code === "42883")) return { error: "O ajuste da carteira de monitoria precisa da migration 202612210010 no Supabase." };
+    return { error: error.message };
+  }
 
   for (const path of ["/admin/creditos", "/admin/alunos", "/admin/redacoes", "/student", "/student/historico", "/student/redacoes", "/student/monitoria", "/student/acompanhamento", "/student/mentoria", "/student/mentorias", "/student/aulas-particulares", "/student/monitoria-interativa"]) {
     revalidatePath(path);
