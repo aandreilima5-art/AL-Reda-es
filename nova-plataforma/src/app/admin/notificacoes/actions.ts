@@ -1,5 +1,6 @@
 "use server";
 
+import { RECIPIENT_PAGE_SIZE, type RecipientPage, type RecipientRow } from "@/lib/notifications/history";
 import { randomUUID } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { processNotificationQueue, dispatchDashboardNotices } from "@/lib/notifications/delivery";
@@ -83,4 +84,40 @@ export async function sendExistingPublication(formData:FormData) {
   await dispatchDashboardNotices(id,false);
   revalidatePath("/admin/notificacoes");
   redirect("/admin/notificacoes?result="+(Number(data)>0?"processed":"already"));
+}
+
+export async function loadNotificationRecipients(anchorId:string,page:number=0):Promise<RecipientPage> {
+  await requireNotificationAdmin();
+  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(anchorId)||!Number.isInteger(page)||page<0||page>100000) {
+    throw new Error("Disparo inválido.");
+  }
+  const db=createSupabaseAdminClient();
+  const {data:anchor,error:anchorError}=await db.from("user_notifications")
+    .select("event_key,notification_type,created_at,title,body").eq("id",anchorId).single();
+  if(anchorError||!anchor) throw new Error("Registro de notificação indisponível.");
+  let query=db.from("user_notifications")
+    .select("id,user_id,email_status,email_error,email_sent_at,read_at,email_provider_id,email_attempt_count,email_retryable,email_expires_at,profiles(full_name)",{count:"exact"});
+  if(anchor.event_key) query=query.eq("event_key",anchor.event_key);
+  else query=query.is("event_key",null).eq("notification_type",anchor.notification_type)
+    .eq("created_at",anchor.created_at).eq("title",anchor.title).eq("body",anchor.body);
+  const {data,error,count}=await query.order("id").range(page*RECIPIENT_PAGE_SIZE,(page+1)*RECIPIENT_PAGE_SIZE-1);
+  if(error) throw new Error("Não foi possível carregar os destinatários.");
+  const rows:RecipientRow[]=[];
+  // Addresses are current auth addresses, NOT a historical address snapshot.
+  // Resolve only expanded recipients and keep concurrent requests bounded.
+  const items=data||[];
+  for(let i=0;i<items.length;i+=5) {
+    const batch=await Promise.all(items.slice(i,i+5).map(async item=>{
+      const {profiles,...base}=item;
+      const profile=Array.isArray(profiles)?profiles[0]:profiles;
+      let email:string|null=null;
+      try{
+        const {data:authResult}=await db.auth.admin.getUserById(item.user_id);
+        email=authResult.user?.email||null;
+      }catch{/* Names/statuses remain visible even if auth lookup fails. */}
+      return {...base,name:profile?.full_name||null,email} as RecipientRow;
+    }));
+    rows.push(...batch);
+  }
+  return {rows,total:count||0};
 }
