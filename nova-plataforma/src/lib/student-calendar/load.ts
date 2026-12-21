@@ -37,24 +37,22 @@ export async function loadStudentCalendar(s:Client, studentId:string,start:strin
  const enrollmentRows=items(enrollments,"Matrículas de mentoria");
  const ids=enrollmentRows.map(r=>r.id),activeRows=enrollmentRows.filter(r=>r.status==="active"),activeIds=activeRows.map(r=>r.id);
  const empty=Promise.resolve({data:[],error:null});
- const [sessions,goals,schedule,tasks]=await Promise.all([
+ const [sessions,goals,tasks]=await Promise.all([
   ids.length?s.from("mentorship_sessions").select("id,enrollment_id,scheduled_at,duration_minutes,meeting_url,status").in("enrollment_id",ids).gte("scheduled_at",from).lt("scheduled_at",until):empty,
   ids.length?s.from("mentorship_goals").select("id,enrollment_id,title,description,due_date,status").in("enrollment_id",ids).gte("due_date",start).lt("due_date",end):empty,
-  activeIds.length?s.from("mentorship_study_schedule_items").select("id,enrollment_id,weekday,starts_at,ends_at,subject,activity,notes,created_at").in("enrollment_id",activeIds):empty,
   activeIds.length?s.from("mentorship_daily_tasks").select("id,enrollment_id,weekday,title,details,status,completed_at,created_at").in("enrollment_id",activeIds):empty
  ]);
  for(const r of items(sessions,"Encontros de mentoria"))timed({id:"mentorship:"+r.id,kind:"mentorship",title:"Encontro com o mentor",start:r.scheduled_at,end:durationEnd(r.scheduled_at,r.duration_minutes),status:r.status,href:"/student/mentoria#encontros",meeting:r.status==="scheduled"?safeHttps(r.meeting_url):undefined});
  for(const r of items(goals,"Metas de mentoria"))if(r.due_date)add({id:"goal:"+r.id,day:r.due_date,kind:"goal",title:r.title,detail:r.description||"Prazo da meta",status:r.status,href:"/student/mentoria#metas",action:activeIds.includes(r.enrollment_id)?{type:"goal",id:r.id,completed:r.status==="completed"}:undefined});
  const days=rangeDays(start,end);
- // A weekly plan represents the current routine, not a historical record of past schedules.
+ // Only explicit extra tasks belong in the general calendar. The fixed study grid stays in mentoring.
  const activeDay=(r:Row,d:string)=>{
   const e=activeRows.find(e=>e.id===r.enrollment_id);
   return !!e&&weekday(d)===Number(r.weekday)&&d>=weekStart(today)&&(!e.starts_at||d>=dateKey(e.starts_at))&&(!e.ends_at||d<=dateKey(e.ends_at))&&(!r.created_at||d>=dateKey(r.created_at));
  };
- for(const r of items(schedule,"Plano semanal"))for(const d of days)if(activeDay(r,d))add({id:"study:"+r.id+":"+d,day:d,kind:"study",title:r.subject,detail:[r.activity,r.notes].filter(Boolean).join(" · ")||"Horário do plano semanal",start:dayInstant(d,r.starts_at),end:dayInstant(d,r.ends_at),status:"routine",href:"/student/mentoria"});
  for(const r of items(tasks,"Atividades do mentor"))for(const d of days)if(activeDay(r,d)){
   if(r.status==="completed"&&(!r.completed_at||weekStart(d)!==weekStart(dateKey(r.completed_at))))continue;
-  add({id:"task:"+r.id+":"+d,day:d,kind:"study",title:r.title,detail:r.details||"Atividade semanal do mentor",status:r.status,href:"/student/mentoria",action:weekStart(d)===weekStart(today)?{type:"task",id:r.id,completed:r.status==="completed"}:undefined});
+  add({id:"task:"+r.id+":"+d,day:d,kind:"study",title:r.title,detail:r.details||"Atividade extra do mentor",status:r.status,href:"/student/mentoria",action:weekStart(d)===weekStart(today)?{type:"task",id:r.id,completed:r.status==="completed"}:undefined});
  }
  return {events:events.sort((a,b)=>a.day.localeCompare(b.day)||(a.start||"").localeCompare(b.start||"")||a.title.localeCompare(b.title)),errors:[...new Set(errors)]};
 }
