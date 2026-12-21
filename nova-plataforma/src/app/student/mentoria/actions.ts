@@ -19,6 +19,7 @@ export async function requestMentorshipSession(fd:FormData){
   student_message:note||null
  });
  if(error) throw new Error(error.message);
+ revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria"); revalidatePath("/mentor/agenda");
 }
 
@@ -37,6 +38,7 @@ export async function updateStudentGoalStatus(fd:FormData){
  const {error}=await supabase.from("mentorship_goals").update({status,updated_at:new Date().toISOString()}).eq("id",goalId);
  if(error) throw new Error(error.message);
  revalidatePath("/student");
+ revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria");
 }
 
@@ -51,6 +53,7 @@ export async function updateStudentDailyTaskStatus(fd:FormData){
   target_task_id:taskId,target_status:status
  });
  if(error) throw new Error(error.message);
+ revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria"); revalidatePath("/student");
 }
 
@@ -66,6 +69,7 @@ export async function selectMentorshipMentor(fd:FormData){
   target_enrollment_id:enrollmentId,target_mentor_id:mentorId
  });
  if(error) throw new Error(error.message);
+ revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria");
  revalidatePath("/mentor");
  revalidatePath("/student");
@@ -103,6 +107,7 @@ export async function cancelMonthlyMentorshipSubscription(fd:FormData){
   .update({status:"cancelled",cancelled_at:new Date().toISOString(),cancel_at_period_end:false})
   .eq("id",subscription.id);
  if(updateError) throw new Error("A recorrência foi encerrada no Asaas, mas não foi possível atualizar o histórico local. A equipe fará a conciliação.");
+ revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria");
  revalidatePath("/student");
 }

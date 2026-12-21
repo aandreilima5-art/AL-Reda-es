@@ -99,6 +99,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       title: "Meu espaço",
       items: [
         { label: "Início e meus cursos", href: "/student", icon: "⌂" },
+        { label: "Calendário", href: "/student/calendario", icon: "▦" },
         { label: "Minhas redações", href: "/student/redacoes", icon: "✎" },
         { label: "Histórico", href: "/student/historico", icon: "◷" },
         { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },

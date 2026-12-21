@@ -555,3 +555,38 @@ html[data-theme="light"] .rsa-sidebar a span:first-child {
 html[data-theme="light"] .rsa-sidebar a[class*="bg-[#477b91]"] span:first-child {
   color: #fff !important;
 }
+
+/* Unified student calendar: preserve readable cards, chips and day selection in both themes. */
+.rsa-student-calendar .rsa-calendar-event-label { color: var(--event-color); }
+html[data-theme="light"] .rsa-student-calendar [class*="bg-[#0d2236]"],
+html[data-theme="light"] .rsa-student-calendar [class*="bg-[#10283d]"] {
+  background-color: #f2f4ef !important;
+}
+html[data-theme="light"] .rsa-student-calendar [class*="border-white/"] {
+  border-color: var(--rsa-line) !important;
+}
+html[data-theme="light"] .rsa-student-calendar [class*="text-[#69f0c4]"] {
+  color: #16775f !important;
+}
+html[data-theme="light"] .rsa-student-calendar [class*="text-white"] {
+  color: var(--rsa-text) !important;
+}
+html[data-theme="light"] .rsa-student-calendar .rsa-calendar-event-label {
+  color: color-mix(in srgb, var(--event-color) 52%, #182f37) !important;
+  background-color: color-mix(in srgb, var(--event-color) 10%, #fffefa) !important;
+}
+html[data-theme="light"] .rsa-student-calendar button[aria-pressed="true"] {
+  background-color: #e2f5ed !important;
+  border-color: #368b76 !important;
+}
+html[data-theme="light"] .rsa-student-calendar button:disabled {
+  background-color: #eeece4 !important;
+  color: #929a99 !important;
+}
+html[data-theme="light"] .rsa-student-calendar [class*="bg-[#20d6a0]"] {
+  color: #0e3e36 !important;
+}
+html[data-theme="light"] .rsa-student-calendar [class*="text-amber-200"],
+html[data-theme="light"] .rsa-student-calendar [class*="text-emerald-200"] {
+  color: #53672a !important;
+}

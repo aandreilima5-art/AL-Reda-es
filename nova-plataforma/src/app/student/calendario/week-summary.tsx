@@ -1,0 +1,16 @@
+import Link from "next/link";
+import {CalendarDays,ChevronRight} from "lucide-react";
+import {addDays,dayLabel,rangeDays,timeLabel,weekStart} from "@/lib/student-calendar/dates";
+import {CALENDAR_KINDS,type CalendarData} from "@/lib/student-calendar/types";
+export default function WeekSummary({data,today}:{data:CalendarData;today:string}) {
+ const start=weekStart(today),days=rangeDays(start,addDays(start,7));
+ const events=data.events.filter(e=>e.status!=="cancelled"),upcoming=events.filter(e=>e.day>=today);
+ const visible=(upcoming.length?upcoming:events).slice(0,3);
+ const href="/student/calendario?month="+today.slice(0,7)+"&day="+today;
+ return <section className="rsa-student-calendar mt-8 rounded-2xl border border-white/10 bg-[#10283d] p-4 text-white shadow-sm sm:p-5">
+  <Link href={href} className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20d6a0]/15 text-[#69f0c4]"><CalendarDays size={21}/></div><div><h2 className="text-lg font-bold">Nesta semana</h2><p className="text-xs text-slate-400">{dayLabel(start,{day:"numeric",month:"short"})} – {dayLabel(addDays(start,6),{day:"numeric",month:"short"})}</p></div></div><span className="flex items-center gap-1 text-xs font-bold text-[#69f0c4]">Ver calendário <ChevronRight size={16}/></span></Link>
+  <div className="mt-4 grid grid-cols-7 gap-1.5 sm:gap-2">{days.map(d=>{const es=events.filter(e=>e.day===d);return <Link key={d} href={"/student/calendario?month="+d.slice(0,7)+"&day="+d} aria-label={dayLabel(d)+", "+es.length+" atividades"} className={"flex min-h-14 flex-col items-center justify-center rounded-lg border px-1 py-2 text-center "+(d===today?"border-[#69f0c4] bg-[#20d6a0]/15":"border-white/10 bg-[#0d2236] hover:border-white/30")}><span className="text-[10px] capitalize text-slate-400">{dayLabel(d,{weekday:"short"}).replace(".","")}</span><span className="text-sm font-bold">{Number(d.slice(8))}</span><div className="flex h-2 items-center gap-0.5">{es.slice(0,4).map(e=><span key={e.id} className="h-1.5 w-1.5 rounded-full" style={{background:CALENDAR_KINDS[e.kind].color}}/>)}{es.length>4&&<span className="text-[9px] text-slate-400">+</span>}</div></Link>;})}</div>
+  {visible.length>0?<div className="mt-3 space-y-1">{visible.map(e=><Link key={e.id} href={"/student/calendario?month="+e.day.slice(0,7)+"&day="+e.day} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-white/5"><div className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{background:CALENDAR_KINDS[e.kind].color}}/><span className="truncate text-sm font-medium">{e.title}</span></div><span className="shrink-0 text-xs text-slate-400">{dayLabel(e.day,{weekday:"short"}).replace(".","")} {e.start?timeLabel(e.start):""}</span></Link>)}{events.length>visible.length&&<Link href={href} className="block px-2 pt-1 text-xs font-semibold text-[#69f0c4]">Ver todas as {events.length} atividades da semana →</Link>}</div>:<p className="mt-3 text-xs text-slate-400">Nenhuma atividade registrada para esta semana.</p>}
+  {data.errors.length>0&&<p className="mt-2 text-xs text-amber-200">Parte da agenda não pôde ser carregada.</p>}
+ </section>;
+}

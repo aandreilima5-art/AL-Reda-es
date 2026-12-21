@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updateStudentGoalStatus } from "./mentoria/actions";
 import QuestionForm from "./duvidas/question-form";
+import WeekSummary from "./calendario/week-summary";
+import {addDays,dateKey,weekStart} from "@/lib/student-calendar/dates";
+import {loadStudentCalendar} from "@/lib/student-calendar/load";
 
 type Enrollment = {
   id: string; course_id: string; status: string; starts_at: string; ends_at: string | null;
@@ -17,6 +20,8 @@ export default async function StudentDashboardPage() {
   const { data: profile, error: profileError } = await supabase.from("profiles")
     .select("full_name,role").eq("id", user.id).single();
   if (profileError || profile?.role !== "student") redirect("/");
+  const today=dateKey(),week=weekStart(today);
+  const calendarPromise=loadStudentCalendar(supabase,user.id,week,addDays(week,7));
   const { count: unreadNotifications } = await supabase.from("user_notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("in_app_visible", true).is("read_at", null);
   const { data: accompanimentMonitorAccess } = await supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle();
   const { data: rows, error } = await supabase.from("course_enrollments")
@@ -58,6 +63,7 @@ export default async function StudentDashboardPage() {
     new Date(item.starts_at).getTime() <= now && (!item.ends_at || new Date(item.ends_at).getTime() > now)
   );
   const name = profile.full_name?.trim() || "Estudante";
+  const calendar=await calendarPromise;
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
       <Link href="/" className="flex items-center gap-3"><img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" /><span className="text-sm font-semibold text-[#174638]">Área do aluno</span></Link>
@@ -115,6 +121,7 @@ export default async function StudentDashboardPage() {
           <div className="p-5"><p className="min-h-12 text-sm leading-6 text-slate-300">{item.courses!.description || "Acesse aulas, materiais e conteúdos preparados para sua jornada."}</p><div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4"><span className="text-xs text-slate-400">Acesso desde {new Date(item.starts_at).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}</span><Link href={`/student/cursos/${item.course_id}`} className="inline-flex items-center gap-2 rounded-xl bg-[#20d6a0] px-4 py-2.5 text-xs font-extrabold text-[#06283a] transition hover:bg-[#69f0c4]">Entrar no curso <span aria-hidden>→</span></Link></div></div>
         </article>)}</div>
       </section>}
+      <WeekSummary data={calendar} today={today}/>
       <section className="mt-10 overflow-hidden rounded-[1.75rem] border border-[#20d6a0]/30 bg-[#10283d] text-white shadow-[0_16px_40px_rgba(7,24,39,.20)]">
         <div className="grid md:grid-cols-[minmax(220px,0.85fr)_minmax(0,1.6fr)]">
           <div className="relative flex flex-col justify-between gap-5 bg-gradient-to-br from-[#174638] via-[#123c48] to-[#112a40] p-5 sm:p-7">
