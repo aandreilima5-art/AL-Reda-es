@@ -590,3 +590,29 @@ html[data-theme="light"] .rsa-student-calendar [class*="text-amber-200"],
 html[data-theme="light"] .rsa-student-calendar [class*="text-emerald-200"] {
   color: #53672a !important;
 }
+
+/* Private finance workspace, legible in both platform themes. */
+.rsa-finance-tone { color: var(--finance-tone); }
+.rsa-finance-details > summary { list-style: none; }
+.rsa-finance-details > summary::-webkit-details-marker { display: none; }
+.rsa-finance-details[open] > summary > svg:first-child { transform: rotate(90deg); transition: transform .15s; }
+html[data-theme="light"] .rsa-finance .rsa-finance-panel {
+  background: #fffefa !important;
+  border-color: var(--rsa-line) !important;
+}
+html[data-theme="light"] .rsa-finance .rsa-finance-inset,
+html[data-theme="light"] .rsa-finance .rsa-finance-nav {
+  background: #f5f5ef !important;
+  border-color: var(--rsa-line) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .rsa-finance [class*="border-white/"] { border-color: var(--rsa-line) !important; }
+html[data-theme="light"] .rsa-finance .rsa-finance-tone { color: color-mix(in srgb,var(--finance-tone) 48%,#263a40) !important; }
+html[data-theme="light"] .rsa-finance [class*="text-[#69f0c4]"], html[data-theme="light"] .rsa-finance [class*="text-emerald-200"] { color: #16775f !important; }
+html[data-theme="light"] .rsa-finance [class*="text-amber-200"] { color: #856013 !important; }
+html[data-theme="light"] .rsa-finance [class*="text-rose-200"], html[data-theme="light"] .rsa-finance [class*="text-rose-300"] { color: #9a3041 !important; }
+html[data-theme="light"] .rsa-finance [class*="text-violet-300"] { color: #68499b !important; }
+html[data-theme="light"] .rsa-finance [class*="text-sky-300"] { color: #1b6381 !important; }
+html[data-theme="light"] .rsa-finance [class*="text-white"] { color: var(--rsa-text) !important; }
+html[data-theme="light"] .rsa-finance .rsa-finance-nav a[aria-current="page"] { background: #deeee7 !important; color: #156b57 !important; }
+html[data-theme="light"] .rsa-finance button[class*="bg-[#20d6a0]"] { background: #246c59 !important; color: #fff !important; }
