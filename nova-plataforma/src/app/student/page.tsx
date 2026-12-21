@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updateStudentGoalStatus } from "./mentoria/actions";
@@ -50,13 +51,15 @@ export default async function StudentDashboardPage() {
   const latestGoals = [...((mentorshipEnrollment as any)?.mentorship_goals || [])]
     .sort((a: any, b: any) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
     .slice(0, 4);
-  const { data: dashboardPosts, error: dashboardError } = await supabase.from("dashboard_content")
+  const [{ data: dashboardPosts, error: dashboardError },{data:weeklyMaterials}] = await Promise.all([supabase.from("dashboard_content")
     .select("id,content_type,title,body,pinned,starts_at,course_id")
     .eq("published", true)
     .order("pinned", { ascending: false })
-    .order("starts_at", { ascending: false });
+    .order("starts_at", { ascending: false })
+    .order("id"),supabase.rpc("list_student_weekly_essay_topic_materials")]);
   const posts = dashboardPosts || [];
   const weeklyTopic = posts.find(post => post.content_type === "weekly_topic");
+  const currentMaterials=(weeklyMaterials||[] as {topic_id:string;prompt_id:string;support_pdf_name:string|null;answer_sheet_pdf_name:string|null}[]).find((m:{topic_id:string})=>m.topic_id===weeklyTopic?.id);
   const announcements = posts.filter(post => post.content_type === "announcement");
   const now = Date.now();
   const enrollments = ((rows || []) as unknown as Enrollment[]).filter(item =>
@@ -104,7 +107,7 @@ export default async function StudentDashboardPage() {
       {dashboardError ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os avisos e o tema da semana.</p> : null}
       {weeklyTopic ? <section className="mt-8 overflow-hidden rounded-2xl border border-[#cbd8cd] bg-white">
         <div className="bg-[#174638] px-6 py-4 text-[#f3f1e9]"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#c8d9ce]">Proposta em destaque</p><h2 className="mt-1 text-xl font-semibold">Tema da semana</h2></div>
-        <div className="p-6"><h3 className="text-xl font-semibold text-[#174638]">{weeklyTopic.title}</h3><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#53645a]">{weeklyTopic.body}</p></div>
+        <div className="p-6"><h3 className="text-xl font-semibold text-[#174638]">{weeklyTopic.title}</h3><p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#53645a]">{weeklyTopic.body}</p>{currentMaterials&&<EssayThemeDownloads themeId={currentMaterials.prompt_id} supportName={currentMaterials.support_pdf_name} sheetName={currentMaterials.answer_sheet_pdf_name}/>}</div>
       </section> : null}
       {announcements.length > 0 ? <section className="mt-8"><div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-semibold text-[#174638]">Quadro de avisos</h2><span className="text-xs text-[#7b887f]">{announcements.length} comunicado(s)</span></div><div className="grid gap-3 md:grid-cols-2">{announcements.map(post => <article key={post.id} className={post.pinned ? "rounded-2xl border border-[#b7cbbb] bg-[#eef4ee] p-5" : "rounded-2xl border border-[#e1e7df] bg-white p-5"}><div className="flex items-center gap-2"><span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#668173]">Comunicado</span>{post.pinned ? <span className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-[#477763]">Importante</span> : null}</div><h3 className="mt-2 font-semibold text-[#174638]">{post.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#53645a]">{post.body}</p></article>)}</div></section> : null}
       {error ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar suas matrículas: {error.message}</p> :

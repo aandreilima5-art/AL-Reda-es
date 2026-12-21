@@ -51,6 +51,7 @@ function pdfChanges(formData:FormData) {
 function refreshThemes(){
   revalidatePath("/admin/temas");
   revalidatePath("/student/redacoes","layout");
+  revalidatePath("/student/redacoes");
   revalidatePath("/student/redacoes/temas");
   revalidatePath("/student");
 }
@@ -84,12 +85,45 @@ export async function saveThemePdfs(formData:FormData) {
   return {error:null};
 }
 
-export async function publishThemeWeekly(formData:FormData) {
-  const {supabase}=await adminClient();
-  const {error}=await supabase.rpc("publish_essay_prompt_as_weekly",{target_prompt_id:String(formData.get("id")||"")});
-  if(error) throw new Error(error.message);
+export async function publishThemeWeekly(themeId:string) {
+  const {supabase,user}=await adminClient();
+  const id=String(themeId||"").trim();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return {error:"Tema inválido."};
+  const {data:theme,error:themeError}=await supabase.from("essay_prompts").select("id,title,statement,status,course_id").eq("id",id).maybeSingle();
+  if(themeError||!theme) return {error:themeError?.message||"Tema não encontrado."};
+  if(theme.status!=="published") return {error:"Apenas temas publicados podem ser promovidos."};
+  if(!theme.title||theme.title.length>180||!theme.statement||theme.statement.length>12000) return {error:"Confira o título e a proposta (até 12.000 caracteres)."};
+  const now=new Date(),startsAt=now.toISOString(),endsAt=new Date(now.getTime()+7*24*60*60*1000).toISOString();
+  // Match the student's ranking, including a newer general topic for a
+  // specific course and any overlapping course topic for a global promotion.
+  let query=supabase.from("dashboard_content").select("id,essay_prompt_id,title,body,course_id,pinned")
+    .eq("content_type","weekly_topic").eq("published",true).lte("starts_at",startsAt)
+    .or(`ends_at.is.null,ends_at.gt.${startsAt}`);
+  if(theme.course_id) query=query.or(`course_id.is.null,course_id.eq.${theme.course_id}`);
+  const {data:latest,error:latestError}=await query.order("pinned",{ascending:false}).order("starts_at",{ascending:false}).order("id").limit(1).maybeSingle();
+  if(latestError) return {error:"Não foi possível verificar o tema em destaque: "+latestError.message};
+  // Don't create another weekly publication just because the button was clicked twice.
+  const matches=latest?.pinned&&latest.title===theme.title&&latest.body===theme.statement&&latest.course_id===theme.course_id;
+  if(matches&&latest.essay_prompt_id===theme.id){
+    refreshThemes();revalidatePath("/admin/conteudo");
+    return {error:null};
+  }
+  if(matches&&!latest.essay_prompt_id){
+    const {error}=await supabase.from("dashboard_content").update({essay_prompt_id:theme.id,starts_at:startsAt,ends_at:endsAt,updated_at:startsAt})
+      .eq("id",latest.id).select("id").single();
+    if(error) return {error:"Não foi possível vincular o tema: "+error.message};
+  }else{
+    // Use the same authorized publication table as Temas e avisos. Preserve
+    // all older publications and explicitly link the PDFs via the prompt ID.
+    const {error}=await supabase.from("dashboard_content").insert({
+      content_type:"weekly_topic",title:theme.title,body:theme.statement,course_id:theme.course_id,
+      essay_prompt_id:theme.id,published:true,pinned:true,starts_at:startsAt,ends_at:endsAt,created_by:user.id
+    }).select("id").single();
+    if(error) return {error:"Não foi possível promover o tema: "+error.message};
+  }
   refreshThemes();
   revalidatePath("/admin/conteudo");
+  return {error:null};
 }
 
 export async function archiveTheme(formData:FormData) {
