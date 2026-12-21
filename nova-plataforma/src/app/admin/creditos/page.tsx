@@ -1,106 +1,216 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Clock3, FilePenLine, GraduationCap, Headphones, MessageCircleQuestion, Search, Users, Wallet, CalendarDays, ClipboardCheck, ArrowUpRight } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { adjustStudentCredits, setStudentMonitoringLimit, adjustStudentAccompanimentCredits, adjustStudentPrivateLessonCredits, adjustStudentInteractiveMonitoringCredits, adjustStudentMentorshipCredits } from "./actions";
+import CreditForm from "./credit-form";
+import { WALLETS, creditsHref, uuidPattern, type Transaction, type WalletSummary } from "./wallets";
 
-export default async function AdminCreditsPage({ searchParams }: { searchParams: Promise<{ updated?: string; limit_updated?: string; accompaniment_updated?: string; private_lesson_updated?: string; interactive_monitoring_updated?: string; mentorship_updated?: string }> }) {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+type Student = { id: string; full_name: string | null; created_at: string };
+type Database = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+type LedgerRow = Omit<Transaction, "wallet">;
+type WalletDefinition = (typeof WALLETS)[number];
+const PAGE_SIZE = 20;
+const HISTORY_SIZE = 150;
+const panel = "rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)]";
+const secondary = "rounded-lg border border-[var(--rsa-line)] px-3 py-2 text-sm font-medium hover:bg-[var(--rsa-accent-soft)]";
+const icons = {
+  essay: FilePenLine, monitoring: Headphones, mentorship: GraduationCap, privateLesson: Users,
+  interactive: MessageCircleQuestion, accompaniment: ClipboardCheck, monitoringLimit: CalendarDays,
+};
+const transactionLabels: Record<string, string> = {
+  purchase: "Compra", debit: "Consumo", adjustment: "Ajuste manual", refund: "Estorno",
+  expiration: "Expiração", booking: "Agendamento", grant: "Concessão", credit: "Crédito",
+  consumption: "Consumo", correction: "Correção", release: "Liberação",
+};
+
+function parsePage(value: string | undefined) {
+  const number = Number(value || "1");
+  return Number.isSafeInteger(number) && number > 0 ? Math.min(number, 100000) : 1;
+}
+
+function initials(name: string | null) {
+  return (name || "Aluno").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "A";
+}
+
+function sorted(rows: Transaction[]) {
+  return rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
+}
+
+async function readWallet(db: Database, definition: WalletDefinition, studentId: string) {
+  // Fetch all rows for this student's balance, in stable chunks below the API's row limit.
+  const chunkSize = 250;
+  let balance = 0;
+  let bookings = 0;
+  const recent: Transaction[] = [];
+  for (let offset = 0; ; offset += chunkSize) {
+    const { data, error } = await db.from(definition.table)
+      .select("id,student_id,transaction_type,amount_delta,description,created_at")
+      .eq("student_id", studentId)
+      .order("created_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + chunkSize - 1);
+    if (error) return { summary: { key: definition.key, balance: null, bookings: 0 }, recent: [] as Transaction[] };
+    const rows = (data || []) as LedgerRow[];
+    for (const row of rows) {
+      balance += Number(row.amount_delta);
+      if (definition.key === "monitoringLimit" && row.transaction_type === "booking") bookings -= Number(row.amount_delta);
+      if (recent.length < HISTORY_SIZE) recent.push({ ...row, wallet: definition.key });
+    }
+    if (rows.length < chunkSize) break;
+  }
+  return { summary: { key: definition.key, balance, bookings }, recent };
+}
+
+async function readRecentWallet(db: Database, definition: WalletDefinition) {
+  const { data, error } = await db.from(definition.table)
+    .select("id,student_id,transaction_type,amount_delta,description,created_at")
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(HISTORY_SIZE);
+  return { error: Boolean(error), rows: ((data || []) as LedgerRow[]).map(row => ({ ...row, wallet: definition.key })) };
+}
+
+function History({ rows, names, failed = false }: { rows: Transaction[]; names?: Map<string, string>; failed?: boolean }) {
+  return (
+    <div className={panel + " overflow-hidden"}>
+      {failed && <div role="alert" className="border-b border-red-500/30 bg-red-500/10 p-4 text-sm">Algumas carteiras não puderam ser consultadas. O extrato abaixo pode estar incompleto.</div>}
+      {rows.length === 0 ? <div className="p-6 text-sm text-[var(--rsa-muted)]">{failed ? "Não foi possível consultar as movimentações." : "Nenhuma movimentação registrada."}</div> :
+        <div className="divide-y divide-[var(--rsa-line)]">
+          {rows.map(item => {
+            const wallet = WALLETS.find(w => w.key === item.wallet)!;
+            const Icon = icons[wallet.key];
+            const positive = Number(item.amount_delta) > 0;
+            return <div key={item.wallet + ":" + item.id} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
+              <div className="mt-0.5 shrink-0 rounded-lg bg-[var(--rsa-accent-soft)] p-2 text-[var(--rsa-text)]"><Icon size={17} aria-hidden="true"/></div>
+              <div className="min-w-0 flex-1">
+                {names && <Link href={creditsHref({ student: item.student_id })} className="block break-words text-sm font-semibold hover:underline">{names.get(item.student_id) || "Aluno"} <ArrowUpRight className="inline" size={12}/></Link>}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">{wallet.label}<span className="rounded-full bg-[var(--rsa-accent-soft)] px-2 py-0.5 text-[11px] font-medium">{transactionLabels[item.transaction_type] || item.transaction_type}</span></div>
+                <div className="mt-1 break-words text-xs text-[var(--rsa-muted)]">{item.description || "Movimentação de créditos"}</div>
+                <div className="mt-1 text-xs text-[var(--rsa-muted)]">{new Date(item.created_at).toLocaleString("pt-BR", { timeZone: "America/Recife", dateStyle: "short", timeStyle: "short" })}</div>
+              </div>
+              <span className={`shrink-0 rounded-lg border px-2.5 py-1 text-sm font-bold tabular-nums ${positive ? "border-emerald-500/40 bg-emerald-500/10" : "border-rose-500/40 bg-rose-500/10"}`}>{positive ? "+" : ""}{item.amount_delta}</span>
+            </div>;
+          })}
+        </div>}
+    </div>
+  );
+}
+
+function WalletDetails({ student, summaries, rows }: { student: Student; summaries: WalletSummary[]; rows: Transaction[] }) {
+  const limit = summaries.find(item => item.key === "monitoringLimit");
+  const failed = summaries.some(item => item.balance === null);
+  return <div id={"credit-details-" + student.id} className="space-y-5 border-t border-[var(--rsa-line)] bg-[var(--rsa-bg)] p-3 sm:p-5">
+    {failed && <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm">Alguns saldos não puderam ser carregados. Carteiras indisponíveis não serão exibidas como saldo zero.</div>}
+    <div>
+      <h3 className="mb-3 text-sm font-semibold">Carteiras disponíveis</h3>
+      <div className="grid gap-2 grid-cols-2 lg:grid-cols-3">
+        {WALLETS.filter(item => item.key !== "monitoringLimit").map(wallet => {
+          const balance = summaries.find(item => item.key === wallet.key)?.balance;
+          const Icon = icons[wallet.key];
+          return <div key={wallet.key} className={panel + " min-w-0 p-3 sm:p-4"}>
+            <div className="flex items-start gap-2"><Icon size={17} className="mt-0.5 shrink-0 text-[var(--rsa-muted)]" aria-hidden="true"/><span className="text-xs leading-5 font-medium text-[var(--rsa-muted)]">{wallet.label}</span></div>
+            <div className="mt-2 text-2xl font-semibold tabular-nums">{balance == null ? "—" : balance}</div>
+            {balance == null ? <div className="text-xs text-[var(--rsa-muted)]">Indisponível</div> : wallet.key === "monitoring" ? <div className="text-xs text-[var(--rsa-muted)]">Saldo da carteira (consulta)</div> : null}
+          </div>;
+        })}
+      </div>
+      <div className={panel + " mt-3 p-3 sm:p-4"}>
+        <div className="flex items-center gap-2 text-sm font-semibold"><CalendarDays size={16} aria-hidden="true"/> Limite de agendamentos de monitoria</div>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+          <div><span className="text-[var(--rsa-muted)]">Limite máximo</span><div className="mt-1 text-lg font-semibold tabular-nums">{limit?.balance == null ? "—" : limit.balance + limit.bookings}</div></div>
+          <div><span className="text-[var(--rsa-muted)]">Agendadas*</span><div className="mt-1 text-lg font-semibold tabular-nums">{limit?.balance == null ? "—" : limit.bookings}</div></div>
+          <div><span className="text-[var(--rsa-muted)]">Restantes</span><div className="mt-1 text-lg font-semibold tabular-nums">{limit?.balance == null ? "—" : limit.balance}</div></div>
+        </div>
+        <div className="mt-2 text-xs text-[var(--rsa-muted)]">*Total histórico de agendamentos registrados. O limite e o saldo da carteira são independentes.</div>
+      </div>
+    </div>
+    <CreditForm key={student.id} studentId={student.id} summaries={summaries}/>
+    <details className={panel + " group overflow-hidden"}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><Clock3 size={17} aria-hidden="true"/> Extrato do aluno <span className="text-xs font-normal text-[var(--rsa-muted)]">({rows.length} recentes)</span></span><ChevronDown size={17} className="transition-transform group-open:rotate-180" aria-hidden="true"/></summary>
+      <div className="border-t border-[var(--rsa-line)]"><History rows={rows} failed={failed}/></div>
+    </details>
+  </div>;
+}
+
+export default async function AdminCreditsPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; student?: string; view?: string; wallet?: string }> }) {
+  const db = await createSupabaseServerClient();
+  const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/login");
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const { data: me } = await db.from("profiles").select("role").eq("id", user.id).single();
   if (me?.role !== "admin") redirect("/");
 
-  const [{ data: students, error: studentsError }, { data: ledger, error: ledgerError }, { data: monitoringLedger, error: monitoringError }, { data: accompanimentLedger, error: accompanimentError }, { data: privateLessonLedger, error: privateLessonError }, { data: interactiveLedger, error: interactiveError }, { data: mentorshipLedger, error: mentorshipError }] = await Promise.all([
-    supabase.from("profiles").select("id,full_name,created_at").eq("role", "student").order("full_name", { ascending: true }).limit(500),
-    supabase.from("essay_credit_transactions").select("id,student_id,transaction_type,amount_delta,description,created_at").order("created_at", { ascending: false }).limit(5000),
-    supabase.from("monitoring_credit_transactions").select("student_id,amount_delta,transaction_type").limit(10000),
-    supabase.from("accompaniment_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000),
-    supabase.from("private_lesson_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000),
-    supabase.from("interactive_monitoring_wallet_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000),
-    supabase.from("mentorship_credit_transactions").select("id,student_id,amount_delta,transaction_type,description,created_at").order("created_at",{ascending:false}).limit(5000)
-  ]);
-  const balance = new Map<string, number>();
-  for (const item of ledger || []) balance.set(item.student_id, (balance.get(item.student_id) || 0) + Number(item.amount_delta));
-  const monitoringLimit = new Map<string, number>();
-  for (const item of monitoringLedger || []) monitoringLimit.set(item.student_id, (monitoringLimit.get(item.student_id) || 0) + Number(item.amount_delta));
-  const monitoringBookings = new Map<string, number>();
-  for (const item of monitoringLedger || []) {
-    if (item.transaction_type === "booking") monitoringBookings.set(item.student_id, (monitoringBookings.get(item.student_id) || 0) + Math.abs(Number(item.amount_delta)));
-  }
-  const accompanimentBalance = new Map<string, number>();
-  for (const item of accompanimentLedger || []) accompanimentBalance.set(item.student_id, (accompanimentBalance.get(item.student_id) || 0) + Number(item.amount_delta));
-  const privateLessonBalance = new Map<string, number>();
-  for (const item of privateLessonLedger || []) privateLessonBalance.set(item.student_id, (privateLessonBalance.get(item.student_id) || 0) + Number(item.amount_delta));
-  const interactiveBalance = new Map<string, number>();
-  for (const item of interactiveLedger || []) interactiveBalance.set(item.student_id, (interactiveBalance.get(item.student_id) || 0) + Number(item.amount_delta));
-  const mentorshipBalance = new Map<string, number>();
-  for (const item of mentorshipLedger || []) mentorshipBalance.set(item.student_id, (mentorshipBalance.get(item.student_id) || 0) + Number(item.amount_delta));
-  const names = new Map((students || []).map(student => [student.id, student.full_name || "Aluno sem nome"]));
   const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
+  const page = parsePage(params.page);
+  const isHistory = params.view === "history";
+  const studentId = typeof params.student === "string" && uuidPattern.test(params.student) ? params.student : undefined;
+  const chosenWallet = WALLETS.find(wallet => wallet.key === params.wallet);
 
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
-    <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/admin" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel administrativo</span></Link><Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link></div></header>
-    <div className="mx-auto max-w-7xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão financeira</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Créditos e limite de monitorias</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Correção, monitoria de redação, acompanhamento de simulados e mentoria possuem carteiras independentes. Você pode conceder ou retirar créditos de acompanhamento manualmente.</p>
-      {params.updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Ajuste de créditos registrado com sucesso.</p> : null}
-      {params.limit_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Limite de monitorias atualizado com sucesso.</p> : null}
-      {params.accompaniment_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de acompanhamento ajustados com sucesso.</p> : null}
-      {params.private_lesson_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de aula particular ajustados com sucesso.</p> : null}
-      {params.interactive_monitoring_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de monitoria interativa ajustados com sucesso.</p> : null}
-      {params.mentorship_updated === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Créditos de mentoria ajustados com sucesso.</p> : null}
-      {studentsError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{studentsError.message}</p> : null}
-      {ledgerError || monitoringError || accompanimentError || privateLessonError || interactiveError || mentorshipError ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar todos os extratos de créditos.</p> : null}
-      <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
-        <h2 className="text-lg font-semibold text-[#174638]">Saldo e limites por aluno</h2>
-        <div className="mt-5 space-y-4">{(students || []).map(student => <article key={student.id} className="rounded-xl border border-[#e6ebe5] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-[#174638]">{student.full_name || "Aluno sem nome"}</h3><p className="mt-1 text-xs text-[#879187]">Créditos de correção: <strong className="text-[#477763]">{balance.get(student.id) || 0} crédito(s)</strong> · Acompanhamento de simulados: <strong className="text-[#477763]">{accompanimentBalance.get(student.id) || 0}</strong> · Mentoria: <strong className="text-[#477763]">{mentorshipBalance.get(student.id) || 0}</strong> · Aula particular: <strong className="text-[#477763]">{privateLessonBalance.get(student.id) || 0}</strong> · Monitoria interativa: <strong className="text-[#477763]">{interactiveBalance.get(student.id) || 0}</strong> · Limite máximo: <strong className="text-[#477763]">{(monitoringLimit.get(student.id) || 0) + (monitoringBookings.get(student.id) || 0)}</strong> · Agendadas: <strong className="text-[#477763]">{monitoringBookings.get(student.id) || 0}</strong> · Restantes: <strong className="text-[#477763]">{monitoringLimit.get(student.id) || 0}</strong></p></div></div>
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <form action={adjustStudentAccompanimentCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4 lg:col-span-2">
-              <input type="hidden" name="student_id" value={student.id}/>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de acompanhamento de simulados</p>
-              <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="accompaniment_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label><label className="text-xs font-medium text-[#53645a]">Motivo<input name="accompaniment_reason" required minLength={4} maxLength={240} placeholder="Ex.: cortesia por participação" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label></div>
-              <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de acompanhamento</button>
-            </form>
-            <form action={adjustStudentMentorshipCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4">
-              <input type="hidden" name="student_id" value={student.id}/>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de mentoria</p>
-              <label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="mentorship_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <label className="text-xs font-medium text-[#53645a]">Motivo<input name="mentorship_reason" required minLength={4} maxLength={240} placeholder="Motivo do ajuste" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de mentoria</button>
-            </form>
-            <form action={adjustStudentPrivateLessonCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4">
-              <input type="hidden" name="student_id" value={student.id}/>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de aula particular</p>
-              <label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="private_lesson_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <label className="text-xs font-medium text-[#53645a]">Motivo<input name="private_lesson_reason" required minLength={4} maxLength={240} placeholder="Motivo do ajuste" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de aula particular</button>
-            </form>
-            <form action={adjustStudentInteractiveMonitoringCredits} className="grid gap-3 rounded-xl bg-[#f7f9f6] p-4">
-              <input type="hidden" name="student_id" value={student.id}/>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar créditos de monitoria interativa</p>
-              <label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="interactive_monitoring_credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 2 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <label className="text-xs font-medium text-[#53645a]">Motivo<input name="interactive_monitoring_reason" required minLength={4} maxLength={240} placeholder="Motivo do ajuste" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <button className="rounded-lg bg-[#315e49] px-4 py-2.5 text-sm font-semibold text-white">Registrar ajuste de monitoria interativa</button>
-            </form>
-            <form action={adjustStudentCredits} className="grid gap-3">
-              <input type="hidden" name="student_id" value={student.id}/>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Ajustar saldo total</p>
-              <label className="text-xs font-medium text-[#53645a]">Quantidade (+ concede / − remove)<input name="credits_delta" type="number" min="-500" max="500" step="1" required placeholder="Ex.: 10 ou -1" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <label className="text-xs font-medium text-[#53645a]">Motivo<input name="reason" required minLength={4} maxLength={240} placeholder="Ex.: créditos de cortesia" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#205b49]">Registrar ajuste de créditos</button>
-            </form>
-            <form action={setStudentMonitoringLimit} className="grid gap-3 border-t border-[#e8ece6] pt-4 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-              <input type="hidden" name="student_id" value={student.id}/>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#668173]">Definir limite máximo de monitorias</p>
-              <label className="text-xs font-medium text-[#53645a]">Número máximo de agendamentos<input name="monitoring_limit" type="number" min="0" max="500" step="1" required defaultValue={(monitoringLimit.get(student.id) || 0) + (monitoringBookings.get(student.id) || 0)} className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <label className="text-xs font-medium text-[#53645a]">Motivo da alteração<input name="monitoring_reason" required minLength={4} maxLength={240} placeholder="Ex.: pacote com 3 monitorias" className="mt-1 w-full rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/></label>
-              <button className="rounded-lg border border-[#174638] bg-white px-4 py-2.5 text-sm font-semibold text-[#174638] hover:bg-[#f2f6f2]">Salvar limite de monitorias</button>
-            </form>
-          </div>
-        </article>)}</div>
-        {!students?.length && !studentsError ? <p className="text-sm text-[#68756d]">Nenhum aluno cadastrado.</p> : null}
-      </section>
-      <section className="mt-9"><h2 className="text-xl font-semibold text-[#174638]">Extrato recente de créditos</h2><div className="mt-4 overflow-hidden rounded-2xl border border-[#e1e7df] bg-white">{(ledger || []).length ? <div className="divide-y divide-[#e8ece6]">{(ledger || []).slice(0,150).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="text-sm font-semibold text-[#174638]">{names.get(item.student_id) || "Aluno"}</p><p className="mt-1 text-xs text-[#68756d]">{item.description}</p><p className="mt-1 text-xs text-[#89948b]">{new Date(item.created_at).toLocaleString("pt-BR", { timeZone: "America/Recife" })} · {item.transaction_type}</p></div><span className={item.amount_delta > 0 ? "rounded-full bg-green-50 px-3 py-1.5 text-sm font-semibold text-green-800" : "rounded-full bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700"}>{item.amount_delta > 0 ? "+" : ""}{item.amount_delta}</span></div>)}</div> : <p className="p-6 text-sm text-[#68756d]">Ainda não há movimentações de créditos.</p>}</div></section>
+  let content;
+  if (isHistory) {
+    const sources = await Promise.all((chosenWallet ? [chosenWallet] : WALLETS).map(wallet => readRecentWallet(db, wallet)));
+    const rows = sorted(sources.flatMap(source => source.rows)).slice(0, HISTORY_SIZE);
+    const ids = [...new Set(rows.map(row => row.student_id))];
+    const { data: people, error: nameError } = ids.length ? await db.from("profiles").select("id,full_name").in("id", ids) : { data: [], error: null };
+    const names = new Map<string, string>((people || []).map(person => [person.id, person.full_name || "Aluno sem nome"]));
+    content = <section className="mt-5 space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {[{ key: "", label: "Todas" }, ...WALLETS].map(wallet => <Link key={wallet.key} href={creditsHref({ view: "history", wallet: wallet.key })} aria-current={(chosenWallet?.key || "") === wallet.key ? "page" : undefined} prefetch={false} className={(chosenWallet?.key || "") === wallet.key ? "rounded-lg bg-[#174638] px-3 py-2 text-xs font-semibold text-white" : "rounded-lg border border-[var(--rsa-line)] px-3 py-2 text-xs hover:bg-[var(--rsa-accent-soft)]"}>{wallet.label}</Link>)}
+      </div>
+      <div className="text-sm text-[var(--rsa-muted)]">Até {HISTORY_SIZE} movimentações mais recentes{chosenWallet ? " desta carteira" : " de todas as carteiras"}.</div>
+      <History rows={rows} names={names} failed={Boolean(nameError) || sources.some(source => source.error)}/>
+    </section>;
+  } else {
+    let listQuery = db.from("profiles").select("id,full_name,created_at", { count: "exact" }).eq("role", "student");
+    if (q) listQuery = uuidPattern.test(q) ? listQuery.eq("id", q) : listQuery.ilike("full_name", "%" + q.replace(/[%_\\]/g, char => "\\" + char) + "%");
+    const start = (page - 1) * PAGE_SIZE;
+    const [{ data: people, error: listError, count }, selectedResult] = await Promise.all([
+      listQuery.order("full_name", { ascending: true, nullsFirst: false }).order("id").range(start, start + PAGE_SIZE - 1),
+      studentId ? db.from("profiles").select("id,full_name,created_at").eq("role", "student").eq("id", studentId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    ]);
+    const students = (people || []) as Student[];
+    const selected = selectedResult.data as Student | null;
+    const results = selected ? await Promise.all(WALLETS.map(wallet => readWallet(db, wallet, selected.id))) : [];
+    const summaries = results.map(result => result.summary);
+    const recent = sorted(results.flatMap(result => result.recent)).slice(0, HISTORY_SIZE);
+    const pages = Math.max(1, Math.ceil((count || 0) / PAGE_SIZE));
+    const outsidePage = !!selected && !students.some(student => student.id === selected.id);
+    function renderStudent(student: Student) {
+      const open = student.id === selected?.id;
+      return <div key={student.id} className={panel + (open ? " ring-1 ring-[var(--rsa-accent)]" : "") + " overflow-hidden"}>
+        <Link href={creditsHref({ q, page, student: open ? undefined : student.id })} scroll={false} prefetch={false} aria-expanded={open} aria-controls={open ? "credit-details-" + student.id : undefined} className={"flex min-w-0 items-center gap-3 px-3 py-3 sm:px-5 sm:py-3.5 transition-colors hover:bg-[var(--rsa-accent-soft)]" + (open ? " bg-[var(--rsa-accent-soft)]" : "")}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--rsa-accent-soft)] text-xs font-semibold">{initials(student.full_name)}</span>
+          <span className="min-w-0 flex-1"><span className="block break-words text-sm font-semibold">{student.full_name || "Aluno sem nome"}</span><span title={student.id} className="block text-xs text-[var(--rsa-muted)]">ID: {student.id.slice(0, 8)}</span></span>
+          <span className="hidden text-xs text-[var(--rsa-muted)] sm:block">{open ? "Recolher" : "Ver créditos"}</span><ChevronDown size={18} className={"shrink-0 transition-transform" + (open ? " rotate-180" : "")} aria-hidden="true"/>
+        </Link>
+        {open && <WalletDetails student={student} summaries={summaries} rows={recent}/>}
+      </div>;
+    }
+    content = <section className="mt-5 space-y-4">
+      <form action="/admin/creditos" method="get" className={panel + " flex flex-wrap items-center gap-3 p-3 sm:p-4"}>
+        <label className="flex min-w-0 flex-1 items-center gap-2"><Search size={19} className="shrink-0 text-[var(--rsa-muted)]" aria-hidden="true"/><input key={q} name="q" aria-label="Buscar aluno por nome ou ID completo" maxLength={120} defaultValue={q} placeholder="Buscar aluno pelo nome ou ID" className="min-w-0 flex-1 rounded-lg border border-[var(--rsa-line)] px-3 py-2.5 text-sm"/></label>
+        <button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Buscar</button>
+        {q && <Link href="/admin/creditos" className={secondary}>Limpar</Link>}
+      </form>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Alunos {count !== null && <span className="ml-1 text-sm font-normal text-[var(--rsa-muted)]">· {count}</span>}</h2><span className="text-xs text-[var(--rsa-muted)]">Clique no aluno para abrir ou recolher</span></div>
+      {selectedResult.error && <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm">Não foi possível localizar o aluno selecionado.</div>}
+      {studentId && !selected && !selectedResult.error && <div className={panel + " p-4 text-sm"}>Aluno não encontrado ou não está ativo.</div>}
+      {outsidePage && selected && <div className="space-y-2"><div className="text-xs font-semibold text-[var(--rsa-muted)]">Aluno selecionado</div>{renderStudent(selected)}</div>}
+      {listError ? <div role="alert" className={panel + " p-5 text-sm"}>Não foi possível carregar a lista de alunos. Tente novamente.</div> : students.length ? <div className="space-y-2.5">{students.map(renderStudent)}</div> : <div className={panel + " p-6 text-center text-sm text-[var(--rsa-muted)]"}>{q ? "Nenhum aluno encontrado para esta busca." : "Nenhum aluno nesta página."}</div>}
+      {!listError && (pages > 1 || page > 1) && <div className="flex flex-wrap items-center justify-between gap-3">
+        {page > 1 ? <Link href={creditsHref({ q, page: Math.min(page - 1, pages) })} className={secondary + " inline-flex items-center gap-1"}><ChevronLeft size={16}/>Anterior</Link> : <span/>}
+        <span className="text-xs text-[var(--rsa-muted)]">Página {page} de {pages}</span>
+        {page < pages ? <Link href={creditsHref({ q, page: page + 1 })} className={secondary + " inline-flex items-center gap-1"}>Próxima<ChevronRight size={16}/></Link> : <span/>}
+      </div>}
+    </section>;
+  }
+
+  return <main className="min-h-screen text-[var(--rsa-text)]">
+    <div className="mx-auto max-w-6xl px-4 py-7 sm:px-7 sm:py-10">
+      <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-[var(--rsa-muted)] hover:underline"><ArrowLeft size={16}/>Painel administrativo</Link>
+      <div className="mt-5 flex items-center gap-3"><div className="rounded-xl bg-[var(--rsa-accent-soft)] p-3"><Wallet size={25} aria-hidden="true"/></div><div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Créditos</h1><div className="mt-1 text-sm text-[var(--rsa-muted)]">Saldos, ajustes e movimentações em um só lugar.</div></div></div>
+      <nav aria-label="Gestão de créditos" className="mt-7 flex flex-wrap gap-2 border-b border-[var(--rsa-line)] pb-3">
+        <Link href="/admin/creditos" prefetch={false} aria-current={!isHistory ? "page" : undefined} className={!isHistory ? "inline-flex items-center gap-2 rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white" : secondary + " inline-flex items-center gap-2"}><Users size={17}/>Créditos por aluno</Link>
+        <Link href={creditsHref({ view: "history" })} prefetch={false} aria-current={isHistory ? "page" : undefined} className={isHistory ? "inline-flex items-center gap-2 rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white" : secondary + " inline-flex items-center gap-2"}><Clock3 size={17}/>Extrato geral</Link>
+      </nav>
+      {content}
     </div>
   </main>;
 }
