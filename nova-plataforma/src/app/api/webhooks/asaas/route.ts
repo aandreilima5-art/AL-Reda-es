@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { sendUserNotification } from "@/lib/notifications/send-user-notification";
+import { flushNotificationEvent } from "@/lib/notifications/delivery";
 
 type AsaasWebhook = {
   id?: string;
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
           confirmation_time: new Date().toISOString()
         });
         if (confirmError) throw confirmError;
-        await sendUserNotification({ userId: payment.student_id, type: "purchase_confirmed", title: "Compra confirmada!", body: `O pagamento de ${payment.product_title_snapshot || "seu pedido"} foi confirmado e o acesso/créditos foram liberados.`, href: "/student" });
+        await flushNotificationEvent("purchase:"+ payment.id);
       } else if ((payload.event === "CHECKOUT_CANCELED" || payload.event === "CHECKOUT_EXPIRED") && payment.status === "pending") {
         const { error: cancelError } = await supabase.from("billing_payments")
           .update({ status: "cancelled" }).eq("id", payment.id).eq("status", "pending");
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
           confirmation_time: payload.payment.confirmedDate || payload.payment.paymentDate || new Date().toISOString()
         });
         if (confirmError) throw confirmError;
-        await sendUserNotification({ userId: localPayment.student_id, type: "purchase_confirmed", title: "Compra confirmada!", body: `O pagamento de ${localPayment.product_title_snapshot || "seu pedido"} foi confirmado e o acesso/créditos foram liberados.`, href: "/student" });
+        await flushNotificationEvent("purchase:"+ localPayment.id);
       } else if (localPayment.status === "paid") {
         const { error: linkError } = await supabase.from("billing_payments")
           .update({ provider_payment_id: asaasPaymentId }).eq("id", localPayment.id);
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
         confirmation_time: payload.payment.confirmedDate || payload.payment.paymentDate || new Date().toISOString()
       });
       if (confirmError) throw confirmError;
-      await sendUserNotification({ userId: localSubscription.student_id, type: "purchase_confirmed", title: "Pagamento da assinatura confirmado!", body: "Sua cobrança recorrente foi confirmada e sua assinatura está atualizada.", href: "/student" });
+      await flushNotificationEvent("purchase:"+ newPayment.id);
       await markProcessed(newPayment.id);
       return NextResponse.json({ received: true });
     }

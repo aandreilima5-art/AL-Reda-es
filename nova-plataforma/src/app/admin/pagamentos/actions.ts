@@ -1,5 +1,6 @@
 "use server";
 
+import { flushNotificationEvent } from "@/lib/notifications/delivery";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,6 +24,7 @@ export async function approvePixPayment(formData: FormData) {
     confirmation_time: new Date().toISOString()
   });
   if (error) throw new Error(error.message);
+  await flushNotificationEvent("purchase:"+id);
   revalidatePath("/admin/pagamentos");
   revalidatePath("/admin/creditos");
   redirect("/admin/pagamentos?updated=approved");

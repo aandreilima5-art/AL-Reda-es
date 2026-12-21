@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { dispatchDashboardNotices } from "@/lib/notifications/delivery";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -42,9 +44,10 @@ export async function saveDashboardContent(formData: FormData) {
     updated_at: new Date().toISOString()
   };
   const result = id
-    ? await supabase.from("dashboard_content").update(payload).eq("id", id)
-    : await supabase.from("dashboard_content").insert({ ...payload, created_by: user.id });
+    ? await supabase.from("dashboard_content").update(payload).eq("id", id).select("id").single()
+    : await supabase.from("dashboard_content").insert({ ...payload, created_by: user.id }).select("id").single();
   if (result.error) throw new Error(result.error.message);
+  if(published&&result.data) { const postId=result.data.id; after(()=>dispatchDashboardNotices(postId)); }
   revalidatePath("/admin/conteudo");
   revalidatePath("/student");
   revalidatePath("/student/redacoes");

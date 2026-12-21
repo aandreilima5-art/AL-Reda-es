@@ -82,7 +82,6 @@ export async function saveModule(formData: FormData) {
   }
 
   if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "módulo" });
-  if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "aula" });
   revalidatePath(`/admin/cursos/${courseId}`);
   revalidatePath("/admin/cursos");
 }
@@ -162,6 +161,7 @@ export async function saveLesson(formData: FormData) {
     }
   }
 
+  if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "aula" });
   revalidatePath(`/admin/cursos/${courseId}`);
   revalidatePath("/admin/cursos");
 }

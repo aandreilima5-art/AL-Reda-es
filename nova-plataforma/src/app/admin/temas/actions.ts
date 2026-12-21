@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { dispatchDashboardNotices } from "@/lib/notifications/delivery";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -109,17 +111,19 @@ export async function publishThemeWeekly(themeId:string) {
     return {error:null};
   }
   if(matches&&!latest.essay_prompt_id){
-    const {error}=await supabase.from("dashboard_content").update({essay_prompt_id:theme.id,starts_at:startsAt,ends_at:endsAt,updated_at:startsAt})
+    const {data,error}=await supabase.from("dashboard_content").update({essay_prompt_id:theme.id,starts_at:startsAt,ends_at:endsAt,updated_at:startsAt})
       .eq("id",latest.id).select("id").single();
     if(error) return {error:"Não foi possível vincular o tema: "+error.message};
+    after(()=>dispatchDashboardNotices(data.id));
   }else{
     // Use the same authorized publication table as Temas e avisos. Preserve
     // all older publications and explicitly link the PDFs via the prompt ID.
-    const {error}=await supabase.from("dashboard_content").insert({
+    const {data,error}=await supabase.from("dashboard_content").insert({
       content_type:"weekly_topic",title:theme.title,body:theme.statement,course_id:theme.course_id,
       essay_prompt_id:theme.id,published:true,pinned:true,starts_at:startsAt,ends_at:endsAt,created_by:user.id
     }).select("id").single();
     if(error) return {error:"Não foi possível promover o tema: "+error.message};
+    after(()=>dispatchDashboardNotices(data.id));
   }
   refreshThemes();
   revalidatePath("/admin/conteudo");

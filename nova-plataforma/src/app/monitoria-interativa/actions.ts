@@ -1,5 +1,6 @@
 "use server";
 
+import { flushNotificationEvent } from "@/lib/notifications/delivery";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeHttps } from "@/lib/monitoria/areas";
@@ -53,6 +54,7 @@ export async function answerInteractiveQuestion(formData: FormData) {
     .update({ answer, status: "answered", answered_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("id", questionId).eq("status", "pending").select("id").maybeSingle();
   if (error || !updated) redirect("/monitoria-interativa?error=answer");
+  await flushNotificationEvent("question:interactive:"+questionId);
   revalidatePath("/monitoria-interativa");
   revalidatePath("/student/monitoria-interativa");
   redirect("/monitoria-interativa?answered=1");
@@ -89,6 +91,7 @@ export async function answerGeneralQuestion(formData: FormData) {
   const id=String(formData.get("question_id")||"").trim(), answer=String(formData.get("answer")||"").trim();
   if(!id||answer.length<2||answer.length>10000)redirect("/monitoria-interativa?general=error#minhas-duvidas");
   const {error}=await supabase.rpc("answer_general_question",{question_id:id,answer_body:answer});
+  if(!error) await flushNotificationEvent("question:general:"+id);
   revalidatePath("/monitoria-interativa");revalidatePath("/student/duvidas");revalidatePath("/admin/duvidas");
   redirect("/monitoria-interativa?general="+(error?"error":"answered")+"#minhas-duvidas");
 }

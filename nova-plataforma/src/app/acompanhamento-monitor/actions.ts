@@ -1,5 +1,6 @@
 "use server";
 
+import { flushNotificationEvent } from "@/lib/notifications/delivery";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -65,6 +66,7 @@ export async function updateAccompanimentBooking(formData: FormData) {
     if (correctedPath) await supabase.storage.from("simulado-acompanhamento").remove([correctedPath]);
     throw new Error(error.message);
   }
+  if(status==="completed") await flushNotificationEvent("simulado:"+id);
   revalidatePath("/acompanhamento-monitor");
   revalidatePath("/student/acompanhamento");
 }

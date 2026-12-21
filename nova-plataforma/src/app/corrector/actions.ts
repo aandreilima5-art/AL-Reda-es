@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { sendUserNotification } from "@/lib/notifications/send-user-notification";
+import { flushNotificationEvent } from "@/lib/notifications/delivery";
 
 const MAX_FILE_SIZE=25*1024*1024;
 const ALLOWED_TYPES=new Set(["application/pdf","image/jpeg","image/png","text/plain","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
@@ -107,15 +107,7 @@ export async function saveCorrection(formData:FormData) {
   revalidatePath("/student/redacoes");
   revalidatePath(`/student/redacoes/${essayId}`);
   if(status==="completed") {
-    const { data: essayOwner, error: ownerError } = await supabase.from("essays").select("student_id,title").eq("id",essayId).single();
-    if (ownerError) console.error("[notifications] Could not identify essay owner:", ownerError);
-    else if (essayOwner?.student_id) await sendUserNotification({
-      userId: essayOwner.student_id,
-      type: "essay_corrected",
-      title: "Sua redação foi corrigida!",
-      body: `A correção da redação “${essayOwner.title || "sua redação"}” já está disponível na plataforma.`,
-      href: `/student/redacoes/${essayId}`
-    });
+    await flushNotificationEvent("essay:"+correctionId);
     redirect("/corrector?completed=1");
   }
 }

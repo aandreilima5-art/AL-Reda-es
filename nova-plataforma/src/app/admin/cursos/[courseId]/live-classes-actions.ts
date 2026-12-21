@@ -1,5 +1,6 @@
 "use server";
 
+import { sendCoursePublicationNotice } from "@/lib/email/course-notifications";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -72,6 +73,7 @@ export async function createLiveClass(formData: FormData) {
     status
   });
   if (error) throw new Error(error.message);
+  if(status==="published") await sendCoursePublicationNotice({courseId,title,description,kind:"aula ao vivo"});
   revalidatePath(`/admin/cursos/${courseId}`);
 }
 
@@ -103,6 +105,8 @@ export async function updateLiveClass(formData: FormData) {
     if (error || !lesson) throw new Error("A aula selecionada não pertence a este curso.");
   }
 
+  const {data:previous,error:previousError}=await supabase.from("live_classes").select("status").eq("id",id).eq("course_id",courseId).single();
+  if(previousError) throw new Error(previousError.message);
   const { error } = await supabase.from("live_classes").update({
     lesson_id: lessonId,
     title,
@@ -114,5 +118,6 @@ export async function updateLiveClass(formData: FormData) {
   }).eq("id", id).eq("course_id", courseId);
 
   if (error) throw new Error(error.message);
+  if(status==="published"&&previous?.status!=="published") await sendCoursePublicationNotice({courseId,title,description,kind:"aula ao vivo"});
   revalidatePath(`/admin/cursos/${courseId}`);
 }
