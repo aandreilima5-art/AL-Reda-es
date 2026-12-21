@@ -11,8 +11,9 @@ const ALLOWED_TYPES=new Set(["application/pdf","image/jpeg","image/png"]);
 export async function submitEssay(formData:FormData) {
   const title=String(formData.get("title")||"").trim();
   const textValue=String(formData.get("submission_text")||"").trim();
-  const courseId=String(formData.get("course_id")||"").trim()||null;
-  const promptId=String(formData.get("prompt_id")||"").trim()||null;
+  let courseId=String(formData.get("course_id")||"").trim()||null;
+  const weeklyTopicId=String(formData.get("weekly_topic_id")||"").trim()||null;
+  let promptId:string|null=null;
   const correctorId=String(formData.get("corrector_id")||"").trim();
   const uploaded=formData.get("essay_file");
   const file=uploaded instanceof File&&uploaded.size>0?uploaded:null;
@@ -30,21 +31,24 @@ export async function submitEssay(formData:FormData) {
   if(profile?.role!=="student") throw new Error("Ação exclusiva para alunos.");
 
   const now=new Date().toISOString();
-  const [enrollmentResult,promptResult,correctorResult]=await Promise.all([
+  if(weeklyTopicId){
+    const {data,error}=await supabase.rpc("resolve_student_weekly_essay_topic",{target_topic_id:weeklyTopicId});
+    const topic=Array.isArray(data)?data[0]:data;
+    if(error||!topic?.prompt_id) throw new Error("O tema semanal escolhido não está mais disponível. Atualize a página e selecione outro.");
+    if(topic.course_id&&courseId&&courseId!==topic.course_id) throw new Error("Selecione o curso relacionado ao tema da semana.");
+    courseId=topic.course_id||courseId;
+    promptId=topic.prompt_id;
+  }
+  const [enrollmentResult,correctorResult]=await Promise.all([
     courseId
       ?supabase.from("course_enrollments").select("id")
         .eq("course_id",courseId).eq("student_id",user.id).eq("status","active")
         .lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`).maybeSingle()
       :Promise.resolve({data:{id:"not-required"},error:null}),
-    promptId
-      ?(()=>{const query=supabase.from("essay_prompts").select("id,course_id").eq("id",promptId).eq("status","published");
-          return (courseId?query.eq("course_id",courseId):query.is("course_id",null)).maybeSingle();})()
-      :Promise.resolve({data:{id:"not-required"},error:null}),
     supabase.from("corrector_profiles").select("profile_id")
       .eq("profile_id",correctorId).eq("is_enabled",true).eq("is_available",true).maybeSingle()
   ]);
   if(courseId&&!enrollmentResult.data) throw new Error("Você não possui matrícula ativa neste curso.");
-  if(promptId&&!promptResult.data) throw new Error("O tema escolhido não está disponível para esse tipo de envio.");
   if(!correctorResult.data) throw new Error("O corretor selecionado não está mais disponível.");
 
   const essayId=randomUUID();

@@ -616,3 +616,10 @@ html[data-theme="light"] .rsa-finance [class*="text-sky-300"] { color: #1b6381 !
 html[data-theme="light"] .rsa-finance [class*="text-white"] { color: var(--rsa-text) !important; }
 html[data-theme="light"] .rsa-finance .rsa-finance-nav a[aria-current="page"] { background: #deeee7 !important; color: #156b57 !important; }
 html[data-theme="light"] .rsa-finance button[class*="bg-[#20d6a0]"] { background: #246c59 !important; color: #fff !important; }
+
+.rsa-essay-theme { border-color: var(--rsa-line,rgba(255,255,255,.13)); }
+.rsa-essay-theme-option { color: var(--rsa-text, #e5e7eb); }
+html[data-theme="light"] .rsa-essay-theme-option { border-color: var(--rsa-line) !important; color: var(--rsa-text) !important; }
+html[data-theme="light"] .rsa-essay-theme-option:has(input:checked) { border-color: #368b76 !important; background: #e2f5ed !important; }
+html[data-theme="light"] .rsa-essay-theme-option [class*="text-violet-300"] { color:#68499b !important; }
+html[data-theme="light"] .rsa-essay-theme [class*="text-[#69f0c4]"] { color:#16775f !important; }

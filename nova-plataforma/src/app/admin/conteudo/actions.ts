@@ -47,6 +47,7 @@ export async function saveDashboardContent(formData: FormData) {
   if (result.error) throw new Error(result.error.message);
   revalidatePath("/admin/conteudo");
   revalidatePath("/student");
+  revalidatePath("/student/redacoes");
   redirect("/admin/conteudo?saved=1");
 }
 
@@ -58,5 +59,6 @@ export async function deleteDashboardContent(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/admin/conteudo");
   revalidatePath("/student");
+  revalidatePath("/student/redacoes");
   redirect("/admin/conteudo?deleted=1");
 }
