@@ -2,7 +2,10 @@
 import {useState} from "react";
 import {BookOpen,CalendarDays,ChevronDown,FilePenLine} from "lucide-react";
 
-export type WeeklyEssayTopic={id:string;title:string;body:string;course_id:string|null;starts_at:string;is_current:boolean};
+import EssayThemeDownloads from "@/components/essay-theme-downloads";
+
+export type WeeklyTopicMaterials={topic_id:string;prompt_id:string;support_pdf_name:string|null;answer_sheet_pdf_name:string|null};
+export type WeeklyEssayTopic={id:string;title:string;body:string;course_id:string|null;starts_at:string;is_current:boolean;materials?:WeeklyTopicMaterials};
 export type EssayCourse={course_id:string;courses:{id:string;title:string}|null};
 const field="mt-2 w-full rounded-xl border border-[#dce4dc] bg-white px-4 py-3 text-sm";
 const date=(value:string)=>new Date(value).toLocaleDateString("pt-BR",{timeZone:"America/Recife",day:"2-digit",month:"short",year:"numeric"});
@@ -30,6 +33,7 @@ export default function EssayThemeFields({topics,courses,topicsError}:{topics:We
    </div>
    {recent.length>0?<div className="mt-4"><h3 className="text-xs font-semibold text-[#68756d]">Temas semanais recentes</h3><div className="mt-2 space-y-1.5">{recent.map(t=><label key={t.id} className={"rsa-essay-theme-option flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 "+(selected===t.id?"border-[#20d6a0] bg-[#20d6a0]/10":"border-white/10")}><input type="radio" name="weekly_topic_id" value={t.id} checked={selected===t.id} onChange={()=>choose(t.id)} className="accent-[#174638]"/><span className="min-w-0 flex-1 text-sm font-medium">{t.title}</span><span className="shrink-0 text-[10px] text-[#68756d]">{date(t.starts_at)}</span></label>)}</div></div>:null}
    {chosen&&<details key={chosen.id} className="rsa-essay-theme-option mt-3 rounded-xl border border-white/10 p-3"><summary className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#69f0c4]"><BookOpen size={15}/> Ler proposta e textos de apoio <ChevronDown size={14}/></summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{chosen.body}</p></details>}
+   {chosen?.materials&&<EssayThemeDownloads themeId={chosen.materials.prompt_id} supportName={chosen.materials.support_pdf_name} sheetName={chosen.materials.answer_sheet_pdf_name}/>}
   </fieldset>
   <label className="block text-sm font-medium text-[#34483d]">Título da redação<input name="title" value={title} onChange={e=>setTitle(e.target.value)} required minLength={3} maxLength={160} placeholder="Ex.: Os desafios da educação no Brasil" className={field}/></label>
   <label className="block text-sm font-medium text-[#34483d]">Vincular a um curso (opcional)<select name="course_id" value={course} onChange={e=>setCourse(e.target.value)} className={field}>{chosen?.course_id?<option value={chosen.course_id}>{courseName(chosen.course_id)}</option>:<><option value="">Redação avulsa</option>{courses.filter(c=>c.courses).map(c=><option key={c.course_id} value={c.course_id}>{c.courses!.title}</option>)}</>}</select>{chosen?.course_id&&<span className="mt-1 block text-xs font-normal text-[#7b887f]">Curso vinculado ao tema escolhido.</span>}</label>
