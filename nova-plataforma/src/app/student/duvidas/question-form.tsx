@@ -1,12 +1,13 @@
 "use client";
 import { useRef,useState,type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import type { MonitoriaArea } from "@/lib/monitoria/areas";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const field="mt-2 w-full rounded-xl border border-white/10 bg-[#0a2032] px-4 py-3 text-sm text-white focus:outline-none focus:border-[#20d6a0]";
 const types:Record<string,string>={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
 const fallback:Record<string,string>={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"};
-export default function QuestionForm({subjects,compact=false}:{subjects:{id:string;name:string}[];compact?:boolean}) {
+export default function QuestionForm({subjects,compact=false,returnArea}:{subjects:{id:string;name:string}[];compact?:boolean;returnArea?:MonitoriaArea}) {
   const router=useRouter(),inFlight=useRef(false);
   const [expanded,setExpanded]=useState(!compact);
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[fileName,setFileName]=useState("");
@@ -46,7 +47,7 @@ export default function QuestionForm({subjects,compact=false}:{subjects:{id:stri
         setError("Não foi possível registrar a dúvida. Confira a disciplina e tente novamente.");
         return;
       }
-      form.reset();setFileName("");router.replace("/student/duvidas?sent=1");router.refresh();
+      form.reset();setFileName("");router.replace(returnArea?"/student/monitoria-interativa?area="+returnArea+"&doubtSent=1#central":"/student/duvidas?sent=1");router.refresh();
     }catch{
       if(uploadedPath){try{await createSupabaseBrowserClient().storage.from("student-general-questions").remove([uploadedPath]);}catch{}}
       setError("Não foi possível concluir o envio. Confira sua conexão e tente novamente.");

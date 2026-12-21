@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isMonitoriaArea } from "@/lib/monitoria/areas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function submitInteractiveQuestion(formData: FormData) {
+  const submittedArea=String(formData.get("area")||"");
+  const view=isMonitoriaArea(submittedArea)?"area="+submittedArea+"&":"";
   const sessionId = String(formData.get("session_id") || "").trim();
   const question = String(formData.get("question") || "").trim();
   if (!sessionId || question.length < 5 || question.length > 2000) {
-    redirect("/student/monitoria-interativa?error=invalid");
+    redirect("/student/monitoria-interativa?"+view+"error=invalid");
   }
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -19,8 +22,8 @@ export async function submitInteractiveQuestion(formData: FormData) {
     target_session_id: sessionId,
     question_text: question
   });
-  if (error) redirect("/student/monitoria-interativa?error=send");
+  if (error) redirect("/student/monitoria-interativa?"+view+"error=send");
   revalidatePath("/student/monitoria-interativa");
   revalidatePath("/admin/creditos");
-  redirect("/student/monitoria-interativa?sent=1");
+  redirect("/student/monitoria-interativa?"+view+"sent=1#perguntas");
 }

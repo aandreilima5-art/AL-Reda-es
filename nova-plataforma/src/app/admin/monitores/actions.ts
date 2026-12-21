@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isMonitoriaArea,safeHttps } from "@/lib/monitoria/areas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function requireAdmin() {
@@ -22,10 +23,19 @@ export async function setMonitorAccess(form:FormData) {
 }
 export async function adminSaveSchedule(form:FormData) {
   const s=await requireAdmin(),id=String(form.get("profile_id")||"");
-  const {error}=await s.rpc("save_interactive_monitor_weekly_schedule",{
+  const meeting=String(form.get("meeting_url")||"").trim();
+  if(meeting&&!safeHttps(meeting))finish(id,true);
+  const {error}=await s.rpc("save_interactive_module_schedule",{
     target_id:id,discipline_id:String(form.get("subject_id")||""),day_of_week:Number(form.get("weekday")),
     local_time:String(form.get("starts_local")||""),minutes:Number(form.get("duration_minutes")),
-    session_title:String(form.get("title")||"").trim(),enabled:form.get("is_active")==="on"
+    session_title:String(form.get("title")||"").trim(),enabled:form.get("is_active")==="on",link_url:meeting
   });
   finish(id,!!error);
+}
+
+export async function setSubjectArea(form:FormData) {
+ const s=await requireAdmin(),id=String(form.get("profile_id")||""),discipline=String(form.get("subject_id")||""),area=String(form.get("area")||"");
+ if(!discipline||!isMonitoriaArea(area))finish(id,true);
+ const {error}=await s.rpc("set_interactive_subject_area",{discipline_id:discipline,area_code:area});
+ finish(id,!!error);
 }

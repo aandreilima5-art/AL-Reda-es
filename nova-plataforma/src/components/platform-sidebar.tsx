@@ -103,7 +103,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: "Histórico", href: "/student/historico", icon: "◷" },
         { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
         { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
-        { label: "Monitoria interativa", href: "/student/monitoria-interativa", icon: "◈" },
+        { label: "Monitoria", href: "/student/monitoria-interativa", icon: "◈" },
         { label: "Minhas Dúvidas", href: "/student/duvidas", icon: "?" },
         { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
         ...(studentHasMentorshipAccess ? [{ label: "Mentoria", href: "/student/mentoria", icon: "✧" }] : []),
