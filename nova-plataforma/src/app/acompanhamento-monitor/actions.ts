@@ -99,3 +99,18 @@ export async function saveAccompanimentSlotsBatch(changes: { startsAt: string; a
   revalidatePath("/student/acompanhamento");
   return { success: true, saved: Number(data) || changes.length };
 }
+
+export async function saveAccompanimentMeeting(formData: FormData) {
+  const {supabase}=await requireMonitor();
+  const bookingId=String(formData.get("booking_id")||"");
+  const link=String(formData.get("meeting_url")||"").trim();
+  if(link){
+    let url:URL;
+    try {url=new URL(link);} catch {throw new Error("Informe um endereço de chamada válido.");}
+    if(url.protocol!=="https:"||url.username||url.password||link.length>1000)throw new Error("O endereço da chamada deve usar HTTPS.");
+  }
+  const {error}=await supabase.rpc("save_simulado_meeting",{target_booking:bookingId,target_url:link});
+  if(error)throw new Error(error.message);
+  revalidatePath("/acompanhamento-monitor");
+  revalidatePath("/student/acompanhamento");
+}

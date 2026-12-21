@@ -1,3 +1,5 @@
+import DiagnosticReport from "@/components/simulado/diagnostic-report";
+import type { SimuladoDiagnostic } from "@/components/simulado/types";
 import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -45,6 +47,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  const selectedId=resolvedSearchParams?.aluno;
  const selected=selectedId?rows.find((r:any)=>r.id===selectedId):null;
  if(selectedId&&!selected) notFound();
+ let diagnostics:SimuladoDiagnostic[]=[];
  let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],performance:any={essays:[],simulados:[],alerts:[]};
  if(selected){
   const [a,b,c,d,e,f]=await Promise.all([
@@ -55,6 +58,8 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
    s.rpc("mentor_get_student_performance",{target_enrollment_id:selected.id}),
    s.from("mentorship_daily_tasks").select("id,weekday,title,details,status").eq("enrollment_id",selected.id).order("weekday").order("created_at")
   ]);
+  const {data:reports}=await s.from("simulado_diagnostics").select("*").eq("student_id",selected.student_id).order("updated_at",{ascending:false});
+  diagnostics=(reports||[]) as SimuladoDiagnostic[];
   study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;dailyTasks=f.data||[];
  }
  const activeCount=rows.filter((r:any)=>r.status==="active").length;
@@ -121,7 +126,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
      {performance.alerts?.length?<div className="mt-4 space-y-2">{performance.alerts.map((a:any)=><div key={a.id} className="rounded-xl border border-red-200 bg-red-50 p-3"><p className="text-sm font-semibold text-red-800">Regressão em {a.source_type==="essay"?"redação":"simulado"}</p><p className="mt-1 text-xs text-red-700">Nota anterior: {a.previous_score} · Nota atual: {a.current_score} · Variação: {a.difference}</p></div>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-sm text-[#718080]">Nenhuma regressão identificada nos resultados registrados.</p>}
      <div className="mt-5 grid gap-4 lg:grid-cols-2">
       <div><h3 className="font-semibold">Últimas redações corrigidas</h3>{performance.essays?.length?performance.essays.slice(0,8).map((x:any)=><article key={x.id} className="mt-3 rounded-xl border border-[#e7ece8] p-4"><div className="flex items-start justify-between gap-3"><p className="font-semibold">{x.title||"Redação"}</p><strong className="text-lg text-[#376f7d]">{x.score??"—"}</strong></div><p className="mt-1 text-xs text-[#82908b]">{x.completed_at?new Date(x.completed_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"}):"Data não informada"}</p>{x.feedback?<p className="mt-3 whitespace-pre-wrap text-sm text-[#596b6b]">{x.feedback}</p>:<p className="mt-2 text-xs text-[#82908b]">Sem devolutiva geral registrada.</p>}</article>):<p className="mt-2 text-sm text-[#718080]">Nenhuma redação corrigida encontrada.</p>}</div>
-      <div><h3 className="font-semibold">Correções de simulados</h3>{performance.simulados?.length?performance.simulados.slice(0,8).map((x:any)=><article key={x.id} className="mt-3 rounded-xl border border-[#e7ece8] p-4"><div className="flex items-start justify-between gap-3"><p className="font-semibold">Simulado</p><strong className="text-lg text-[#376f7d]">{x.score??"—"}</strong></div><p className="mt-1 text-xs text-[#82908b]">{new Date(x.created_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p>{x.feedback?<p className="mt-3 whitespace-pre-wrap text-sm text-[#596b6b]">{x.feedback}</p>:<p className="mt-2 text-xs text-[#82908b]">Sem devolutiva registrada.</p>}</article>):<p className="mt-2 text-sm text-[#718080]">Nenhum simulado corrigido encontrado.</p>}</div>
+      <div><h3 className="font-semibold">Correções de simulados</h3>{diagnostics.slice(0,8).map(report=><DiagnosticReport key={report.booking_id} report={report}/>)}{performance.simulados?.length?performance.simulados.slice(0,8).map((x:any)=><article key={x.id} className="mt-3 rounded-xl border border-[#e7ece8] p-4"><div className="flex items-start justify-between gap-3"><p className="font-semibold">Simulado</p><strong className="text-lg text-[#376f7d]">{x.score??"—"}</strong></div><p className="mt-1 text-xs text-[#82908b]">{new Date(x.created_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p>{x.feedback?<p className="mt-3 whitespace-pre-wrap text-sm text-[#596b6b]">{x.feedback}</p>:<p className="mt-2 text-xs text-[#82908b]">Sem devolutiva registrada.</p>}</article>):<p className="mt-2 text-sm text-[#718080]">Nenhum simulado corrigido encontrado.</p>}</div>
      </div>
     </section>
     <p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Histórico</p><h2 className="mt-1 text-xl font-bold">Encontros de mentoria</h2>

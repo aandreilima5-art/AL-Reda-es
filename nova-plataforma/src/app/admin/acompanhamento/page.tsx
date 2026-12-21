@@ -16,7 +16,7 @@ export default async function AdminAccompanimentPage({ searchParams }: { searchP
   ]);
   const active = new Set((monitors || []).filter((m:any) => m.is_enabled).map((m:any) => m.profile_id));
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
-    <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href="/admin" className="text-sm font-semibold text-[#174638]">← Painel administrativo</Link><Link href="/admin/planos" className="text-sm text-[#547365]">Planos e créditos</Link></div></header>
+    <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href="/admin" className="text-sm font-semibold text-[#174638]">← Painel administrativo</Link><Link href="/acompanhamento-monitor/provas" className="rounded-lg bg-[#174638] px-4 py-2 text-sm font-semibold text-white">Banco de provas</Link><Link href="/admin/planos" className="text-sm text-[#547365]">Planos e créditos</Link></div></header>
     <div className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Equipe de simulados</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitores de acompanhamento</h1>
