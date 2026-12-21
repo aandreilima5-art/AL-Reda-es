@@ -38,6 +38,7 @@ export default async function AdminDashboardPage() {
       description: "Mantenha a plataforma atualizada e fortaleça a experiência dos estudantes.",
       items: [
         { title: "Temas e avisos", description: "Publique temas semanais e comunicados para as turmas.", href: "/admin/conteudo", icon: "✦", accent: "mint" },
+        { title: "Central de atendimento", description: "Setores, responsáveis, solicitações e registros do WhatsApp.", href: "/admin/atendimento", icon: "◎", accent: "mint" },
         { title: "Notificações", description: "Configure e-mails, avisos internos e consulte o histórico de envios.", href: "/admin/notificacoes", icon: "♧", accent: "blue" },
         { title: "Depoimentos", description: "Gerencie fotos, avaliações e feedbacks exibidos no site.", href: "/admin/depoimentos", icon: "❝", accent: "violet" },
         { title: "Nossa equipe", description: "Edite perfis, fotos, atribuições, trajetórias e a ordem de exibição na página Sobre nós.", href: "/admin/equipe", icon: "♙", accent: "mint" },
