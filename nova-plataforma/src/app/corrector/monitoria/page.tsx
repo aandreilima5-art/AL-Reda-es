@@ -1,4 +1,5 @@
 import Link from "next/link";
+import StartSession from "@/components/pedagogy/start-session";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import MonitoringCalendar from "./calendar";
@@ -48,6 +49,13 @@ export default async function CorrectorMonitoringPage({
   const available = upcoming.filter(slot => slot.status === "available");
   const cancelled = slots.filter(slot => slot.status === "cancelled");
   const params = await searchParams;
+  const {data:room}=await supabase.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","essay").maybeSingle();
+  const pdfs=new Map(await Promise.all(booked.map(async slot=>{
+    const {data:path}=await supabase.rpc("monitoring_pdf_path",{target_slot_id:slot.id});
+    if(!path)return [slot.id,null] as const;
+    const {data}=await supabase.storage.from("monitoring-essays").createSignedUrl(path,900,{download:"redacao.pdf"});
+    return [slot.id,data?.signedUrl||null] as const;
+  })));
 
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
@@ -56,7 +64,7 @@ export default async function CorrectorMonitoringPage({
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Atendimento individual</p>
-      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitoria de redação</h1>
+      <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitoria de redação</h1><Link href="/profissional/salas" className="mt-3 inline-block rounded-lg border px-4 py-2 text-sm font-semibold">Configurar sala do Google Meet</Link>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie seus horários, acompanhe quem reservou, confirme sua disponibilidade e cancele atendimentos quando necessário. Ao cancelar, o crédito e o limite de monitoria do aluno são devolvidos automaticamente.</p>
       {params.updated === "confirmed" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Disponibilidade confirmada para esse atendimento.</p> : null}
       {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}\n      {params.updated === "message" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Mensagem enviada para a central de notificações do aluno.</p> : null}
@@ -76,7 +84,7 @@ export default async function CorrectorMonitoringPage({
               <div><p className="text-xs font-semibold uppercase tracking-wider text-[#668173]">Aluno</p><h3 className="mt-1 text-lg font-semibold text-[#174638]">{slot.student_name || "Aluno sem nome cadastrado"}</h3><p className="mt-2 text-sm capitalize text-[#68756d]">{dateLabel(slot.starts_at)}</p></div>
               <span className={slot.corrector_confirmed_at ? "rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"}>{slot.corrector_confirmed_at ? "Disponibilidade confirmada" : "Aguardando sua confirmação"}</span>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">{pdfs.get(slot.id)?<a href={pdfs.get(slot.id)!} className="rounded-lg border border-[#dce4dc] px-4 py-2.5 text-sm font-semibold">Baixar redação PDF</a>:<span className="text-xs text-[#68756d]">Sem PDF anexado (reserva anterior ou arquivo indisponível)</span>}{slot.booked_by?<StartSession studentId={slot.booked_by} service="essay" bookingId={slot.id} meeting={room?.meeting_url}/>:null}
               {!slot.corrector_confirmed_at ? <form action={confirmMonitoringBooking}><input type="hidden" name="slot_id" value={slot.id}/><button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Confirmar que estarei disponível</button></form> : null}
               <form action={cancelMonitoringBooking} className="flex flex-wrap gap-2"><input type="hidden" name="slot_id" value={slot.id}/><input name="reason" defaultValue="Cancelada pelo monitor" aria-label="Motivo do cancelamento" className="min-w-48 rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/><button className="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700">Cancelar atendimento</button></form>
             </div>

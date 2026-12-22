@@ -1,4 +1,5 @@
 "use server";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -222,8 +223,34 @@ export async function saveMentorPublicProfile(fd:FormData){
  const value=(name:string,max=3000)=>String(fd.get(name)||"").trim().slice(0,max);
  const ageRaw=value("age",3),age=ageRaw?Number(ageRaw):null;
  if(age!==null&&(!Number.isInteger(age)||age<18||age>100)) throw new Error("Informe uma idade válida.");
- const payload={mentor_id:user.id,display_name:value("display_name",120)||profile?.full_name||"Mentor",photo_url:value("photo_url",1000)||null,headline:value("headline",180)||null,age,education:value("education"),trajectory:value("trajectory"),subjects:value("subjects"),teaching_style:value("teaching_style"),interests:value("interests"),favorite_music:value("favorite_music"),hobbies:value("hobbies"),updated_at:new Date().toISOString()};
+ const {data:current,error:currentError}=await supabase.from("mentor_public_profiles").select("photo_url").eq("mentor_id",user.id).maybeSingle();
+ if(currentError)throw new Error(currentError.message);
+ const file=fd.get("photo_file");
+ let photoUrl=fd.get("remove_photo")==="1"?null:current?.photo_url||null;
+ let uploaded:string|null=null;
+ if(file instanceof File&&file.size>0){
+  if(file.size>2*1024*1024)throw new Error("A foto deve ter até 2 MB.");
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+  const png=bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+  const webp=bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
+  const ext=jpeg&&file.type==="image/jpeg"?"jpg":png&&file.type==="image/png"?"png":webp&&file.type==="image/webp"?"webp":null;
+  if(!ext)throw new Error("Selecione uma foto JPG, PNG ou WEBP válida.");
+  uploaded=user.id+"/"+randomUUID()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("mentor-photos").upload(uploaded,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw new Error("Não foi possível enviar a foto: "+uploadError.message);
+  photoUrl=supabase.storage.from("mentor-photos").getPublicUrl(uploaded).data.publicUrl;
+ }
+ const payload={mentor_id:user.id,display_name:value("display_name",120)||profile?.full_name||"Mentor",photo_url:photoUrl,headline:value("headline",180)||null,age,education:value("education"),trajectory:value("trajectory"),subjects:value("subjects"),teaching_style:value("teaching_style"),interests:value("interests"),favorite_music:value("favorite_music"),hobbies:value("hobbies"),updated_at:new Date().toISOString()};
  const {error}=await supabase.from("mentor_public_profiles").upsert(payload,{onConflict:"mentor_id"});
- if(error) throw new Error(error.message);
+ if(error){if(uploaded)await supabase.storage.from("mentor-photos").remove([uploaded]);throw new Error(error.message);}
+ // Delete only previous objects in this user's own folder, never an external URL.
+ if(current?.photo_url&&current.photo_url!==photoUrl){
+  const root=supabase.storage.from("mentor-photos").getPublicUrl(user.id+"/").data.publicUrl;
+  if(current.photo_url.startsWith(root)){
+   const name=current.photo_url.slice(root.length);
+   if(/^[a-f0-9-]+\.(jpg|png|webp)$/i.test(name))await supabase.storage.from("mentor-photos").remove([user.id+"/"+name]);
+  }
+ }
  revalidatePath("/mentor/perfil");revalidatePath("/student/mentoria");
 }

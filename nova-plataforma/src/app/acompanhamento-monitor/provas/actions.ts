@@ -35,12 +35,13 @@ export async function saveExamMapping(examId: string, questions: unknown[], publ
   return { error:null };
 }
 
-export async function saveDiagnostic(bookingId: string, examId: string, answers: string[], notes: string) {
+export async function saveDiagnostic(bookingId: string, examId: string, answers: string[], notes: string, assessment:{difficulty:string;coverage:string;conclusion:string;justification:string;causes:Record<string,string>}) {
   const supabase = await requireStaff();
-  const { error } = await supabase.rpc("save_simulado_diagnostic", {target_booking:bookingId,target_exam:examId,target_answers:answers,target_notes:notes});
+  const { error } = await supabase.rpc("save_simulado_with_pedagogy", {target_booking:bookingId,target_exam:examId,target_answers:answers,target_notes:notes,target_difficulty:assessment.difficulty,target_coverage:assessment.coverage,target_conclusion:assessment.conclusion,target_justification:assessment.justification,target_causes:assessment.causes});
   if (error) return { error:error.message };
   revalidatePath("/acompanhamento-monitor");
   revalidatePath("/student/acompanhamento");
   revalidatePath("/mentor");
+  revalidatePath("/profissional/aluno/[id]","page");
   return { error:null };
 }

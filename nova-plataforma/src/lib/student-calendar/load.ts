@@ -25,7 +25,7 @@ export async function loadStudentCalendar(s:Client, studentId:string,start:strin
   s.from("simulado_diagnostics").select("booking_id,exam_title").eq("student_id",studentId),
   s.from("mentorship_enrollments").select("id,status,starts_at,ends_at").eq("student_id",studentId).in("status",["active","completed","paused","cancelled"]),
   s.from("mentorship_session_requests").select("id,requested_at,duration_minutes,status,session_id").eq("student_id",studentId).eq("status","pending").gte("requested_at",from).lt("requested_at",until),
-  s.from("private_lesson_requests").select("id,requested_at,status,private_lesson_subjects(name)").eq("student_id",studentId).in("status",["scheduled","completed"]).gte("requested_at",from).lt("requested_at",until),
+  s.from("private_lesson_requests").select("id,requested_at,status,private_lesson_subjects(name)").eq("student_id",studentId).in("status",["accepted","scheduled","completed"]).gte("requested_at",from).lt("requested_at",until),
  ]);
  for(const r of items(interactive,"Monitorias interativas"))timed({id:"interactive:"+r.id,kind:"interactive",title:r.title,detail:r.subject_label||monitoriaAreaLabel(r.monitoring_area),start:r.starts_at,end:r.ends_at,status:r.status,href:"/student/monitoria-interativa"+(isMonitoriaArea(r.monitoring_area)?"?area="+r.monitoring_area:""),meeting:r.status==="scheduled"?safeHttps(r.meeting_url):undefined,recording:safeHttps(r.recording_url)});
  for(const r of items(essay,"Monitorias de redação"))timed({id:"essay:"+r.id,kind:"essay",title:"Monitoria de redação",start:r.starts_at,end:r.ends_at,status:r.status==="cancelled"?"cancelled":r.corrector_confirmed_at?"confirmed":"scheduled",href:"/student/monitoria"});

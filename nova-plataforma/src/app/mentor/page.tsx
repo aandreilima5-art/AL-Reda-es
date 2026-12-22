@@ -1,6 +1,8 @@
 import DiagnosticReport from "@/components/simulado/diagnostic-report";
 import type { SimuladoDiagnostic } from "@/components/simulado/types";
 import Link from "next/link";
+import {conclusionLabels} from "@/lib/pedagogy/labels";
+import StartSession from "@/components/pedagogy/start-session";
 import {redirect,notFound} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {ProfessionalAreaSwitcher} from "@/components/professional-area-switcher";
@@ -38,6 +40,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  if(!isAdmin) enrollmentsQuery=enrollmentsQuery.eq("mentor_id",user.id);
  const {data:enrollments,error}=await enrollmentsQuery;
  const rows=enrollments||[];
+ const {data:room}=await s.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","mentorship").maybeSingle();
  const studentIds=[...new Set(rows.map((r:any)=>r.student_id).filter(Boolean))];
  const {data:studentProfiles}=studentIds.length
   ? await s.from("profiles").select("id,full_name").in("id",studentIds)
@@ -48,6 +51,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  const selected=selectedId?rows.find((r:any)=>r.id===selectedId):null;
  if(selectedId&&!selected) notFound();
  let diagnostics:SimuladoDiagnostic[]=[];
+ const assessments=new Map<string,string>();
  let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],performance:any={essays:[],simulados:[],alerts:[]};
  if(selected){
   const [a,b,c,d,e,f]=await Promise.all([
@@ -60,6 +64,8 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
   ]);
   const {data:reports}=await s.from("simulado_diagnostics").select("*").eq("student_id",selected.student_id).order("updated_at",{ascending:false});
   diagnostics=(reports||[]) as SimuladoDiagnostic[];
+  const {data:qualitative}=await s.from("simulado_pedagogical_assessments").select("booking_id,conclusion").eq("student_id",selected.student_id);
+  for(const a of qualitative||[])assessments.set(a.booking_id,a.conclusion);
   study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;dailyTasks=f.data||[];
  }
  const activeCount=rows.filter((r:any)=>r.status==="active").length;
@@ -88,7 +94,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
     <section className="mt-7 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-7">
      <div className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Aluno acompanhado</p><h2 className="mt-2 text-2xl font-bold">{nameById.get(selected.student_id)||(selected as any).students?.full_name||"Nome não disponível"}</h2><p className="mt-1 text-sm text-[#718080]">{(selected.mentorship_plans as any)?.title||"Plano de mentoria"} · {statusLabel(selected.status)}</p><p className="mt-1 text-xs text-[#879392]">Vínculo desde {dateLabel(selected.created_at)}</p></div>
-      <span className="rounded-full bg-[#eaf3ef] px-3 py-1.5 text-xs font-semibold text-[#39745e]">{statusLabel(selected.status)}</span>
+      <Link href={"/profissional/aluno/"+selected.student_id} className="rounded-xl bg-[#7656a8] px-4 py-3 text-sm font-semibold text-white">Perfil pedagógico do aluno</Link>
      </div>
      <div className="mt-6 grid gap-3 sm:grid-cols-3">
       <div className="rounded-2xl bg-[#f5f7f4] p-4"><p className="text-xs text-[#74817e]">Metas concluídas</p><p className="mt-1 text-2xl font-bold">{completedGoals}</p></div>
@@ -122,21 +128,21 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
     <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
      <WeeklyStudyCalendar enrollmentId={selected.id} initial={schedule} initialTasks={dailyTasks}/>
     <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
-     <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Desempenho acadêmico</p><h2 className="mt-1 text-xl font-bold">Redações e simulados</h2><p className="mt-1 text-sm text-[#718080]">O mentor visualiza notas e devolutivas, sem acesso aos textos originais ou arquivos enviados.</p></div>{performance.alerts?.length?<span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">{performance.alerts.length} alerta(s) de regressão</span>:null}</div>
-     {performance.alerts?.length?<div className="mt-4 space-y-2">{performance.alerts.map((a:any)=><div key={a.id} className="rounded-xl border border-red-200 bg-red-50 p-3"><p className="text-sm font-semibold text-red-800">Regressão em {a.source_type==="essay"?"redação":"simulado"}</p><p className="mt-1 text-xs text-red-700">Nota anterior: {a.previous_score} · Nota atual: {a.current_score} · Variação: {a.difference}</p></div>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-sm text-[#718080]">Nenhuma regressão identificada nos resultados registrados.</p>}
+     <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Desempenho acadêmico</p><h2 className="mt-1 text-xl font-bold">Redações e simulados</h2><p className="mt-1 text-sm text-[#718080]">O mentor visualiza notas e devolutivas, sem acesso aos textos originais ou arquivos enviados.</p></div>{performance.alerts?.length?<span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">{performance.alerts.length} variação(ões) negativa(s)</span>:null}</div>
+     {performance.alerts?.length?<div className="mt-4 space-y-2">{performance.alerts.map((a:any)=><div key={a.id} className="rounded-xl border border-red-200 bg-red-50 p-3"><p className="text-sm font-semibold text-red-800">Queda numérica em {a.source_type==="essay"?"redação":"simulado"}</p><p className="mt-1 text-xs text-red-700">Nota anterior: {a.previous_score} · Nota atual: {a.current_score} · Variação: {a.difference}</p>{a.source_type==="simulado"?<p className="mt-1 text-xs font-semibold">{conclusionLabels[assessments.get(a.source_id)||""]||"Aguardando avaliação qualitativa"}</p>:null}</div>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-sm text-[#718080]">Nenhuma queda numérica registrada. A avaliação pedagógica está no perfil do aluno.</p>}
      <div className="mt-5 grid gap-4 lg:grid-cols-2">
       <div><h3 className="font-semibold">Últimas redações corrigidas</h3>{performance.essays?.length?performance.essays.slice(0,8).map((x:any)=><article key={x.id} className="mt-3 rounded-xl border border-[#e7ece8] p-4"><div className="flex items-start justify-between gap-3"><p className="font-semibold">{x.title||"Redação"}</p><strong className="text-lg text-[#376f7d]">{x.score??"—"}</strong></div><p className="mt-1 text-xs text-[#82908b]">{x.completed_at?new Date(x.completed_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"}):"Data não informada"}</p>{x.feedback?<p className="mt-3 whitespace-pre-wrap text-sm text-[#596b6b]">{x.feedback}</p>:<p className="mt-2 text-xs text-[#82908b]">Sem devolutiva geral registrada.</p>}</article>):<p className="mt-2 text-sm text-[#718080]">Nenhuma redação corrigida encontrada.</p>}</div>
       <div><h3 className="font-semibold">Correções de simulados</h3>{diagnostics.slice(0,8).map(report=><DiagnosticReport key={report.booking_id} report={report}/>)}{performance.simulados?.length?performance.simulados.slice(0,8).map((x:any)=><article key={x.id} className="mt-3 rounded-xl border border-[#e7ece8] p-4"><div className="flex items-start justify-between gap-3"><p className="font-semibold">Simulado</p><strong className="text-lg text-[#376f7d]">{x.score??"—"}</strong></div><p className="mt-1 text-xs text-[#82908b]">{new Date(x.created_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p>{x.feedback?<p className="mt-3 whitespace-pre-wrap text-sm text-[#596b6b]">{x.feedback}</p>:<p className="mt-2 text-xs text-[#82908b]">Sem devolutiva registrada.</p>}</article>):<p className="mt-2 text-sm text-[#718080]">Nenhum simulado corrigido encontrado.</p>}</div>
      </div>
     </section>
     <p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Histórico</p><h2 className="mt-1 text-xl font-bold">Encontros de mentoria</h2>
-     {sessions.length?<div className="mt-4 grid gap-3 md:grid-cols-2">{sessions.map((x:any)=><article key={x.id} className="rounded-2xl border border-[#e7ece8] p-4"><p className="font-semibold">{new Date(x.scheduled_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})}</p><p className="mt-1 text-xs text-[#718080]">{x.duration_minutes} minutos · {x.status}</p>{x.notes?<p className="mt-3 whitespace-pre-wrap text-sm">{x.notes}</p>:null}{x.meeting_url?<a href={x.meeting_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-[#376f7d] underline">Abrir link do encontro</a>:null}{x.status==="scheduled"?<div className="mt-3 flex flex-wrap gap-3"><form action={completeMentorshipSession}><input type="hidden" name="enrollment_id" value={selected.id}/><input type="hidden" name="session_id" value={x.id}/><button className="text-xs font-semibold text-[#39745e] underline">Marcar como realizado</button></form><form action={cancelMentorshipSession}><input type="hidden" name="session_id" value={x.id}/><button className="text-xs text-red-600 underline">Cancelar</button></form></div>:null}</article>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#718080]">Os encontros solicitados pelo aluno aparecerão aqui.</p>}
+     {sessions.length?<div className="mt-4 grid gap-3 md:grid-cols-2">{sessions.map((x:any)=><article key={x.id} className="rounded-2xl border border-[#e7ece8] p-4"><p className="font-semibold">{new Date(x.scheduled_at).toLocaleString("pt-BR",{timeZone:"America/Recife"})}</p><p className="mt-1 text-xs text-[#718080]">{x.duration_minutes} minutos · {x.status}</p>{x.notes?<p className="mt-3 whitespace-pre-wrap text-sm">{x.notes}</p>:null}{x.status==="scheduled"?<StartSession studentId={selected.student_id} service="mentorship" bookingId={x.id} meeting={x.meeting_url||room?.meeting_url}/>:null}{x.status==="scheduled"?<div className="mt-3 flex flex-wrap gap-3"><form action={completeMentorshipSession}><input type="hidden" name="enrollment_id" value={selected.id}/><input type="hidden" name="session_id" value={x.id}/><button className="text-xs font-semibold text-[#39745e] underline">Marcar como realizado</button></form><form action={cancelMentorshipSession}><input type="hidden" name="session_id" value={x.id}/><button className="text-xs text-red-600 underline">Cancelar</button></form></div>:null}</article>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#718080]">Os encontros solicitados pelo aluno aparecerão aqui.</p>}
     </section>
    </>:<>
     <section className="mt-7 grid gap-3 sm:grid-cols-3">
      <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Alunos na carteira</p><p className="mt-2 text-3xl font-bold">{rows.length}</p></div>
      <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Acompanhamentos ativos</p><p className="mt-2 text-3xl font-bold">{activeCount}</p></div>
-     <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Agenda e disponibilidade</p><p className="mt-2 text-sm font-semibold">Organize seus horários</p><Link href="/mentor/agenda" className="mt-2 inline-block text-xs font-semibold text-[#376f7d] underline">Abrir calendário semanal</Link></div>
+     <div className="rounded-2xl border border-[#e0e6e1] bg-white p-5 shadow-sm"><p className="text-xs font-semibold text-[#74817e]">Agenda e disponibilidade</p><p className="mt-2 text-sm font-semibold">Organize seus horários</p><Link href="/mentor/agenda" className="mt-2 inline-block text-xs font-semibold text-[#376f7d] underline">Abrir calendário semanal</Link><Link href="/profissional/salas" className="mt-2 block text-xs font-semibold text-[#376f7d] underline">Configurar sala do Google Meet</Link></div>
     </section>
     <section className="mt-8">
      <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Sua carteira</p><h2 className="mt-1 text-2xl font-bold">Meus alunos</h2><p className="mt-1 text-sm text-[#718080]">Selecione um aluno para abrir seu resumo e trabalhar no acompanhamento individual.</p></div><span className="rounded-full bg-[#eaf1ef] px-3 py-1.5 text-xs font-semibold text-[#47716c]">{rows.length} vínculo(s)</span></div>

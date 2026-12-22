@@ -18,7 +18,7 @@ async function requireMonitor() {
 export async function getAccompanimentSlots(start: string, end: string) {
   const { supabase, user } = await requireMonitor();
   const { data, error } = await supabase.from("accompaniment_availability_slots")
-    .select("id,starts_at,ends_at,status").eq("monitor_id", user.id)
+    .select("id,starts_at,ends_at,status") .eq("monitor_id", user.id).in("status",["available","booked"])
     .gte("starts_at", start).lt("starts_at", end).order("starts_at");
   if (error) throw new Error(error.message);
   return data || [];

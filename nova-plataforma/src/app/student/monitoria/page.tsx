@@ -1,4 +1,6 @@
 import Link from "next/link";
+import MeetingButton from "@/components/pedagogy/meeting-button";
+import BookingControls from "@/components/pedagogy/booking-controls";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { bookMonitoringSlot } from "./actions";
@@ -64,7 +66,7 @@ export default async function StudentMonitoringPage() {
               <p className="mt-1 text-xs text-[#68756d]">Duração: 30 minutos</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p>
               <form action={bookMonitoringSlot} className="mt-4">
                 <input type="hidden" name="slot_id" value={slot.id} />
-                <button disabled={!canBook} className="w-full rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Reservar horário</button>
+                <label className="mb-3 block text-xs font-semibold">Anexe sua redação (PDF, até 4 MB)<input name="essay_pdf" type="file" accept="application/pdf" required className="mt-1 block w-full rounded-lg border p-2 text-xs"/></label><button disabled={!canBook} className="w-full rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Reservar horário</button>
               </form>
               {!canBook ? <p className="mt-2 text-xs text-[#9a5b35]">{monitoringBalance < 1 ? "Você não possui créditos de monitoria de redação disponíveis." : "Você atingiu o limite de monitorias definido para sua conta."}</p> : null}
             </article>)}
@@ -73,7 +75,7 @@ export default async function StudentMonitoringPage() {
       <section className="mt-10">
         <h2 className="text-xl font-semibold text-[#174638]">Minha monitoria agendada</h2>
         {booked.length === 0 ? <p className="mt-4 text-sm text-[#68756d]">Você ainda não possui monitorias futuras agendadas.</p> :
-          <div className="mt-4 space-y-3">{booked.map(slot => <div key={slot.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p><p className="mt-1 text-xs text-[#68756d]">Agendamento confirmado · 30 minutos</p></div>)}</div>}
+          <div className="mt-4 space-y-3">{booked.map(slot => <div key={slot.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p><p className="mt-1 text-xs text-[#68756d]">Agendamento confirmado · 30 minutos</p><MeetingButton service="essay" id={slot.id}/><BookingControls service="essay" id={slot.id} options={available.map(s=>({value:s.id,label:formatDate(s.starts_at)+" · "+s.corrector_name}))}/></div>)}</div>}
       </section>
     </div>
   </main>;

@@ -1,0 +1,13 @@
+"use server";
+import {revalidatePath} from "next/cache";
+import {redirect} from "next/navigation";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+export async function addPedagogicalNote(fd:FormData){
+ const s=await createSupabaseServerClient();
+ const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const id=String(fd.get("student_id")||"");
+ const {error}=await s.rpc("add_pedagogical_note",{target_student:id,target_service:String(fd.get("service")||""),target_observations:String(fd.get("observations")||""),target_improvements:String(fd.get("improvements")||""),target_next_steps:String(fd.get("next_steps")||""),target_booking:String(fd.get("booking_id")||"")||null});
+ if(error)throw new Error(error.message);
+ revalidatePath("/profissional/aluno/"+id);
+ redirect("/profissional/aluno/"+id+"?tab=prontuario&saved=1");
+}
