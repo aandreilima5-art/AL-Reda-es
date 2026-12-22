@@ -6,7 +6,7 @@ import WeekSummary from "./calendario/week-summary";
 import {updateStudentGoalStatus} from "./mentoria/actions";
 import type {CalendarData} from "@/lib/student-calendar/types";
 
-type Correction={score:number|string|null;general_feedback:string|null;completed_at:string|null;essays:{title?:string}|{title?:string}[]|null};
+type Correction={source?:"monitoring"|"correction";score_max?:number|string|null;rubric_snapshot?:{max_score?:number|string};href?:string;improvements?:string|null;next_steps?:string|null;score:number|string|null;general_feedback:string|null;completed_at:string|null;essays:{title?:string}|{title?:string}[]|null};
 type Simulation={score:number|string|null;monitor_feedback:string|null;created_at:string};
 type Goal={id:string;title:string;description?:string|null;due_date?:string|null;status:string};
 type Post={id:string;title:string;body:string;pinned:boolean};
@@ -24,8 +24,8 @@ const date=(value:string)=>new Date(value).toLocaleDateString("pt-BR",{timeZone:
 const sectionTitle="text-lg font-bold tracking-tight sm:text-xl";
 const performanceCard="rsa-student-performance-card flex min-w-0 flex-col rounded-2xl border p-4 sm:p-5";
 const detailsLink="rsa-dashboard-performance-link mt-auto inline-flex items-center gap-1 pt-4 text-xs font-semibold hover:underline";
-function Score({score}:{score:number|string|null}){
- return <div className="mt-3 flex items-baseline gap-2"><span className="text-4xl font-black tracking-tight tabular-nums sm:text-5xl text-white">{score??"—"}</span>{score!==null&&score!==undefined&&<span className="text-xs font-semibold">/ 1000</span>}</div>;
+function Score({score,max=1000}:{score:number|string|null;max?:number|string|null}){
+ return <div className="mt-3 flex items-baseline gap-2"><span className="text-4xl font-black tracking-tight tabular-nums sm:text-5xl text-white">{score??"—"}</span>{score!==null&&score!==undefined&&<span className="text-xs font-semibold">/ {max??1000}</span>}</div>;
 }
 function GoalRow({goal}:{goal:Goal}){
  const completed=goal.status==="completed";
@@ -72,8 +72,9 @@ export default function StudentDashboardView(props:StudentDashboardProps){
     <div className={"grid items-stretch gap-3 md:grid-cols-2 "+(canAccessMentorship?"xl:grid-cols-3":"")}>
      <article className={performanceCard+" rsa-student-essay-card"}>
       <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Última redação corrigida</h3><FilePenLine size={19} className="shrink-0 opacity-75"/></div>
-      {essay?<><Score score={essay.score}/><p className="mt-1 min-w-0 break-words text-sm font-semibold">{essayTitle||"Redação"}</p>{essay.completed_at&&<p className="mt-1 text-xs">Corrigida em {date(essay.completed_at)}</p>}<Feedback label="Ver devolutiva do corretor" body={essay.general_feedback}/></>:<p className="mt-4 text-sm leading-6">Sua primeira correção aparecerá aqui.</p>}
-      <Link href="/student/redacoes" className={detailsLink}>Ver redações <ArrowRight size={14}/></Link>
+      {essay?<><Score score={essay.score} max={essay.score_max??essay.rubric_snapshot?.max_score??1000}/><p className="mt-1 min-w-0 break-words text-sm font-semibold">{essayTitle||"Redação"}</p><p className="mt-1 text-xs font-semibold">{essay.source==="monitoring"?"Monitoria de redação":"Correção de redação"}</p>{essay.completed_at&&<p className="mt-1 text-xs">Corrigida em {date(essay.completed_at)}</p>}{essay.source==="monitoring"?<div className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm">{essay.general_feedback&&<p className="whitespace-pre-wrap break-words">{essay.general_feedback}</p>}{essay.improvements&&<p className="whitespace-pre-wrap break-words"><strong>Pontos de melhoria: </strong>{essay.improvements}</p>}{essay.next_steps&&<p className="whitespace-pre-wrap break-words"><strong>Orientações: </strong>{essay.next_steps}</p>}</div>:<Feedback label="Ver devolutiva do corretor" body={essay.general_feedback}/>}</>:<p className="mt-4 text-sm leading-6">Sua primeira correção aparecerá aqui.</p>}
+      {essay?.href&&<Link href={essay.href} className="mt-3 inline-flex text-xs font-semibold underline">Ver devolutiva completa</Link>}
+      <Link href="/student/historico#redacoes" className={detailsLink}>Ver histórico de redações <ArrowRight size={14}/></Link>
      </article>
      <article className={performanceCard+" rsa-student-simulado-card"}>
       <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Último simulado corrigido</h3><ClipboardCheck size={19} className="shrink-0 opacity-75"/></div>

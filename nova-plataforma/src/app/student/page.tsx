@@ -24,9 +24,9 @@ export default async function StudentDashboardPage() {
   const { data: rows, error } = await supabase.from("course_enrollments")
     .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
     .eq("student_id", user.id).eq("status", "active").order("created_at", { ascending: false });
-  const [{ data: latestEssayCorrection }, { data: latestSimuladoCorrection }, { data: mentorshipEnrollment }] = await Promise.all([
+  const [{ data: latestEssayCorrection }, { data: latestSimuladoCorrection }, { data: mentorshipEnrollment }, {data: latestMonitoringFeedback}] = await Promise.all([
     supabase.from("essay_corrections")
-      .select("id,score,general_feedback,completed_at,essays!inner(id,title,student_id)")
+      .select("id,score,general_feedback,completed_at,rubric_snapshot,essays!inner(id,title,student_id)")
       .eq("status", "completed").eq("essays.student_id", user.id)
       .order("completed_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("accompaniment_bookings")
@@ -36,7 +36,8 @@ export default async function StudentDashboardPage() {
     supabase.from("mentorship_enrollments")
       .select("id,mentorship_goals(id,title,description,due_date,status,created_at)")
       .eq("student_id", user.id).eq("status", "active")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle()
+      .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(1).maybeSingle()
   ]);
   const [{data:questionSubjects,error:questionSubjectsError},{count:pendingQuestions},{count:answeredQuestions},{data:mentorshipAccessRows},{data:mentorshipCredits}]=await Promise.all([
     supabase.rpc("list_general_question_subjects"),
@@ -71,9 +72,17 @@ export default async function StudentDashboardPage() {
     coverUrl:item.courses!.cover_path?supabase.storage.from("platform-visuals").getPublicUrl(item.courses!.cover_path).data.publicUrl:null,
     startsAt:item.starts_at
   }));
+  const normalCorrection=latestEssayCorrection as StudentDashboardProps["essay"];
+  const monitoringCorrection:StudentDashboardProps["essay"]=latestMonitoringFeedback?{
+    source:"monitoring",score:latestMonitoringFeedback.score,score_max:latestMonitoringFeedback.score_max,
+    general_feedback:latestMonitoringFeedback.feedback,improvements:latestMonitoringFeedback.improvements,next_steps:latestMonitoringFeedback.next_steps,
+    completed_at:latestMonitoringFeedback.published_at,essays:{title:latestMonitoringFeedback.title||"Monitoria de redação"},
+    href:"/student/redacoes/monitoria/"+latestMonitoringFeedback.booking_id
+  }:null;
+  const latestCorrection=monitoringCorrection&&(!normalCorrection||(Date.parse(monitoringCorrection.completed_at||"")||0)>=(Date.parse(normalCorrection.completed_at||"")||0))?monitoringCorrection:normalCorrection;
   return <StudentDashboardView name={name} unreadNotifications={unreadNotifications} canAccessMentorship={canAccessMentorship}
     monitorAccess={accompanimentMonitorAccess?.is_enabled===true}
-    essay={latestEssayCorrection as StudentDashboardProps["essay"]} simulation={latestSimuladoCorrection}
+    essay={latestCorrection} simulation={latestSimuladoCorrection}
     goals={latestGoals} weeklyTopic={weeklyTopic||null} materials={currentMaterials||null}
     announcements={announcements} dashboardError={!!dashboardError} courses={courses}
     coursesError={error?.message||null} calendar={calendar} today={today}

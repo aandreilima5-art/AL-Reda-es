@@ -24,11 +24,18 @@ export async function saveEssayMonitoringReport(fd:FormData){
  const score=scoreText===""?null:Number(scoreText);
  const max=score===null?null:Number(maxText);
  if(score!==null&&(!Number.isFinite(score)||max===null||!Number.isFinite(max)||max<=0||max>1000000||score<0||score>max))redirect(url+"&reportError=score");
- const {error}=await s.rpc("save_essay_monitoring_report",{target_student:id,target_booking:booking,
+ const {error}=await s.rpc("save_essay_monitoring_report_with_feedback",{target_student:id,target_booking:booking,
   target_observations:String(fd.get("observations")||""),target_improvements:String(fd.get("improvements")||""),
-  target_next_steps:String(fd.get("next_steps")||""),target_score:score,target_score_max:max});
+  target_next_steps:String(fd.get("next_steps")||""),target_score:score,target_score_max:max,
+  target_title:String(fd.get("essay_title")||""),target_feedback:String(fd.get("student_feedback")||""),
+  target_student_improvements:String(fd.get("student_improvements")||""),target_student_next_steps:String(fd.get("student_next_steps")||""),
+  target_publish:fd.get("publish_feedback")==="on"});
  if(error)redirect(url+"&reportError=save");
  revalidatePath("/profissional/aluno/"+id);
  revalidatePath("/corrector/monitoria");
+ revalidatePath("/student");
+ revalidatePath("/student/historico");
+ revalidatePath("/student/monitoria");
+ revalidatePath("/student/redacoes/monitoria/"+booking);
  redirect(url+"&saved=1");
 }

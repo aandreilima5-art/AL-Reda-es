@@ -41,7 +41,7 @@ grant usage on schema auth,storage to authenticated;grant all on storage.objects
 `);
 for(const t of ['essay_credit_transactions','monitoring_wallet_transactions','monitoring_credit_transactions','mentorship_credit_transactions','accompaniment_wallet_transactions','private_lesson_wallet_transactions','interactive_monitoring_wallet_transactions'])await db.exec(`create table ${t}(id uuid primary key default gen_random_uuid(),student_id uuid,amount_delta integer,transaction_type text,description text,idempotency_key text unique,created_by uuid,session_id uuid)`);
 await db.exec(`create function public.book_monitoring_slot(uuid) returns uuid language sql as $$select null::uuid$$;`);
-for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql','202612220004_essay_monitoring_history.sql']){
+for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql','202612220004_essay_monitoring_history.sql','202612220005_essay_monitoring_feedback.sql']){
  try{await db.exec(await fs.readFile(new URL('../supabase/migrations/'+m,import.meta.url),'utf8'));console.log('Migration OK:',m)}catch(e){console.error('FAILED',m,e.message,e.detail,e.where);throw e}
 }
 const adminQuery=async(q,p=[])=>{await db.exec('reset role');return p.length?db.query(q,p):db.exec(q)};
@@ -115,6 +115,27 @@ await assert.rejects(()=>db.query('select * from public.list_essay_monitoring_hi
 assert.equal(await scalar('select public.get_essay_monitoring_report($1,$2)',[id(60),stu]),null);
 await assert.rejects(()=>db.query('select * from public.pedagogical_notes'),/permission denied/);
 await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),2);
+// Only explicitly published fields are visible to the student; a previous
+// private report and its grade must never be copied to the student table.
+await login(stu);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),0);
+await login(corr);const combinedSql='select public.save_essay_monitoring_report_with_feedback($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)';
+const combinedArgs=[id(60),stu,'SEGREDO interno','SEGREDO ponto','SEGREDO orientação','Tema trabalhado',36,40,'Parecer público','Melhorar argumentação','Praticar introdução',false];
+assert.equal(await scalar(combinedSql,combinedArgs),reportId);
+let detail=await scalar('select public.get_essay_monitoring_report($1,$2)',[id(60),stu]);assert.equal(detail.student_feedback.published,false);assert.equal(detail.observations,'SEGREDO interno');
+await login(stu);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),0);await assert.rejects(()=>scalar(combinedSql,combinedArgs),/permissão/);
+await login(corr);assert.equal(await scalar(combinedSql,[...combinedArgs.slice(0,11),true]),reportId);
+await login(stu);
+let visible=(await db.query('select * from essay_monitoring_feedback')).rows;
+assert.equal(visible.length,1);assert.equal(Number(visible[0].score),36);assert.equal(visible[0].feedback,'Parecer público');assert(!JSON.stringify(visible).includes('SEGREDO'));
+await assert.rejects(()=>db.query('update essay_monitoring_feedback set score=40'),/permission denied/);
+await login(other);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),0);
+await login(mentor);profile=await scalar('select public.get_pedagogical_profile($1)',[stu]);assert.equal(profile.essays[0].source,'monitoring');assert.equal(profile.essays[0].score,36);assert.equal(profile.essays[0].feedback,'Parecer público');assert.equal(profile.notes.find(n=>n.monitoring_report).observations,'SEGREDO interno');assert.equal(profile.notes.find(n=>n.monitoring_report).student_feedback.feedback,'Parecer público');
+await login(corr);await scalar(combinedSql,[...combinedArgs.slice(0,11),false]);
+await login(stu);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),0);
+await login(corr);await scalar(combinedSql,[...combinedArgs.slice(0,2),'','','',...combinedArgs.slice(5,11),true]);
+await login(stu);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),1);
+await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),2);
+console.log('PASS: separate public/draft feedback, private notes, grade in performance, no accidental publication, owner-only read, unchanged wallets.');
 console.log('PASS: monitoring history, linked report, update, score scale, privacy, future/cancelled restrictions and untouched credits.');
 console.log('PASS: booking + refund + reschedule, PDF scope, private notes and assessment, reusable room access, mentorship/lesson cancel.');
 await db.close();
