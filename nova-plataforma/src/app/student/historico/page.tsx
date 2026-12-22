@@ -18,14 +18,14 @@ export default async function StudentHistoryPage(){
     supabase.from("essay_credit_transactions").select("id,transaction_type,amount_delta,description,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(100),
     supabase.from("essays").select("id,title,status,created_at,submitted_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(100),
     supabase.from("essay_credit_transactions").select("amount_delta").eq("student_id",user.id),
-    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,published_at").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(100),
+    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,published_at,rubric_snapshot").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(100),
     supabase.from("essay_corrections").select("essay_id,score,completed_at,rubric_snapshot,essays!inner(student_id)").eq("essays.student_id",user.id).eq("status","completed").order("completed_at",{ascending:false}).limit(100)
   ]);
   const correctionMap=new Map<string,NonNullable<typeof corrections>[number]>();
   for(const item of corrections||[])if(!correctionMap.has(item.essay_id))correctionMap.set(item.essay_id,item);
   const history=[
     ...(essays||[]).map(essay=>{const c=correctionMap.get(essay.id);return {id:"essay-"+essay.id,title:essay.title,href:"/student/redacoes/"+essay.id,kind:"Correção de redação",status:statusLabels[essay.status]||essay.status,at:c?.completed_at||essay.submitted_at||essay.created_at,score:c?.score??null,max:c?.rubric_snapshot?.max_score??null};}),
-    ...(monitoringFeedback||[]).map(item=>({id:"monitoring-"+item.booking_id,title:item.title||"Monitoria de redação",href:"/student/redacoes/monitoria/"+item.booking_id,kind:"Monitoria de redação",status:"Devolutiva disponível",at:item.published_at,score:item.score,max:item.score_max}))
+    ...(monitoringFeedback||[]).map(item=>({id:"monitoring-"+item.booking_id,title:item.title||"Monitoria de redação",href:"/student/redacoes/monitoria/"+item.booking_id,kind:item.rubric_snapshot?.title?"Monitoria de redação · "+item.rubric_snapshot.title:"Monitoria de redação",status:"Devolutiva disponível",at:item.published_at,score:item.score,max:item.score_max}))
   ].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   const balance=(creditRows||[]).reduce((sum,row)=>sum+Number(row.amount_delta||0),0);
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">

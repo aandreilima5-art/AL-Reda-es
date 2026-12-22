@@ -26,7 +26,9 @@ create table accompaniment_availability_slots(id uuid primary key default gen_ra
 create table accompaniment_bookings(id uuid primary key default gen_random_uuid(),slot_id uuid unique references accompaniment_availability_slots(id),student_id uuid,monitor_id uuid,status text default 'scheduled',student_notes text,score int,monitor_feedback text,simulado_path text,wallet_transaction_id uuid,updated_at timestamptz default now());
 create table essays(id uuid primary key,student_id uuid,title text);
 create table essay_assignments(essay_id uuid,corrector_id uuid,status text);
-create table essay_corrections(id uuid,essay_id uuid,score numeric,status text,completed_at timestamptz,general_feedback text,criterion_scores jsonb);
+create table essay_corrections(id uuid,essay_id uuid,score numeric,status text,completed_at timestamptz,general_feedback text,criterion_scores jsonb,rubric_snapshot jsonb default '{}'::jsonb);
+create table essay_rubrics(id uuid primary key,title text,max_score numeric,instructions text,is_active bool);
+create table rubric_criteria(id uuid primary key,rubric_id uuid references essay_rubrics(id),title text,description text,max_score numeric,sort_order int);
 create table private_lesson_requests(id uuid primary key default gen_random_uuid(),student_id uuid,teacher_id uuid,status text,requested_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());
 create table interactive_monitoring_sessions(id uuid,created_by uuid,status text,starts_at timestamptz);
 create table interactive_monitoring_questions(id uuid,session_id uuid,student_id uuid);
@@ -41,7 +43,7 @@ grant usage on schema auth,storage to authenticated;grant all on storage.objects
 `);
 for(const t of ['essay_credit_transactions','monitoring_wallet_transactions','monitoring_credit_transactions','mentorship_credit_transactions','accompaniment_wallet_transactions','private_lesson_wallet_transactions','interactive_monitoring_wallet_transactions'])await db.exec(`create table ${t}(id uuid primary key default gen_random_uuid(),student_id uuid,amount_delta integer,transaction_type text,description text,idempotency_key text unique,created_by uuid,session_id uuid)`);
 await db.exec(`create function public.book_monitoring_slot(uuid) returns uuid language sql as $$select null::uuid$$;`);
-for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql','202612220004_essay_monitoring_history.sql','202612220005_essay_monitoring_feedback.sql']){
+for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql','202612220004_essay_monitoring_history.sql','202612220005_essay_monitoring_feedback.sql','202612220006_essay_monitoring_rubrics.sql']){
  try{await db.exec(await fs.readFile(new URL('../supabase/migrations/'+m,import.meta.url),'utf8'));console.log('Migration OK:',m)}catch(e){console.error('FAILED',m,e.message,e.detail,e.where);throw e}
 }
 const adminQuery=async(q,p=[])=>{await db.exec('reset role');return p.length?db.query(q,p):db.exec(q)};
@@ -135,6 +137,38 @@ await login(stu);assert.equal(Number(await scalar('select count(*) from essay_mo
 await login(corr);await scalar(combinedSql,[...combinedArgs.slice(0,2),'','','',...combinedArgs.slice(5,11),true]);
 await login(stu);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),1);
 await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),2);
+await adminQuery(`insert into essay_rubrics values ('${id(70)}','Modelo ENEM',1000,'Cinco competências',true), ('${id(71)}','Modelo OCP',40,'Quatro competências',true);
+ insert into rubric_criteria values
+ ('${id(72)}','${id(70)}','C1','Norma culta',200,1),('${id(73)}','${id(70)}','C2','Tema',200,2),('${id(74)}','${id(70)}','C3','Argumentos',200,3),('${id(75)}','${id(70)}','C4','Coesão',200,4),('${id(76)}','${id(70)}','C5','Intervenção',200,5),
+ ('${id(77)}','${id(71)}','C1','Critério 1',10,1),('${id(78)}','${id(71)}','C2','Critério 2',10,2),('${id(79)}','${id(71)}','C3','Critério 3',10,3),('${id(80)}','${id(71)}','C4','Critério 4',10,4);`);
+const rubricSql='select public.save_essay_monitoring_report_with_rubric($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)';
+const listRubricSql='select public.list_essay_monitoring_rubrics($1,$2)';
+const ocpGrades=Object.fromEntries([77,78,79,80].map((n,i)=>[id(n),{score:[10,8,9,7][i],feedback:'Parecer da competência '+(i+1)}]));
+const rubricArgs=[...combinedArgs.slice(0,11),true,id(71),JSON.stringify(ocpGrades)];
+await login(corr);
+let models=await scalar(listRubricSql,[id(60),stu]);assert.equal(models.length,2);assert.equal(models.find(m=>m.id===id(70)).rubric_criteria.length,5);
+const missing={...ocpGrades,[id(80)]:{score:null,feedback:''}};
+await assert.rejects(()=>scalar(rubricSql,[...rubricArgs.slice(0,13),JSON.stringify(missing)]),/competência/);
+await assert.rejects(()=>scalar(rubricSql,[...rubricArgs.slice(0,13),JSON.stringify({...ocpGrades,[id(77)]:{score:11,feedback:'Acima do máximo'}})]),/Nota inválida/);
+await assert.rejects(()=>scalar(rubricSql,[...rubricArgs.slice(0,13),JSON.stringify({...ocpGrades,[id(77)]:{score:10,feedback:''}})]),/competência/);
+await scalar(rubricSql,[...rubricArgs.slice(0,11),false,id(71),JSON.stringify(missing)]);
+await login(stu);assert.equal(Number(await scalar('select count(*) from essay_monitoring_feedback')),0);
+await assert.rejects(()=>scalar(rubricSql,rubricArgs),/permissão/);await assert.rejects(()=>scalar(listRubricSql,[id(60),stu]),/permissão/);
+await login(corr);assert.equal(await scalar(rubricSql,rubricArgs),reportId);
+await assert.rejects(()=>scalar(combinedSql,combinedArgs),/Atualize/);
+await login(stu);visible=(await db.query('select * from essay_monitoring_feedback')).rows;
+assert.equal(Number(visible[0].score),34);assert.equal(Number(visible[0].score_max),40);assert.equal(visible[0].rubric_snapshot.title,'Modelo OCP');
+assert.equal(visible[0].criterion_scores.length,4);assert.equal(visible[0].criterion_scores[1].feedback,'Parecer da competência 2');assert(!JSON.stringify(visible).includes('SEGREDO'));
+await login(mentor);profile=await scalar('select public.get_pedagogical_profile($1)',[stu]);assert.equal(profile.essays[0].criterion_scores.length,4);assert.equal(profile.essays[0].rubric_snapshot.title,'Modelo OCP');
+await adminQuery(`update essay_rubrics set title='Modelo alterado',max_score=80,is_active=false where id='${id(71)}';update rubric_criteria set max_score=20 where rubric_id='${id(71)}'`);
+await login(corr);models=await scalar(listRubricSql,[id(60),stu]);assert.equal(models.length,1);
+await scalar(rubricSql,rubricArgs);
+detail=await scalar('select public.get_essay_monitoring_report($1,$2)',[id(60),stu]);assert.equal(detail.student_feedback.rubric_snapshot.title,'Modelo OCP');assert.equal(detail.student_feedback.score_max,40);
+const enemGrades=Object.fromEntries([72,73,74,75,76].map((n,i)=>[id(n),{score:[180,160,200,180,160][i],feedback:'Devolutiva ENEM '+(i+1)}]));
+await scalar(rubricSql,[...rubricArgs.slice(0,12),id(70),JSON.stringify(enemGrades)]);
+await login(stu);visible=(await db.query('select * from essay_monitoring_feedback')).rows;assert.equal(Number(visible[0].score),880);assert.equal(Number(visible[0].score_max),1000);assert.equal(visible[0].criterion_scores.length,5);
+await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),2);
+console.log('PASS: monitoring rubric selection, total computed, draft privacy, incomplete and excessive grades rejected, archival snapshot, per-criterion feedback, no extra credit.');
 console.log('PASS: separate public/draft feedback, private notes, grade in performance, no accidental publication, owner-only read, unchanged wallets.');
 console.log('PASS: monitoring history, linked report, update, score scale, privacy, future/cancelled restrictions and untouched credits.');
 console.log('PASS: booking + refund + reschedule, PDF scope, private notes and assessment, reusable room access, mentorship/lesson cancel.');

@@ -37,7 +37,7 @@ export default async function StudentDashboardPage() {
       .select("id,mentorship_goals(id,title,description,due_date,status,created_at)")
       .eq("student_id", user.id).eq("status", "active")
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(1).maybeSingle()
+    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at,rubric_snapshot,criterion_scores").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(1).maybeSingle()
   ]);
   const [{data:questionSubjects,error:questionSubjectsError},{count:pendingQuestions},{count:answeredQuestions},{data:mentorshipAccessRows},{data:mentorshipCredits}]=await Promise.all([
     supabase.rpc("list_general_question_subjects"),
@@ -74,7 +74,7 @@ export default async function StudentDashboardPage() {
   }));
   const normalCorrection=latestEssayCorrection as StudentDashboardProps["essay"];
   const monitoringCorrection:StudentDashboardProps["essay"]=latestMonitoringFeedback?{
-    source:"monitoring",score:latestMonitoringFeedback.score,score_max:latestMonitoringFeedback.score_max,
+    source:"monitoring",score:latestMonitoringFeedback.score,score_max:latestMonitoringFeedback.score_max,rubric_snapshot:latestMonitoringFeedback.rubric_snapshot,criterion_scores:latestMonitoringFeedback.criterion_scores,
     general_feedback:latestMonitoringFeedback.feedback,improvements:latestMonitoringFeedback.improvements,next_steps:latestMonitoringFeedback.next_steps,
     completed_at:latestMonitoringFeedback.published_at,essays:{title:latestMonitoringFeedback.title||"Monitoria de redação"},
     href:"/student/redacoes/monitoria/"+latestMonitoringFeedback.booking_id

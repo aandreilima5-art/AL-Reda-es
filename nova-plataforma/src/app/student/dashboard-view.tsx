@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MonitoringCriterionResults from "@/components/pedagogy/monitoring-criterion-results";
 import {ArrowRight,Bell,BookOpen,CalendarClock,ClipboardCheck,FilePenLine,GraduationCap,MessagesSquare,WalletCards,ChevronRight,Check,LibraryBig} from "lucide-react";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import DashboardQuestionCard from "./dashboard-question-card";
@@ -6,7 +7,7 @@ import WeekSummary from "./calendario/week-summary";
 import {updateStudentGoalStatus} from "./mentoria/actions";
 import type {CalendarData} from "@/lib/student-calendar/types";
 
-type Correction={source?:"monitoring"|"correction";score_max?:number|string|null;rubric_snapshot?:{max_score?:number|string};href?:string;improvements?:string|null;next_steps?:string|null;score:number|string|null;general_feedback:string|null;completed_at:string|null;essays:{title?:string}|{title?:string}[]|null};
+type Correction={source?:"monitoring"|"correction";score_max?:number|string|null;rubric_snapshot?:{title?:string;max_score?:number|string};criterion_scores?:{criterion_id:string;title:string;score:number|string|null;max_score:number|string;feedback?:string|null}[];href?:string;improvements?:string|null;next_steps?:string|null;score:number|string|null;general_feedback:string|null;completed_at:string|null;essays:{title?:string}|{title?:string}[]|null};
 type Simulation={score:number|string|null;monitor_feedback:string|null;created_at:string};
 type Goal={id:string;title:string;description?:string|null;due_date?:string|null;status:string};
 type Post={id:string;title:string;body:string;pinned:boolean};
@@ -72,7 +73,8 @@ export default function StudentDashboardView(props:StudentDashboardProps){
     <div className={"grid items-stretch gap-3 md:grid-cols-2 "+(canAccessMentorship?"xl:grid-cols-3":"")}>
      <article className={performanceCard+" rsa-student-essay-card"}>
       <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Última redação corrigida</h3><FilePenLine size={19} className="shrink-0 opacity-75"/></div>
-      {essay?<><Score score={essay.score} max={essay.score_max??essay.rubric_snapshot?.max_score??1000}/><p className="mt-1 min-w-0 break-words text-sm font-semibold">{essayTitle||"Redação"}</p><p className="mt-1 text-xs font-semibold">{essay.source==="monitoring"?"Monitoria de redação":"Correção de redação"}</p>{essay.completed_at&&<p className="mt-1 text-xs">Corrigida em {date(essay.completed_at)}</p>}{essay.source==="monitoring"?<div className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm">{essay.general_feedback&&<p className="whitespace-pre-wrap break-words">{essay.general_feedback}</p>}{essay.improvements&&<p className="whitespace-pre-wrap break-words"><strong>Pontos de melhoria: </strong>{essay.improvements}</p>}{essay.next_steps&&<p className="whitespace-pre-wrap break-words"><strong>Orientações: </strong>{essay.next_steps}</p>}</div>:<Feedback label="Ver devolutiva do corretor" body={essay.general_feedback}/>}</>:<p className="mt-4 text-sm leading-6">Sua primeira correção aparecerá aqui.</p>}
+      {essay?<><Score score={essay.score} max={essay.score_max??essay.rubric_snapshot?.max_score??1000}/><p className="mt-1 min-w-0 break-words text-sm font-semibold">{essayTitle||"Redação"}</p><p className="mt-1 text-xs font-semibold">{essay.source==="monitoring"?"Monitoria de redação":"Correção de redação"}{essay.rubric_snapshot?.title?" · "+essay.rubric_snapshot.title:""}</p>{essay.completed_at&&<p className="mt-1 text-xs">Corrigida em {date(essay.completed_at)}</p>}{essay.source==="monitoring"?<div className="mt-3 space-y-2 border-t border-white/10 pt-3 text-sm">{essay.general_feedback&&<p className="whitespace-pre-wrap break-words">{essay.general_feedback}</p>}{essay.improvements&&<p className="whitespace-pre-wrap break-words"><strong>Pontos de melhoria: </strong>{essay.improvements}</p>}{essay.next_steps&&<p className="whitespace-pre-wrap break-words"><strong>Orientações: </strong>{essay.next_steps}</p>}</div>:<Feedback label="Ver devolutiva do corretor" body={essay.general_feedback}/>}</>:<p className="mt-4 text-sm leading-6">Sua primeira correção aparecerá aqui.</p>}
+      {essay?.source==="monitoring"&&!!essay.criterion_scores?.length&&<details className="mt-3 border-t border-white/10 pt-3"><summary className="cursor-pointer text-sm font-semibold">Notas e devolutivas por competência</summary><MonitoringCriterionResults rubric={essay.rubric_snapshot} criteria={essay.criterion_scores}/></details>}
       {essay?.href&&<Link href={essay.href} className="mt-3 inline-flex text-xs font-semibold underline">Ver devolutiva completa</Link>}
       <Link href="/student/historico#redacoes" className={detailsLink}>Ver histórico de redações <ArrowRight size={14}/></Link>
      </article>
