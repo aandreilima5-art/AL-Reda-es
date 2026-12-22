@@ -27,7 +27,7 @@ export default async function StudentDashboardPage() {
   const [{ data: latestEssayCorrection }, { data: latestSimuladoCorrection }, { data: mentorshipEnrollment }, {data: latestMonitoringFeedback}] = await Promise.all([
     supabase.from("essay_corrections")
       .select("id,score,general_feedback,completed_at,rubric_snapshot,essays!inner(id,title,student_id)")
-      .eq("status", "completed").eq("essays.student_id", user.id)
+      .eq("status", "completed").eq("essays.student_id", user.id).not("score","is",null)
       .order("completed_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("accompaniment_bookings")
       .select("id,status,monitor_feedback,score,corrected_file_path,created_at")
@@ -37,7 +37,7 @@ export default async function StudentDashboardPage() {
       .select("id,mentorship_goals(id,title,description,due_date,status,created_at)")
       .eq("student_id", user.id).eq("status", "active")
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at,rubric_snapshot,criterion_scores").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(1).maybeSingle()
+    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at,rubric_snapshot,criterion_scores").eq("student_id",user.id).eq("published",true).not("score","is",null).order("published_at",{ascending:false}).limit(1).maybeSingle()
   ]);
   const [{data:questionSubjects,error:questionSubjectsError},{count:pendingQuestions},{count:answeredQuestions},{data:mentorshipAccessRows},{data:mentorshipCredits}]=await Promise.all([
     supabase.rpc("list_general_question_subjects"),

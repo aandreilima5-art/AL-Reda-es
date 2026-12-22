@@ -172,4 +172,44 @@ console.log('PASS: monitoring rubric selection, total computed, draft privacy, i
 console.log('PASS: separate public/draft feedback, private notes, grade in performance, no accidental publication, owner-only read, unchanged wallets.');
 console.log('PASS: monitoring history, linked report, update, score scale, privacy, future/cancelled restrictions and untouched credits.');
 console.log('PASS: booking + refund + reschedule, PDF scope, private notes and assessment, reusable room access, mentorship/lesson cancel.');
+// Apply intake after testing old migrations to verify backward compatibility of
+// existing reservations and the deliberate retirement of the stale booking RPC.
+await adminQuery('select 1');
+await db.exec(await fs.readFile(new URL('../supabase/migrations/202612220007_essay_monitoring_intake.sql',import.meta.url),'utf8'));
+console.log('Migration OK: 202612220007_essay_monitoring_intake.sql');
+await adminQuery(`insert into monitoring_availability_slots(id,starts_at,ends_at,created_by) values
+ ('${id(90)}',now()+interval '6 days',now()+interval '6 days 30 minutes','${corr}'),
+ ('${id(91)}',now()+interval '7 days',now()+interval '7 days 30 minutes','${corr}'),
+ ('${id(92)}',now()+interval '8 days',now()+interval '8 days 30 minutes','${corr}');
+ insert into storage.objects(bucket_id,name,metadata) values ('monitoring-essays','${stu}/replacement.pdf','{"mimetype":"application/pdf"}'),('monitoring-essays','${other}/other.pdf','{"mimetype":"application/pdf"}');`);
+const intakeBook='select public.book_monitoring_slot_with_intake($1,$2,$3,$4,$5,$6)';
+const listIntake='select * from public.list_essay_monitoring_intakes($1::uuid[])';
+const replacePdf='select public.student_update_monitoring_pdf($1,$2)';
+await login(stu);
+const intakeArgs=[id(90),null,'Inclusão digital','correction','Trabalhar a argumentação',id(70)];
+await assert.rejects(()=>scalar(intakeBook,[...intakeArgs.slice(0,2),'   ',...intakeArgs.slice(3)]),/tema/);
+await assert.rejects(()=>scalar(intakeBook,[...intakeArgs.slice(0,3),'outro',...intakeArgs.slice(4)]),/tipo/);
+await assert.rejects(()=>scalar(intakeBook,[id(90),other+'/other.pdf',...intakeArgs.slice(2)]),/PDF/);
+await assert.rejects(()=>scalar('select public.book_monitoring_slot_with_pdf($1,$2)',[id(90),stu+'/test.pdf']),/Atualize/);
+await scalar(intakeBook,intakeArgs);
+let intake=(await db.query(listIntake,[[id(90)]] )).rows[0];assert.equal(intake.topic,'Inclusão digital');assert.equal(intake.kind,'correction');assert.equal(intake.has_pdf,false);assert.equal(intake.preferred_rubric_title,'Modelo ENEM');
+await login(other);assert.equal((await db.query(listIntake,[[id(90)]] )).rows.length,0);await assert.rejects(()=>scalar(replacePdf,[id(90),other+'/other.pdf']),/prazo/);
+await login(corr);intake=(await db.query(listIntake,[[id(90)]] )).rows[0];assert.equal(intake.goal,'Trabalhar a argumentação');detail=await scalar('select public.get_essay_monitoring_report($1,$2)',[id(90),stu]);assert.equal(detail.intake.topic,'Inclusão digital');
+await login(mentor);assert.equal((await db.query(listIntake,[[id(90)]] )).rows[0].topic,'Inclusão digital');
+await login(stu);await scalar('select public.student_change_monitoring_booking($1,$2)',[id(90),id(91)]);
+intake=(await db.query(listIntake,[[id(91)]] )).rows[0];assert.equal(intake.topic,'Inclusão digital');assert.equal(intake.preferred_rubric_id,id(70));assert.equal(intake.has_pdf,false);
+assert.equal(await scalar(replacePdf,[id(91),stu+'/test.pdf']),null);
+assert.equal(await scalar(replacePdf,[id(91),stu+'/replacement.pdf']),stu+'/test.pdf');
+await assert.rejects(()=>scalar(replacePdf,[id(91),other+'/other.pdf']),/PDF/);
+await login(corr);assert.equal(await scalar('select public.monitoring_pdf_path($1)',[id(91)]),stu+'/replacement.pdf');
+await login(stu);await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),1);
+await login(stu);await scalar('select public.student_change_monitoring_booking($1,null)',[id(91)]);
+await scalar(intakeBook,[id(92),null,'Como construir a tese','conversation','Dúvidas iniciais',null]);
+await adminQuery(`update monitoring_availability_slots set starts_at=now()-interval '1 hour',ends_at=now()-interval '30 minutes' where id='${id(92)}'`);
+await login(stu);await assert.rejects(()=>scalar(replacePdf,[id(92),stu+'/test.pdf']),/prazo/);
+await assert.rejects(()=>db.query('select * from essay_monitoring_intakes'),/permission denied/);
+await login(corr);intake=(await db.query(listIntake,[[id(92)]] )).rows[0];assert.equal(intake.kind,'conversation');assert.equal(intake.has_pdf,false);
+detail=await scalar('select public.get_essay_monitoring_report($1,$2)',[id(92),stu]);assert.equal(detail.intake.topic,'Como construir a tese');
+await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),1);
+console.log('PASS: mandatory intake topic/type, booking without PDF, model suggestion, scope, replacement, rescheduling, cancellation and credit consistency.');
 await db.close();

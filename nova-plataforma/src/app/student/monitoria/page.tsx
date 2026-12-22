@@ -3,7 +3,9 @@ import MeetingButton from "@/components/pedagogy/meeting-button";
 import BookingControls from "@/components/pedagogy/booking-controls";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { bookMonitoringSlot } from "./actions";
+import MonitoringBookingForm,{MonitoringPdfForm} from "./booking-form";
+import MonitoringIntakeSummary from "@/components/pedagogy/monitoring-intake-summary";
+import type {MonitoringIntake} from "@/lib/pedagogy/monitoring-intake";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString("pt-BR", {
@@ -12,25 +14,29 @@ function formatDate(value: string) {
   });
 }
 
-export default async function StudentMonitoringPage() {
+export default async function StudentMonitoringPage({searchParams}:{searchParams:Promise<{booked?:string}>}) {
+  const params=await searchParams;
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("role,full_name").eq("id", user.id).single();
   if (profile?.role !== "student") redirect("/");
-  const [slotsResult, creditsResult, limitResult, walletResult] = await Promise.all([
+  const [slotsResult, creditsResult, limitResult, walletResult,modelsResult] = await Promise.all([
     supabase.rpc("list_student_monitoring_slots"),
     supabase.from("essay_credit_transactions")
       .select("amount_delta").eq("student_id", user.id),
     supabase.from("monitoring_credit_transactions")
       .select("amount_delta").eq("student_id", user.id),
     supabase.from("monitoring_wallet_transactions")
-      .select("amount_delta").eq("student_id", user.id)
+      .select("amount_delta").eq("student_id", user.id),
+    supabase.from("essay_rubrics").select("id,title,max_score,rubric_criteria!inner(id)").eq("is_active",true).order("title")
   ]);
   type MonitoringSlot = { id: string; starts_at: string; ends_at: string; status: string; booked_by: string | null; corrector_name: string };
   const slots: MonitoringSlot[] = (slotsResult.data || []) as MonitoringSlot[];
   const available = slots.filter(slot => slot.status === "available");
   const booked = slots.filter(slot => slot.status === "booked" && slot.booked_by === user.id);
+  const {data:intakes,error:intakesError}=booked.length?await supabase.rpc("list_essay_monitoring_intakes",{target_slots:booked.map(s=>s.id)}):{data:[],error:null};
+  const intakeBySlot=new Map(((intakes||[]) as MonitoringIntake[]).map((i:MonitoringIntake)=>[i.booking_id,i] as const));
   const totalBalance = (creditsResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
   const monitoringBalance = (walletResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
   const monitoringLimitRemaining = (limitResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
@@ -56,26 +62,19 @@ export default async function StudentMonitoringPage() {
           <p className="mt-1 text-xs text-[#879187]">Carteira independente; cada agendamento consome 1 crédito.</p>
         </div>
       </div>
-      {slotsResult.error || creditsResult.error || limitResult.error || walletResult.error ? <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a agenda e seus créditos. Tente novamente mais tarde.</p> : null}
+      {params.booked==="1"&&<p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Monitoria agendada. As informações foram enviadas ao monitor.</p>}
+      {slotsResult.error || creditsResult.error || limitResult.error || walletResult.error || intakesError ? <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a agenda e seus créditos. Tente novamente mais tarde.</p> : null}
       <section className="mt-8">
         <h2 className="text-xl font-semibold text-[#174638]">Horários disponíveis</h2>
         {available.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Ainda não há horários disponíveis. Volte mais tarde para consultar a agenda.</p> :
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {available.map(slot => <article key={slot.id} className="rounded-xl border border-[#e1e7df] bg-white p-4">
-              <p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p>
-              <p className="mt-1 text-xs text-[#68756d]">Duração: 30 minutos</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p>
-              <form action={bookMonitoringSlot} className="mt-4">
-                <input type="hidden" name="slot_id" value={slot.id} />
-                <label className="mb-3 block text-xs font-semibold">Anexe sua redação (PDF, até 4 MB)<input name="essay_pdf" type="file" accept="application/pdf" required className="mt-1 block w-full rounded-lg border p-2 text-xs"/></label><button disabled={!canBook} className="w-full rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300">Reservar horário</button>
-              </form>
-              {!canBook ? <p className="mt-2 text-xs text-[#9a5b35]">{monitoringBalance < 1 ? "Você não possui créditos de monitoria de redação disponíveis." : "Você atingiu o limite de monitorias definido para sua conta."}</p> : null}
-            </article>)}
-          </div>}
+          <><MonitoringBookingForm slots={available.map(s=>({id:s.id,label:formatDate(s.starts_at)+" · "+s.corrector_name}))} models={modelsResult.data||[]} canBook={canBook} modelsError={!!modelsResult.error}/>
+          {!canBook&&<p className="mt-2 text-sm text-[#9a5b35]">{monitoringBalance<1?"Você não possui créditos de monitoria de redação disponíveis.":"Você atingiu o limite de monitorias definido para sua conta."}</p>}</>}
+
       </section>
-      <section className="mt-10">
+      <section id="minhas-monitorias" className="mt-10 scroll-mt-6">
         <h2 className="text-xl font-semibold text-[#174638]">Minha monitoria agendada</h2>
         {booked.length === 0 ? <p className="mt-4 text-sm text-[#68756d]">Você ainda não possui monitorias futuras agendadas.</p> :
-          <div className="mt-4 space-y-3">{booked.map(slot => <div key={slot.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p><p className="mt-1 text-xs text-[#68756d]">Agendamento confirmado · 30 minutos</p><MeetingButton service="essay" id={slot.id}/><BookingControls service="essay" id={slot.id} options={available.map(s=>({value:s.id,label:formatDate(s.starts_at)+" · "+s.corrector_name}))}/></div>)}</div>}
+          <div className="mt-4 space-y-3">{booked.map(slot => <div key={slot.id} className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="font-semibold capitalize text-[#174638]">{formatDate(slot.starts_at)}</p><p className="mt-1 text-xs text-[#68756d]">Monitor: {slot.corrector_name}</p><p className="mt-1 text-xs text-[#68756d]">Agendamento confirmado · 30 minutos</p><MonitoringIntakeSummary intake={intakeBySlot.get(slot.id)}/><MonitoringPdfForm slotId={slot.id} hasPdf={!!intakeBySlot.get(slot.id)?.has_pdf}/><MeetingButton service="essay" id={slot.id}/><BookingControls service="essay" id={slot.id} options={available.map(s=>({value:s.id,label:formatDate(s.starts_at)+" · "+s.corrector_name}))}/></div>)}</div>}
       </section>
     </div>
   </main>;

@@ -8,13 +8,13 @@ type Feedback={rubric_id?:string|null;rubric_snapshot?:{id:string;title:string;m
 const field="mt-1 w-full rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-bg)] p-3 text-sm";
 const number=(n:number|string)=>Number(n).toLocaleString("pt-BR",{maximumFractionDigits:2});
 
-export default function MonitoringFeedbackFields({models,initial,modelsError,previousPrivateScore}:{models:MonitoringRubric[];initial?:Feedback|null;modelsError?:boolean;previousPrivateScore?:string|null}){
+export default function MonitoringFeedbackFields({models,initial,modelsError,previousPrivateScore,defaultTopic,preferredRubricId}:{models:MonitoringRubric[];initial?:Feedback|null;modelsError?:boolean;previousPrivateScore?:string|null;defaultTopic?:string|null;preferredRubricId?:string|null}){
  const historical=initial?.rubric_id&&Array.isArray(initial?.rubric_snapshot?.criteria)?{
   id:initial.rubric_id,title:initial.rubric_snapshot.title,max_score:initial.rubric_snapshot.max_score,
   instructions:initial.rubric_snapshot.instructions,rubric_criteria:initial.rubric_snapshot.criteria
  }:null;
  const choices=historical?[historical,...models.filter(m=>m.id!==historical.id)]:models;
- const [selected,setSelected]=useState(initial?.rubric_id||"");
+ const [selected,setSelected]=useState(initial?initial.rubric_id||"":choices.some(m=>m.id===preferredRubricId)?preferredRubricId!:"");
  const [published,setPublished]=useState(initial?.published??true);
  const [scores,setScores]=useState<Record<string,string>>(()=>Object.fromEntries((initial?.criterion_scores||[]).map(c=>[c.criterion_id,c.score!=null?String(c.score):""])));
  const [comments,setComments]=useState<Record<string,string>>(()=>Object.fromEntries((initial?.criterion_scores||[]).map(c=>[c.criterion_id,c.feedback||""])));
@@ -26,7 +26,7 @@ export default function MonitoringFeedbackFields({models,initial,modelsError,pre
   <legend className="px-2 text-base font-semibold text-emerald-700 dark:text-emerald-300">Devolutiva para o aluno</legend>
   <p className="text-sm text-[var(--rsa-muted)]">Ao disponibilizar, a nota e os comentários abaixo aparecem no histórico de redações do aluno, identificados como monitoria.</p>
   {previousPrivateScore&&!initial&&<p className="rounded-lg bg-[var(--rsa-accent-soft)] p-3 text-xs">Existe uma nota anterior interna ({previousPrivateScore}). Ela não será publicada automaticamente.</p>}
-  <label className="block text-sm font-medium">Tema ou título da redação (opcional)<input name="essay_title" maxLength={300} defaultValue={initial?.title??""} className={field}/></label>
+  <label className="block text-sm font-medium">Tema ou título da redação (opcional)<input name="essay_title" maxLength={300} defaultValue={initial?.title||defaultTopic||""} className={field}/></label>
   <label className="block text-sm font-medium">Tipo de correção<select name="rubric_id" value={selected} onChange={e=>setSelected(e.target.value)} className={field}>
    <option value="">Nota geral (sem competências)</option>
    {choices.map(m=><option key={m.id} value={m.id}>{m.title} · até {number(m.max_score)} pontos{historical?.id===m.id?" (modelo do registro)":""}</option>)}
