@@ -41,7 +41,7 @@ grant usage on schema auth,storage to authenticated;grant all on storage.objects
 `);
 for(const t of ['essay_credit_transactions','monitoring_wallet_transactions','monitoring_credit_transactions','mentorship_credit_transactions','accompaniment_wallet_transactions','private_lesson_wallet_transactions','interactive_monitoring_wallet_transactions'])await db.exec(`create table ${t}(id uuid primary key default gen_random_uuid(),student_id uuid,amount_delta integer,transaction_type text,description text,idempotency_key text unique,created_by uuid,session_id uuid)`);
 await db.exec(`create function public.book_monitoring_slot(uuid) returns uuid language sql as $$select null::uuid$$;`);
-for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql']){
+for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql','202612220004_essay_monitoring_history.sql']){
  try{await db.exec(await fs.readFile(new URL('../supabase/migrations/'+m,import.meta.url),'utf8'));console.log('Migration OK:',m)}catch(e){console.error('FAILED',m,e.message,e.detail,e.where);throw e}
 }
 const adminQuery=async(q,p=[])=>{await db.exec('reset role');return p.length?db.query(q,p):db.exec(q)};
@@ -83,5 +83,38 @@ await scalar('select public.student_change_accompaniment_booking($1,null)',[book
 await scalar('select public.student_change_mentorship_booking($1,false,null)',[id(11)]);
 await scalar('select public.student_change_lesson_request($1,null)',[id(40)]);
 await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from accompaniment_wallet_transactions where student_id=$1',[stu])),1);
+// Historical bookings stay available, do not consume more credits, and only the
+// original enabled corrector can write a single report. Mentor sees the grade.
+await adminQuery(`insert into monitoring_availability_slots(id,starts_at,ends_at,status,created_by,booked_by) values
+ ('${id(60)}',now()-interval '1 day',now()-interval '23 hours 30 minutes','booked','${corr}','${stu}'),
+ ('${id(61)}',now()-interval '2 days',now()-interval '47 hours 30 minutes','cancelled','${corr}','${stu}'),
+ ('${id(62)}',now()+interval '4 days',now()+interval '4 days 30 minutes','booked','${corr}','${stu}'),
+ ('${id(63)}',now()-interval '3 days',now()-interval '71 hours 30 minutes','booked','${mentor}','${stu}');`);
+const reportSql='select public.save_essay_monitoring_report($1,$2,$3,$4,$5,$6,$7)';
+const args=[id(60),stu,'Revisamos a tese','Desenvolver argumentos','Treinar conclusão',32,40];
+await login(corr);
+let recent=(await db.query('select * from public.list_essay_monitoring_history(0)')).rows;
+assert.deepEqual(recent.map(r=>r.id),[id(60)]);assert.equal(recent[0].report_id,null);
+assert.equal((await scalar('select public.get_essay_monitoring_report($1,$2)',[id(60),stu])).can_record,true);
+await assert.rejects(()=>scalar(reportSql,[id(62),...args.slice(1)]),/não iniciado/);
+await assert.rejects(()=>scalar(reportSql,[id(61),...args.slice(1)]),/inválido/);
+await assert.rejects(()=>scalar(reportSql,[id(63),...args.slice(1)]),/inválido/);
+await assert.rejects(()=>scalar(reportSql,[...args.slice(0,5),41,40]),/nota/);
+assert.equal(await scalar('select public.get_essay_monitoring_report($1,$2)',[id(60),other]),null);
+const reportId=await scalar(reportSql,args);
+assert.equal(await scalar(reportSql,[...args.slice(0,5),34,40]),reportId);
+recent=(await db.query('select * from public.list_essay_monitoring_history(0)')).rows;
+assert.equal(recent[0].report_id,reportId);assert.equal(Number(recent[0].score),34);
+profile=await scalar('select public.get_pedagogical_profile($1)',[stu]);assert.equal(profile.notes.filter(n=>n.monitoring_report).length,1);
+assert.equal(profile.encounters.find(e=>e.id===id(60)).status,'recorded');
+await login(mentor);profile=await scalar('select public.get_pedagogical_profile($1)',[stu]);
+assert.equal(profile.notes.find(n=>n.monitoring_report).score,34);assert.equal(profile.notes.find(n=>n.monitoring_report).score_max,40);
+await assert.rejects(()=>scalar(reportSql,args),/permissão/);
+await login(stu);await assert.rejects(()=>scalar(reportSql,args),/permissão/);
+await assert.rejects(()=>db.query('select * from public.list_essay_monitoring_history(0)'),/restrito/);
+assert.equal(await scalar('select public.get_essay_monitoring_report($1,$2)',[id(60),stu]),null);
+await assert.rejects(()=>db.query('select * from public.pedagogical_notes'),/permission denied/);
+await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),2);
+console.log('PASS: monitoring history, linked report, update, score scale, privacy, future/cancelled restrictions and untouched credits.');
 console.log('PASS: booking + refund + reschedule, PDF scope, private notes and assessment, reusable room access, mentorship/lesson cancel.');
 await db.close();

@@ -11,3 +11,24 @@ export async function addPedagogicalNote(fd:FormData){
  revalidatePath("/profissional/aluno/"+id);
  redirect("/profissional/aluno/"+id+"?tab=prontuario&saved=1");
 }
+
+export async function saveEssayMonitoringReport(fd:FormData){
+ const s=await createSupabaseServerClient();
+ const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const id=String(fd.get("student_id")||"");
+ const booking=String(fd.get("booking_id")||"");
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f-]{36}$/i.test(booking))throw new Error("Atendimento inválido.");
+ const url="/profissional/aluno/"+id+"?tab=prontuario&service=essay&booking="+booking;
+ const scoreText=String(fd.get("score")||"").trim().replace(",",".");
+ const maxText=String(fd.get("score_max")||"").trim().replace(",",".");
+ const score=scoreText===""?null:Number(scoreText);
+ const max=score===null?null:Number(maxText);
+ if(score!==null&&(!Number.isFinite(score)||max===null||!Number.isFinite(max)||max<=0||max>1000000||score<0||score>max))redirect(url+"&reportError=score");
+ const {error}=await s.rpc("save_essay_monitoring_report",{target_student:id,target_booking:booking,
+  target_observations:String(fd.get("observations")||""),target_improvements:String(fd.get("improvements")||""),
+  target_next_steps:String(fd.get("next_steps")||""),target_score:score,target_score_max:max});
+ if(error)redirect(url+"&reportError=save");
+ revalidatePath("/profissional/aluno/"+id);
+ revalidatePath("/corrector/monitoria");
+ redirect(url+"&saved=1");
+}

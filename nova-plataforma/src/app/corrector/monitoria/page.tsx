@@ -17,6 +17,18 @@ type ManagedSlot = {
   cancellation_reason: string | null;
 };
 
+type RecentAttendance = {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  booked_by: string;
+  student_name: string | null;
+  report_id: string | null;
+  score: number | null;
+  score_max: number | null;
+  recorded_at: string | null;
+};
+
 function dateLabel(value: string) {
   return new Date(value).toLocaleString("pt-BR", {
     timeZone: "America/Recife", weekday: "long", day: "2-digit",
@@ -27,7 +39,7 @@ function dateLabel(value: string) {
 export default async function CorrectorMonitoringPage({
   searchParams
 }: {
-  searchParams: Promise<{ updated?: string }>;
+  searchParams: Promise<{ updated?: string; historyPage?: string }>;
 }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -36,6 +48,9 @@ export default async function CorrectorMonitoringPage({
   const { data: correctorAccess } = await supabase.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle();
   if (!profile || !correctorAccess?.is_enabled) redirect("/");
 
+  const params = await searchParams;
+  const pageValue = Number(params.historyPage || "1");
+  const historyPage = Number.isSafeInteger(pageValue) && pageValue > 0 ? Math.min(pageValue, 100000) : 1;
   const start = new Date();
   const end = new Date();
   end.setDate(end.getDate() + 60);
@@ -48,7 +63,9 @@ export default async function CorrectorMonitoringPage({
   const booked = upcoming.filter(slot => slot.status === "booked");
   const available = upcoming.filter(slot => slot.status === "available");
   const cancelled = slots.filter(slot => slot.status === "cancelled");
-  const params = await searchParams;
+  const {data:rawHistory,error:historyError} = await supabase.rpc("list_essay_monitoring_history", {target_offset:(historyPage-1)*20});
+  const history = (rawHistory || []) as RecentAttendance[];
+  const recent = history.slice(0,20);
   const {data:room}=await supabase.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","essay").maybeSingle();
   const pdfs=new Map(await Promise.all(booked.map(async slot=>{
     const {data:path}=await supabase.rpc("monitoring_pdf_path",{target_slot_id:slot.id});
@@ -74,6 +91,28 @@ export default async function CorrectorMonitoringPage({
         <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Reservas recebidas</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{booked.length}</p><p className="mt-1 text-xs text-[#879187]">Alunos que já marcaram.</p></article>
         <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Horários livres</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{available.length}</p><p className="mt-1 text-xs text-[#879187]">Disponibilizados, mas ainda sem reserva.</p></article>
         <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-sm text-[#68756d]">Cancelamentos registrados</p><p className="mt-2 text-3xl font-semibold text-[#174638]">{cancelled.length}</p><p className="mt-1 text-xs text-[#879187]">Histórico dos últimos 60 dias.</p></article>
+      </section>
+
+      <section id="atendimentos-recentes" className="mt-10 scroll-mt-6">
+        <h2 className="text-xl font-semibold text-[#174638]">Atendimentos recentes</h2>
+        <p className="mt-1 text-sm text-[#68756d]">Acesse as monitorias que já começaram, registre as notas e mantenha o histórico de cada aluno atualizado.</p>
+        {historyError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar o histórico de atendimentos. Tente novamente.</p> : recent.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Nenhum atendimento nesta página do histórico.</p> :
+          <div className="mt-4 space-y-3">{recent.map(slot=><article key={slot.id} className="rounded-2xl border border-[#dce5dc] bg-white p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><h3 className="text-lg font-semibold text-[#174638]">{slot.student_name || "Aluno sem nome cadastrado"}</h3><p className="mt-1 text-sm capitalize text-[#68756d]">{dateLabel(slot.starts_at)}</p>
+                {slot.report_id && <p className="mt-2 text-sm font-semibold">{slot.score !== null ? "Nota da monitoria: "+slot.score+"/"+slot.score_max : "Registro salvo sem nota"}</p>}
+              </div>
+              <span className={"rounded-full px-3 py-1 text-xs font-semibold "+(slot.report_id?"bg-[#e7f1e9] text-[#315e49]":"bg-amber-50 text-amber-800")}>{slot.report_id?"Registro salvo":new Date(slot.ends_at)>start?"Em horário de atendimento":"Registro pendente"}</span>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Link href={"/profissional/aluno/"+slot.booked_by+"?tab=prontuario&service=essay&booking="+slot.id} className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Abrir prontuário</Link>
+              {slot.report_id && slot.recorded_at && <span className="text-xs text-[#68756d]">Última atualização: {dateLabel(slot.recorded_at)}</span>}
+            </div>
+          </article>)}</div>}
+        {(historyPage>1 || history.length>20) && <nav aria-label="Páginas dos atendimentos" className="mt-4 flex flex-wrap gap-3 text-sm font-semibold">
+          {historyPage>1 && <Link href={"/corrector/monitoria?historyPage="+(historyPage-1)+"#atendimentos-recentes"} className="rounded-lg border bg-white px-4 py-2">Mais recentes</Link>}
+          {history.length>20 && <Link href={"/corrector/monitoria?historyPage="+(historyPage+1)+"#atendimentos-recentes"} className="rounded-lg border bg-white px-4 py-2">Atendimentos anteriores</Link>}
+        </nav>}
       </section>
 
       <section className="mt-10">
