@@ -1,94 +1,135 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import {useFormStatus} from "react-dom";
+import { usePathname } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, ChevronsUpDown, ClipboardList, GraduationCap, House, LayoutList, LifeBuoy, LogIn, LogOut, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, PenLine, Settings, Sun, UserRoundPlus, UsersRound, Wallet, History, Bell, BriefcaseBusiness, Layers, ArrowLeftRight, X, type LucideIcon } from "lucide-react";
 import { signOut } from "@/app/actions";
+import { activeNavHref, type NavGroup, type NavIcon, type NavItem } from "@/lib/platform-navigation";
 
-type Item = { label: string; href: string; icon: string };
-type Group = { title: string; items: Item[] };
-
-function AccountExit({label,collapsed,icon}:{label:string;collapsed:boolean;icon:string}){
- const {pending}=useFormStatus();
- return <button type="submit" disabled={pending} title={label} className="rsa-account-link w-full rounded-lg px-3 py-2 text-left text-sm disabled:opacity-60">{pending?"Saindo…":collapsed?icon:icon+" "+label}</button>;
+const icons:Record<NavIcon,LucideIcon>={
+ home:House,book:BookOpen,questions:LayoutList,write:PenLine,calendar:CalendarDays,students:GraduationCap,people:UsersRound,study:GraduationCap,wallet:Wallet,chat:MessageCircle,bell:Bell,support:LifeBuoy,settings:Settings,"sign-in":LogIn,"user-plus":UserRoundPlus,history:History,chart:ChartNoAxesCombined,clipboard:ClipboardList,briefcase:BriefcaseBusiness,layers:Layers,
+};
+const roleNames:Record<string,string>={admin:"Administração",student:"Área do aluno",corrector:"Corretor de redações",instructor:"Instrutor",mentor:"Mentor",guest:"Visitante"};
+const countLabel=(n:number)=>n>99?"99+":String(n);
+function Icon({name,size=18}:{name:NavIcon;size?:number}){const C=icons[name];return <C size={size} strokeWidth={1.8} aria-hidden/>;}
+function LogoutButton({switchAccount=false}:{switchAccount?:boolean}){
+ const {pending}=useFormStatus();const C=switchAccount?ArrowLeftRight:LogOut;
+ return <button type="submit" disabled={pending} className={"rsa-nav-account-option"+(switchAccount?"":" rsa-nav-exit")}><C size={16} strokeWidth={1.8} aria-hidden/><span>{pending?"Saindo…":switchAccount?"Trocar conta":"Sair da conta"}</span></button>;
 }
-export default function PlatformSidebarClient({ children, name, role, groups }: {
-  children: React.ReactNode; name: string; role: string; groups: Group[];
-}) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  useEffect(() => {
-    const saved = window.localStorage.getItem("rsa-theme");
-    const next = saved === "light" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-  }, []);
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("rsa-theme", next);
+function AccountMenu({name,role,collapsed,accountOpen,onOpen,theme,onTheme,onNavigate}:{name:string;role:string;collapsed:boolean;accountOpen:boolean;onOpen:()=>void;theme:"light"|"dark";onTheme:(v:"light"|"dark")=>void;onNavigate:()=>void}){
+ const initial=name.trim().split(/\s+/).slice(0,2).map(t=>t[0]?.toUpperCase()).join("")||"R";
+ return <footer className="rsa-nav-footer">
+  {collapsed?<button type="button" className="rsa-nav-rail-theme" onClick={()=>onTheme(theme==="light"?"dark":"light")} title={theme==="light"?"Modo escuro":"Modo claro"} aria-label={theme==="light"?"Ativar modo escuro":"Ativar modo claro"}>{theme==="light"?<Moon size={19} strokeWidth={1.8}/>:<Sun size={19} strokeWidth={1.8}/>}</button>:<div className="rsa-nav-theme-switch" role="group" aria-label="Tema da plataforma">
+   <button type="button" onClick={()=>onTheme("light")} aria-pressed={theme==="light"}><Sun size={15} strokeWidth={1.8}/> Claro</button>
+   <button type="button" onClick={()=>onTheme("dark")} aria-pressed={theme==="dark"}><Moon size={15} strokeWidth={1.8}/> Escuro</button>
+  </div>}
+  {role!=="guest"&&<div className="rsa-nav-account">
+    {accountOpen&&!collapsed&&<div className="rsa-nav-account-menu">
+      <Link href="/conta" className="rsa-nav-account-option" onClick={onNavigate}><Settings size={16} strokeWidth={1.8} aria-hidden/><span>Informações da conta</span></Link>
+      <form action={signOut}><LogoutButton switchAccount/></form>
+      <div className="rsa-nav-account-divider"/>
+      <form action={signOut}><LogoutButton/></form>
+    </div>}
+    <button type="button" className="rsa-nav-account-trigger" aria-label="Opções da conta" aria-expanded={accountOpen&&!collapsed} title={collapsed?name:undefined} onClick={onOpen}>
+      <span className="rsa-nav-avatar" aria-hidden>{initial}</span>{!collapsed&&<><span className="rsa-nav-account-text"><strong>{name}</strong><span>{roleNames[role]||"Área profissional"}</span></span><ChevronsUpDown size={15} strokeWidth={1.7} className="rsa-nav-account-chevron" aria-hidden/></>}
+    </button>
+  </div>}
+ </footer>;
+}
+export default function PlatformSidebarClient({children,name,role,groups}:{children:React.ReactNode;name:string;role:string;groups:NavGroup[]}){
+ const pathname=usePathname();
+ const activeHref=activeNavHref(groups,pathname);
+ const activeGroup=groups.find(g=>!g.direct&&g.items.some(i=>i.href===activeHref))?.id;
+ const [expandedGroup,setExpandedGroup]=useState<string|undefined>(activeGroup);
+ const [open,setOpen]=useState(false);
+ const [collapsed,setCollapsed]=useState(false);
+ const [accountOpen,setAccountOpen]=useState(false);
+ const [theme,setTheme]=useState<"light"|"dark">("light");
+ const mobileTrigger=useRef<HTMLButtonElement>(null);
+ const drawerRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  let next:"light"|"dark"="light";
+  try{next=window.localStorage.getItem("rsa-theme")==="dark"?"dark":"light";}catch{}
+  setTheme(next);document.documentElement.dataset.theme=next;
+ },[]);
+ useEffect(()=>{setExpandedGroup(activeGroup);setAccountOpen(false);setOpen(false);},[pathname,activeGroup]);
+ useEffect(()=>{
+  if(!open&&!accountOpen)return;
+  const onKey=(event:KeyboardEvent)=>{
+   if(event.key==="Escape"){if(accountOpen)setAccountOpen(false);else{setOpen(false);mobileTrigger.current?.focus();}}
+   if(event.key==="Tab"&&open&&drawerRef.current){
+    const focusables=Array.from(drawerRef.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled])")).filter(e=>e.getClientRects().length>0);
+    const first=focusables[0],last=focusables[focusables.length-1];
+    if(first&&last){if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
+   }
   };
-  const homeRoute = pathname === "/";
-  const publicRoute = ["/login", "/cadastro", "/recuperar-senha", "/redefinir-senha"].includes(pathname) || pathname.startsWith("/planos");
-  const show = !publicRoute && (homeRoute || pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta") || pathname.startsWith("/atendimento") || pathname.startsWith("/mensagens") || pathname.startsWith("/notificacoes") || pathname.startsWith("/monitoria-interativa"));
-  if (!show) return <>{children}</>;
-
-  const sidebar = (
-    <aside className={`rsa-sidebar h-full shrink-0 overflow-y-auto border-r p-5 ${collapsed ? "rsa-sidebar-collapsed" : ""}`}>
-      <div className="mb-5 flex items-center justify-between gap-2">
-        {!collapsed ? <span className="px-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-500">Menu</span> : <span className="sr-only">Menu</span>}
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"} title={theme === "dark" ? "Modo claro" : "Modo escuro"} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">{theme === "dark" ? "☀" : "☾"}{!collapsed ? <span className="ml-2 text-xs">{theme === "dark" ? "Modo claro" : "Modo escuro"}</span> : null}</button>
-          <button type="button" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"} aria-expanded={!collapsed} title={collapsed ? "Expandir menu" : "Recolher menu"} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white">{collapsed ? "»" : "«"}</button>
-        </div>
-      </div>
-      <Link href="/" prefetch={false} className="mb-8 flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
-        <img src="/logo-redacoes.svg" alt="" className="h-10 w-10 rounded-xl object-contain" />
-        {!collapsed ? <span className="text-sm font-bold tracking-wide rsa-brand">REDAÇÕES S.A.</span> : null}
-      </Link>
-      <div className={`mb-6 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 ${collapsed ? "hidden" : ""}`}>
-        <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-slate-400">Ambiente atual</p>
-        <p className="mt-1 text-sm font-semibold rsa-brand">{role === "admin" ? "Administração" : role === "student" ? "Área do aluno" : role === "corrector" ? "Correção de redações" : role === "instructor" ? "Área do instrutor" : role === "mentor" ? "Área do mentor" : "Área profissional"}</p>
-        <p className="mt-1 truncate text-xs text-slate-400">{name}</p>
-      </div>
-      {role!=="guest"&&<div className="mb-5 space-y-1 border-b border-[var(--rsa-line)] pb-4">
-        <Link href="/conta" onClick={()=>setOpen(false)} title="Informações da conta" className="rsa-account-link block rounded-lg px-3 py-2 text-sm">{collapsed?"⚙":"⚙ Informações da conta"}</Link>
-        <form action={signOut}><AccountExit label="Trocar conta" collapsed={collapsed} icon="⇄"/></form>
-        <form action={signOut}><AccountExit label="Sair da conta" collapsed={collapsed} icon="↪"/></form>
-      </div>}
-      <nav className="space-y-6">
-        {groups.map(group => <section key={group.title}>
-          {!collapsed ? <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">{group.title}</p> : null}
-          <div className="space-y-1">
-            {group.items.map(item => {
-              const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
-              return <Link key={item.href} href={item.href} prefetch={false} onMouseEnter={() => router.prefetch(item.href)} onFocus={() => router.prefetch(item.href)} onClick={() => setOpen(false)}
-                aria-current={active?"page":undefined} title={collapsed ? item.label : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${collapsed ? "justify-center" : ""} ${active ? "bg-[#477b91] text-white shadow-lg shadow-black/10" : "text-slate-300 hover:bg-white/[.07] hover:text-white"}`}>
-                <span className="w-5 text-center text-base opacity-90">{item.icon}</span>{!collapsed ? <span>{item.label}</span> : null}
-              </Link>;
-            })}
-          </div>
-        </section>)}
-      </nav>
-    </aside>
-  );
-
-  return <div className={`rsa-platform-shell min-h-screen ${collapsed && !homeRoute ? "rsa-shell-collapsed" : ""}`}>
-    <div className={`rsa-sidebar-desktop ${homeRoute ? "rsa-home-sidebar-desktop" : ""}`}>{sidebar}</div>
-    <div className={`rsa-mobile-topbar ${homeRoute ? "rsa-home-sidebar-trigger" : ""}`}>
-      <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open} className="rounded-xl border border-white/15 px-3 py-2 text-white transition hover:bg-white/10">☰</button>
-      <span className="text-sm font-bold tracking-wide rsa-brand">{homeRoute ? "MENU DA PLATAFORMA" : "REDAÇÕES S.A."}</span>
-      <span className="w-10" />
-    </div>
-    {open ? <div className="rsa-mobile-overlay" onClick={() => setOpen(false)}>
-      <div className="rsa-mobile-sidebar-panel h-full" onClick={e => e.stopPropagation()}>{sidebar}</div>
-      <button type="button" aria-label="Fechar menu" onClick={() => setOpen(false)} className="absolute right-4 top-4 rounded-full bg-[#203b4c] px-3 py-2 text-white">✕</button>
-    </div> : null}
-    <div className="rsa-sidebar-main">{children}</div>
-  </div>;
+  const onPointer=(event:PointerEvent)=>{if(accountOpen&&event.target instanceof Element&&!event.target.closest(".rsa-nav-account"))setAccountOpen(false);};
+  document.addEventListener("keydown",onKey);document.addEventListener("pointerdown",onPointer);
+  return()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",onPointer)};
+ },[open,accountOpen]);
+ useEffect(()=>{
+  if(!open)return;
+  const original=document.body.style.overflow;document.body.style.overflow="hidden";
+  drawerRef.current?.querySelector<HTMLElement>("button")?.focus();
+  const mq=window.matchMedia("(min-width: 1024px)");
+  const onResize=()=>{if(mq.matches&&pathname!=="/")setOpen(false);};
+  mq.addEventListener("change",onResize);
+  return()=>{document.body.style.overflow=original;mq.removeEventListener("change",onResize);};
+ },[open,pathname]);
+ const changeTheme=(next:"light"|"dark")=>{setTheme(next);document.documentElement.dataset.theme=next;try{window.localStorage.setItem("rsa-theme",next);}catch{}};
+ const closeMenu=()=>{setOpen(false);setAccountOpen(false);};
+ const homeRoute=pathname==="/";
+ const publicRoute=["/login","/cadastro","/recuperar-senha","/redefinir-senha"].includes(pathname)||pathname.startsWith("/planos");
+ const show=!publicRoute&&(homeRoute||["/admin","/student","/corrector","/instructor","/mentor","/professor","/profissional","/acompanhamento-monitor","/conta","/atendimento","/mensagens","/notificacoes","/monitoria-interativa"].some(v=>pathname===v||pathname.startsWith(v+"/")));
+ if(!show)return <>{children}</>;
+ const navLink=(it:NavItem,rail:boolean,nested=false)=>(
+  <Link key={it.href} href={it.href} prefetch={false} onClick={closeMenu} aria-current={activeHref===it.href?"page":undefined} title={rail?it.label:undefined} aria-label={rail?it.label:undefined}
+   className={"rsa-nav-row"+(nested?" rsa-nav-child":"")}>
+   {nested?<span className="rsa-nav-child-dot" aria-hidden/>:it.icon?<Icon name={it.icon}/>:null}
+   {!rail&&<span className="rsa-nav-label">{it.label}</span>}
+   {!!it.count&&<span className="rsa-nav-badge" aria-label={it.count+" não lidas"}>{countLabel(it.count)}</span>}
+  </Link>
+ );
+ const sidebar=(mobile=false)=>{
+  const rail=!mobile&&collapsed;
+  return <aside className={"rsa-sidebar rsa-nav-v2"+(rail?" rsa-nav-rail":"")}>
+   <div className="rsa-nav-header">
+    <Link href="/" prefetch={false} className="rsa-nav-brand" aria-label="Redações S.A. — início" onClick={closeMenu}>
+     <img src="/logo-redacoes.svg" alt="" width="35" height="35" />
+     {!rail&&<span className="rsa-nav-brand-text"><strong>Redações S.A.</strong><span>{roleNames[role]||"Área profissional"}</span></span>}
+    </Link>
+    {mobile?<button type="button" className="rsa-nav-icon-button rsa-nav-header-toggle" aria-label="Fechar menu" onClick={()=>{closeMenu();mobileTrigger.current?.focus();}}><X size={19}/></button>:<button type="button" className="rsa-nav-icon-button rsa-nav-header-toggle" onClick={()=>{setCollapsed(v=>!v);setAccountOpen(false);}} aria-label={rail?"Expandir barra lateral":"Recolher barra lateral"} aria-expanded={!rail} title={rail?"Expandir menu":"Recolher menu"}>{rail?<PanelLeftOpen size={18} strokeWidth={1.7}/>:<PanelLeftClose size={18} strokeWidth={1.7}/>}</button>}
+   </div>
+   <nav aria-label="Navegação da plataforma" className="rsa-nav-content">
+    {groups.map(g=>{
+     if(g.direct)return navLink(g.items[0],rail);
+     const isOpen=expandedGroup===g.id&&!rail;const hasActive=g.items.some(it=>it.href===activeHref);const count=g.items.reduce((sum,it)=>sum+(it.count||0),0);
+     return <div className="rsa-nav-group" key={g.id}>
+       <button type="button" title={rail?g.title:undefined} className="rsa-nav-row rsa-nav-group-trigger" data-active={hasActive||undefined} aria-expanded={isOpen} aria-label={rail?g.title:undefined} aria-controls={(mobile?"mobile":"desktop")+"-group-"+g.id}
+        onClick={()=>{if(rail){setCollapsed(false);setExpandedGroup(g.id);}else setExpandedGroup(v=>v===g.id?undefined:g.id);}}>
+        <Icon name={g.icon}/>{!rail&&<span className="rsa-nav-label">{g.title}</span>}
+        {!!count&&<span className="rsa-nav-badge" aria-label={count+" não lidas"}>{countLabel(count)}</span>}
+        {!rail&&<ChevronDown size={15} strokeWidth={1.7} className="rsa-nav-chevron" data-open={isOpen||undefined} aria-hidden/>}
+       </button>
+       <div className="rsa-nav-children" id={(mobile?"mobile":"desktop")+"-group-"+g.id} hidden={!isOpen}>{isOpen&&g.items.map(it=>navLink(it,false,true))}</div>
+     </div>
+    })}
+   </nav>
+   <AccountMenu name={name} role={role} collapsed={rail} accountOpen={accountOpen} onOpen={()=>{if(rail){setCollapsed(false);setAccountOpen(true);}else setAccountOpen(v=>!v);}} theme={theme} onTheme={changeTheme} onNavigate={closeMenu}/>
+  </aside>;
+ };
+ return <div className={"rsa-platform-shell rsa-shell-v2 min-h-screen"+(collapsed&&!homeRoute?" rsa-shell-collapsed":"")+(homeRoute?" rsa-shell-home":"")}>
+  <div className={"rsa-sidebar-desktop"+(homeRoute?" rsa-home-sidebar-desktop":"")}>{sidebar()}</div>
+  <div className={"rsa-mobile-topbar"+(homeRoute?" rsa-home-sidebar-trigger":"")}>
+   <button ref={mobileTrigger} type="button" onClick={()=>{setOpen(true);setAccountOpen(false);}} aria-label="Abrir menu" aria-expanded={open} className="rsa-nav-icon-button rsa-nav-mobile-toggle"><Menu size={22} strokeWidth={1.8}/></button>
+   <span className="rsa-mobile-brand"><img src="/logo-redacoes.svg" alt="" width="25" height="25"/> Redações S.A.</span>
+   <button type="button" onClick={()=>changeTheme(theme==="light"?"dark":"light")} className="rsa-nav-icon-button rsa-nav-mobile-theme" aria-label={theme==="light"?"Ativar modo escuro":"Ativar modo claro"}>{theme==="light"?<Moon size={19}/>:<Sun size={19}/>}</button>
+  </div>
+  {open&&<div className="rsa-mobile-overlay" onClick={()=>{closeMenu();mobileTrigger.current?.focus();}}>
+   <div ref={drawerRef} className="rsa-mobile-sidebar-panel" role="dialog" aria-modal="true" aria-label="Menu da plataforma" onClick={e=>e.stopPropagation()}>{sidebar(true)}</div>
+  </div>}
+  <div className="rsa-sidebar-main">{children}</div>
+ </div>;
 }
