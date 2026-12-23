@@ -383,3 +383,11 @@ html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch {backgroun
 html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-brand-choice {background:transparent!important;color:var(--rsa-text)!important;box-shadow:none!important;}
 html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-brand-choice[data-active="true"] {background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;}
 html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-brand-choice[data-active="false"]:hover {background:var(--rsa-accent-soft)!important;}
+
+@media (max-width:420px){
+ html[data-theme] body .rsa-marketing-navigation {display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;}
+ html[data-theme] body .rsa-marketing-navigation > [data-brand] {flex-direction:row;justify-self:start;gap:6px;min-width:0;}
+ html[data-theme] body .rsa-marketing-navigation > [data-brand] span {font-size:12px;}
+ html[data-theme] body .rsa-marketing-navigation > .rsa-brand-switch {grid-column:1/-1;grid-row:2;justify-content:center;width:100%;}
+ html[data-theme] body .rsa-marketing-navigation > :last-child {justify-self:end;}
+}

@@ -28,7 +28,7 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b2238]/95 px-3 py-3 text-white backdrop-blur-xl sm:px-4">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4">
+      <nav className="rsa-marketing-navigation mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4">
         <MarketingIdentity active={active} generalHref={user?platformHref:"/mentoria"}/>
         <div className="hidden items-center gap-5 text-sm text-slate-300 md:flex">
           <Link href="/planos" className="hover:text-white">Planos</Link>
