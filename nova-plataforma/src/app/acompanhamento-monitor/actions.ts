@@ -116,3 +116,26 @@ export async function saveAccompanimentMeeting(formData: FormData) {
   revalidatePath("/acompanhamento-monitor");
   revalidatePath("/student/acompanhamento");
 }
+
+export async function saveFeedbackForm(_previous: { error?: string; success?: string }, formData: FormData) {
+  try {
+    await updateAccompanimentBooking(formData);
+    return { success: "Devolutiva salva." };
+  } catch (error) {
+    // Preserve Next's authentication redirects.
+    const { unstable_rethrow } = await import("next/navigation");
+    unstable_rethrow(error);
+    return { error: error instanceof Error ? error.message : "Não foi possível salvar a devolutiva." };
+  }
+}
+
+export async function saveMeetingForm(_previous: { error?: string; success?: string }, formData: FormData) {
+  try {
+    await saveAccompanimentMeeting(formData);
+    return { success: "Link salvo." };
+  } catch (error) {
+    const { unstable_rethrow } = await import("next/navigation");
+    unstable_rethrow(error);
+    return { error: error instanceof Error ? error.message : "Não foi possível salvar o link." };
+  }
+}

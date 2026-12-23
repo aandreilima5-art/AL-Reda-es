@@ -1,32 +1,155 @@
 import Link from "next/link";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, FileText, History, ListChecks, Search, Video } from "lucide-react";
 import StartSession from "@/components/pedagogy/start-session";
+import DisclosureSection from "@/components/pedagogy/disclosure-section";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { bookingDate, bookingGroup, matchesStudent, organizeBookings, studentName, type MonitorBooking } from "@/lib/simulado-monitor-dashboard";
 import AccompanimentCalendar from "./calendar";
-import { updateAccompanimentBooking, saveAccompanimentMeeting } from "./actions";
+import { FeedbackForm, MeetingForm } from "./booking-forms";
 
-export default async function AccompanimentMonitorPage() {
-  const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) redirect("/login");
-  const [{data:profile},{data:access}] = await Promise.all([
-    supabase.from("profiles").select("full_name").eq("id",user.id).single(),
-    supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
+const root = "/acompanhamento-monitor";
+const secondary = "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--rsa-accent-soft)]";
+const primary = "rsa-action inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold";
+const bookingFields = "id,student_id,status,student_notes,monitor_feedback,score,simulado_path,corrected_file_path,created_at,profiles!accompaniment_bookings_student_id_fkey(full_name),accompaniment_availability_slots(starts_at,ends_at)";
+const labels = {
+  pending: ["Registro pendente", "bg-amber-50"],
+  upcoming: ["Agendado", "bg-[var(--rsa-accent-soft)] text-[var(--rsa-link)]"],
+  completed: ["Concluído", "bg-green-50"],
+  cancelled: ["Cancelado", "bg-[var(--rsa-surface-2)] text-[var(--rsa-muted)]"],
+} as const;
+type Params = { tab?: string; q?: string; status?: string; page?: string };
+type BookingFiles = { original: string | null; corrected: string | null };
+function href(params: Params) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => { if (value) query.set(key, value); });
+  return root + (query.size ? "?" + query.toString() : "");
+}
+
+function Status({booking, now}: {booking: MonitorBooking; now: number}) {
+  const [label, styling] = labels[bookingGroup(booking, now)];
+  return <span className={"inline-flex shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold " + styling}>{label}</span>;
+}
+
+function BookingContent({booking: b, files, meeting, room, canConfigure, hasDiagnostic}: {
+  booking: MonitorBooking; files: BookingFiles; meeting?: string; room?: string | null; canConfigure: boolean; hasDiagnostic: boolean;
+}) {
+  const scheduled = b.status === "scheduled";
+  return <div className="space-y-3">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      {b.simulado_path ? files.original ? <a href={files.original} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-[var(--rsa-link)] underline underline-offset-2"><FileText size={15}/> Simulado enviado</a> : <span className="text-[var(--rsa-muted)]">Arquivo enviado · link indisponível</span> : <span className="flex items-center gap-1.5 text-[var(--rsa-muted)]"><FileText size={15}/> Sem arquivo anexado</span>}
+      {b.corrected_file_path && (files.corrected ? <a href={files.corrected} target="_blank" rel="noreferrer" className="font-semibold text-[var(--rsa-link)] underline underline-offset-2">Arquivo corrigido</a> : <span className="text-[var(--rsa-muted)]">Arquivo corrigido registrado</span>)}
+      {b.score !== null && <span className="font-semibold">Nota: {b.score}/1000</span>}
+      {hasDiagnostic && <span className="flex items-center gap-1.5 text-[var(--rsa-success)]"><ClipboardCheck size={16}/> Diagnóstico registrado</span>}
+    </div>
+    {b.student_notes && <div className="rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface-2)] px-3.5 py-3 text-sm"><p className="text-xs font-semibold text-[var(--rsa-muted)]">Observações do aluno</p><p className="mt-1 whitespace-pre-wrap break-words">{b.student_notes}</p></div>}
+    {b.status !== "cancelled" && <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={root + "/correcao/" + b.id} className={primary}><ClipboardCheck size={17}/>{hasDiagnostic || !scheduled ? "Abrir correção e diagnóstico" : "Corrigir simulado"}</Link>
+        <StartSession studentId={b.student_id} service="simulado" bookingId={b.id} meeting={scheduled ? meeting || room : undefined} compact />
+      </div>
+      <FeedbackForm id={b.id} score={b.score} feedback={b.monitor_feedback} correctedFile={!!b.corrected_file_path} correctedUrl={files.corrected} completed={!scheduled}/>
+      {scheduled && canConfigure && <MeetingForm id={b.id} meeting={meeting || ""} hasDefault={!!room}/>}
+    </>}
+    {b.status === "cancelled" && b.monitor_feedback && <div className="rounded-xl bg-[var(--rsa-surface-2)] p-3 text-sm whitespace-pre-wrap break-words">{b.monitor_feedback}</div>}
+  </div>;
+}
+
+export default async function AccompanimentMonitorPage({searchParams}: {searchParams: Promise<Params>}) {
+  const supabase = await createSupabaseServerClient();
+  const { data: {user} } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const [{data: profile}, {data: access}] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", user.id).single(),
+    supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
   ]);
-  if(!access || access.is_enabled !== true) redirect("/");
-  const {data:bookings,error}=await supabase.from("accompaniment_bookings")
-    .select("id,student_id,status,student_notes,monitor_feedback,score,simulado_path,corrected_file_path,created_at,profiles!accompaniment_bookings_student_id_fkey(full_name),accompaniment_availability_slots(starts_at,ends_at)")
-    .eq("monitor_id",user.id).order("created_at",{ascending:false});
-  const {data:meetingLinks,error:meetingError}=await supabase.from("simulado_meeting_links").select("booking_id,meeting_url").eq("monitor_id",user.id);
-  const {data:room}=await supabase.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","simulado").maybeSingle();
-  const meetingByBooking=new Map<string,string>((meetingLinks||[]).map(m=>[m.booking_id,m.meeting_url]));
-  const fileUrls = new Map(await Promise.all((bookings || []).map(async (b:any) => {
-    if (!b.simulado_path) return [b.id, null] as const;
-    const { data } = await supabase.storage.from("simulado-acompanhamento").createSignedUrl(b.simulado_path, 3600);
-    return [b.id, data?.signedUrl || null] as const;
-  })));
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/acompanhamento-monitor" className="text-sm font-semibold text-[#174638]">Mentoria S.A. · Área profissional</Link><div className="flex items-center gap-4"><Link href="/acompanhamento-monitor/provas" className="rounded-lg bg-[#174638] px-3 py-2 text-sm font-semibold text-white">Banco de provas</Link><Link href="/monitoria-interativa" className="text-sm font-semibold text-[#7656a8]">Monitoria interativa</Link><Link href="/admin/acompanhamento" className="text-sm text-[#547365]">Administração</Link></div></div></header>
-    <div className="mx-auto max-w-7xl px-6 py-10"><p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Monitor de simulados</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Olá, {profile?.full_name||"monitor"}.</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Libere seus horários de consulta de desempenho. Cadastre e classifique provas no banco e publique diagnósticos a partir dos cartões-resposta. Os agendamentos consomem créditos de acompanhamento dos alunos, sem afetar as demais carteiras.</p><Link href="/profissional/salas" className="mt-4 inline-block rounded-lg border px-4 py-2 text-sm font-semibold">Configurar sala do Google Meet</Link><AccompanimentCalendar/>
-      <section className="mt-12"><h2 className="text-xl font-semibold text-[#174638]">Solicitações e atendimentos</h2>{error?<p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error.message}</p>:!bookings?.length?<p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Nenhum aluno agendou atendimento ainda.</p>:<div className="mt-4 space-y-3">{bookings.map((b:any)=><article key={b.id} className="rounded-2xl border border-[#e1e7df] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-[#174638]">{b.profiles?.full_name||"Aluno"}</h3><span className="text-xs text-[#68756d]">{b.accompaniment_availability_slots?.starts_at?new Date(b.accompaniment_availability_slots.starts_at).toLocaleString("pt-BR",{timeZone:"America/Recife"}):"Horário"}</span></div><p className="mt-1 text-xs text-[#879187]">Status: {b.status}</p>{b.simulado_path?<a href={fileUrls.get(b.id) || "#"} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-[#477763] underline">Abrir arquivo do simulado enviado</a>:<p className="mt-3 text-xs text-amber-700">O aluno não anexou um arquivo.</p>}{b.student_notes?<p className="mt-3 whitespace-pre-wrap text-sm text-[#53645a]">{b.student_notes}</p>:null}{!meetingError&&b.status==="scheduled"?<form action={saveAccompanimentMeeting} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl bg-[#f3f6f1] p-3"><input type="hidden" name="booking_id" value={b.id}/><label className="min-w-[180px] flex-1 text-xs font-medium">Link da consulta de desempenho (opcional)<input type="url" name="meeting_url" defaultValue={meetingByBooking.get(b.id)||""} placeholder="https://meet.google.com/..." className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm"/></label><button className="rounded-lg border bg-white px-3 py-2 text-xs font-semibold">Salvar link</button></form>:null}{b.status!=="cancelled"?<StartSession studentId={b.student_id} service="simulado" bookingId={b.id} meeting={b.status==="scheduled"?(meetingByBooking.get(b.id)||room?.meeting_url):undefined}/>:null}{b.status!=="cancelled"?<Link href={"/acompanhamento-monitor/correcao/"+b.id} className="mt-3 block w-fit rounded-lg bg-[#174638] px-4 py-2 text-sm font-semibold text-white">Corrigir cartão-resposta / diagnóstico</Link>:null}<form action={updateAccompanimentBooking} className="mt-4 grid gap-3"><input type="hidden" name="booking_id" value={b.id}/><label className="text-xs font-medium text-[#53645a]">Nota do simulado (0 a 1000)<input type="number" name="score" min="0" max="1000" step="1" defaultValue={b.score ?? ""} placeholder="Ex.: 780" className="mt-1 w-full rounded-xl border border-[#dce4dc] px-3 py-3 text-sm"/></label><label className="text-xs font-medium text-[#53645a]">Devolutiva sobre o simulado<textarea name="monitor_feedback" rows={3} defaultValue={b.monitor_feedback||""} placeholder="Registre a análise, os pontos de melhoria e as orientações..." className="mt-1 w-full rounded-xl border border-[#dce4dc] px-3 py-3 text-sm"/></label><label className="block text-xs font-medium text-[#53645a]">Arquivo corrigido (PDF, JPG, PNG ou WEBP; até 15 MB)<input name="corrected_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-1 block w-full rounded-lg border border-[#dce4dc] p-2 text-xs"/></label><div className="flex flex-wrap items-center gap-3"><select name="status" defaultValue={b.status} className="rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm"><option value="scheduled">Em andamento</option><option value="completed">Concluído</option></select><button className="rounded-lg bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Salvar devolutiva</button></div></form></article>)}</div>}</section>
-    </div></main>;
+  if (access?.is_enabled !== true) redirect("/");
+  const params = await searchParams;
+  const tab = params.tab === "agenda" || params.tab === "historico" ? params.tab : "atendimentos";
+  const now = Date.now();
+  const search = typeof params.q === "string" ? params.q.slice(0,120) : "";
+  const filter = params.status === "completed" || params.status === "cancelled" ? params.status : "";
+  // Iterate through the monitor's own records to retain accurate counts and search
+  // even after the default PostgREST 1000-record response limit.
+  const bookings: MonitorBooking[] = [];
+  let loadError = false;
+  for (let start = 0; ; start += 500) {
+    const {data, error} = await supabase.from("accompaniment_bookings")
+      .select(bookingFields).eq("monitor_id", user.id).order("created_at", {ascending:false}).order("id")
+      .range(start, start+499);
+    if (error) { loadError = true; break; }
+    bookings.push(...(data || []) as MonitorBooking[]);
+    if (!data || data.length < 500) break;
+  }
+  const {pending, upcoming, history, completed} = organizeBookings(bookings, now);
+  const filtered = history.filter(b => (!filter || b.status === filter) && matchesStudent(b, search));
+  const pageSize = 12;
+  const maxPage = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const requestedPage = Number(params.page);
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(maxPage, requestedPage)) : 1;
+  const visible = tab === "historico" ? filtered.slice((page-1)*pageSize, page*pageSize) : tab === "atendimentos" ? [...pending, ...upcoming] : [];
+  const visibleIds = visible.map(b => b.id);
+  const [meetingResult, roomResult, diagnostics] = await Promise.all([
+    visibleIds.length ? supabase.from("simulado_meeting_links").select("booking_id,meeting_url").eq("monitor_id",user.id).in("booking_id",visibleIds) : Promise.resolve({data: [], error: null}),
+    supabase.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","simulado").maybeSingle(),
+    visibleIds.length ? supabase.from("simulado_diagnostics").select("booking_id").eq("monitor_id",user.id).in("booking_id",visibleIds) : Promise.resolve({data: [], error: null})
+  ]);
+  const meetingByBooking = new Map<string, string>((meetingResult.data || []).map(m=>[m.booking_id, m.meeting_url]));
+  const diagnosed = new Set((diagnostics.data || []).map(d=>d.booking_id));
+  const room = roomResult.data?.meeting_url;
+  const sign = async (path: string | null) => {
+    if (!path) return null;
+    const {data} = await supabase.storage.from("simulado-acompanhamento").createSignedUrl(path,3600);
+    return data?.signedUrl || null;
+  };
+  const fileUrls = new Map<string, BookingFiles>(await Promise.all(visible.map(async b=>[b.id, {original: await sign(b.simulado_path), corrected: await sign(b.corrected_file_path)}] as const)));
+
+  const content = (b: MonitorBooking) => <BookingContent booking={b} files={fileUrls.get(b.id) || {original:null,corrected:null}} meeting={meetingByBooking.get(b.id)} room={room} hasDiagnostic={diagnosed.has(b.id)} canConfigure={!meetingResult.error}/>;
+  const activeGroup = (title: string, rows: MonitorBooking[], empty: string) => <section className="space-y-3">
+    <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">{title}</h2><span className="rounded-md bg-[var(--rsa-surface-2)] px-2 py-0.5 text-xs font-semibold text-[var(--rsa-muted)]">{rows.length}</span></div>
+    {!rows.length ? <div className="rsa-work-panel rounded-2xl border border-dashed p-5 text-sm text-[var(--rsa-muted)]">{empty}</div> : rows.map(b=><article key={b.id} className="rsa-work-panel min-w-0 space-y-4 rounded-2xl border p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0"><h3 className="break-words text-base font-semibold">{studentName(b)}</h3><p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--rsa-muted)]"><CalendarDays size={14}/>{bookingDate(b)}</p></div><Status booking={b} now={now}/>
+      </div>{content(b)}
+    </article>)}
+  </section>;
+
+  return <main className="min-h-screen bg-[var(--rsa-bg)] px-4 py-7 text-[var(--rsa-text)] sm:px-7 sm:py-10">
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div><p className="text-sm font-semibold text-[var(--rsa-link)]">Monitoria de simulados</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Olá, {profile?.full_name?.trim().split(/\s+/)[0] || "monitor"}.</h1><p className="mt-2 text-sm text-[var(--rsa-muted)]">Acompanhe seus atendimentos, correções e horários.</p></div>
+        <div className="flex flex-wrap gap-2"><Link href={root+"/provas"} className={secondary}><FileText size={17}/> Banco de provas</Link><Link href={href({tab:"agenda"})} className={primary}><CalendarDays size={17}/> Gerenciar agenda</Link></div>
+      </header>
+      {loadError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm">Não foi possível carregar todos os atendimentos. Atualize a página para tentar novamente.</p>}
+      {!loadError && <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          {label:"Próximos atendimentos", value:upcoming.length, icon:CalendarDays},
+          {label:"Registros pendentes", value:pending.length, icon:Clock3},
+          {label:"Concluídos", value:completed.length, icon:ClipboardCheck},
+        ].map(({label,value,icon:Icon})=><div key={label} className="rsa-work-panel flex items-center gap-3 rounded-2xl border p-4"><span className="rsa-study-item grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Icon size={20}/></span><div><p className="text-xs font-medium text-[var(--rsa-muted)]">{label}</p><p className="mt-0.5 text-2xl font-bold tabular-nums">{value}</p></div></div>)}
+      </div>}
+      <nav aria-label="Seções de monitoria" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-1">
+        {([{id:"atendimentos",label:"Atendimentos",icon:ListChecks},{id:"agenda",label:"Agenda",icon:CalendarDays},{id:"historico",label:"Histórico",icon:History}] as const).map(({id,label,icon:Icon})=><Link key={id} href={href({tab:id === "atendimentos" ? undefined : id})} aria-current={tab===id?"page":undefined} className={"flex min-w-[100px] flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold "+(tab===id?"rsa-action":"text-[var(--rsa-muted)] hover:bg-[var(--rsa-accent-soft)]")}><Icon size={17}/>{label}</Link>)}
+      </nav>
+      {tab==="agenda" ? <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Disponibilidade semanal</h2><p className="mt-1 text-sm text-[var(--rsa-muted)]">Selecione os horários que deseja liberar e salve todos de uma vez.</p></div><Link href="/profissional/salas" className={secondary}><Video size={17}/> Configurar sala</Link></div><AccompanimentCalendar/></section> :
+      tab==="historico" ? <section className="space-y-4">
+        <div><h2 className="text-xl font-semibold">Histórico de atendimentos</h2><p className="mt-1 text-sm text-[var(--rsa-muted)]">Consulte os registros concluídos ou cancelados.</p></div>
+        <form action={root} method="get" className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="tab" value="historico"/>
+          <label className="min-w-[150px] flex-1 text-xs font-semibold">Buscar aluno<input name="q" defaultValue={search} placeholder="Nome do aluno" maxLength={120} className="mt-1.5 block w-full rounded-lg border border-[var(--rsa-line)] bg-[var(--rsa-surface)] px-3 py-2.5 text-sm"/></label>
+          <label className="text-xs font-semibold">Situação<select name="status" defaultValue={filter} className="mt-1.5 block rounded-lg border border-[var(--rsa-line)] bg-[var(--rsa-surface)] px-3 py-2.5 text-sm"><option value="">Todos</option><option value="completed">Concluídos</option><option value="cancelled">Cancelados</option></select></label>
+          <button className={secondary}><Search size={16}/> Buscar</button>{(search||filter)&&<Link href={href({tab:"historico"})} className={secondary}>Limpar</Link>}
+        </form>
+        {!visible.length ? <div className="rsa-work-panel rounded-2xl border border-dashed p-6 text-sm text-[var(--rsa-muted)]">{search||filter?"Nenhum atendimento encontrado.":"Os atendimentos finalizados aparecerão aqui."}</div> :
+          visible.map(b=><DisclosureSection key={b.id} title={studentName(b)} description={bookingDate(b) + (b.score!==null?" · Nota "+b.score:"")} accessory={<Status booking={b} now={now}/>} className="rsa-work-panel">{content(b)}</DisclosureSection>)}
+        {maxPage>1 && <div className="flex items-center justify-between gap-2 text-xs text-[var(--rsa-muted)]"><span>{filtered.length} registros · Página {page} de {maxPage}</span><div className="flex gap-2">{page>1&&<Link aria-label="Página anterior" href={href({tab, q:search,status:filter,page:String(page-1)})} className={secondary}><ChevronLeft size={16}/></Link>}{page<maxPage&&<Link aria-label="Próxima página" href={href({tab,q:search,status:filter,page:String(page+1)})} className={secondary}><ChevronRight size={16}/></Link>}</div></div>}
+      </section> :
+      <div className="space-y-6">
+        {activeGroup("Registros pendentes", pending, "Nenhum atendimento aguardando registro.")}
+        {activeGroup("Próximos atendimentos", upcoming, "Nenhum atendimento futuro agendado.")}
+        <div className="rsa-work-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"><span className="text-sm text-[var(--rsa-muted)]">Consulte os atendimentos anteriores e suas devolutivas.</span><Link href={href({tab:"historico"})} className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--rsa-link)]">Ver histórico <ChevronRight size={16}/></Link></div>
+      </div>}
+      {tab==="atendimentos" && <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--rsa-muted)]"><Video size={16}/> {room ? "Sala de atendimento configurada." : "Nenhuma sala padrão configurada."} <Link href="/profissional/salas" className="font-semibold text-[var(--rsa-link)] underline">Gerenciar sala</Link></div>}
+    </div>
+  </main>;
 }
