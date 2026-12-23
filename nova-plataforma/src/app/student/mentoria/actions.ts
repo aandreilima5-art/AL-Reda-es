@@ -56,7 +56,7 @@ export async function updateStudentDailyTaskStatus(fd:FormData){
  });
  if(error) throw new Error(error.message);
  revalidatePath("/student/calendario");
- revalidatePath("/student/mentoria"); revalidatePath("/student");
+ revalidatePath("/student/mentoria"); revalidatePath("/student"); revalidatePath("/mentor");
 }
 
 
@@ -111,6 +111,6 @@ export async function cancelMonthlyMentorshipSubscription(fd:FormData){
   .eq("id",subscription.id);
  if(updateError) throw new Error("A recorrência foi encerrada no Asaas, mas não foi possível atualizar o histórico local. A equipe fará a conciliação.");
  revalidatePath("/student/calendario");
- revalidatePath("/student/mentoria");
+ revalidatePath("/student/mentoria"); revalidatePath("/student/planos-creditos");
  revalidatePath("/student");
 }

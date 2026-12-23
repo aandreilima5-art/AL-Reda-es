@@ -44,7 +44,7 @@ export async function bookMonitoringSlot(_previous:{error?:string},formData:Form
  const {error}=await supabase.rpc("book_monitoring_slot_with_intake",{target_slot_id:slotId,target_pdf_path:path,target_topic:topic,target_kind:kind,target_goal:goal,target_rubric:rubric||null});
  if(error){
   if(path)await supabase.storage.from("monitoring-essays").remove([path]);
-  return {error:/Horário indisponível/.test(error.message)?"Este horário não está mais disponível. Escolha outro horário.":/insuficiente/.test(error.message)?"Você não tem crédito ou limite suficiente para agendar.":/Modelo de correção/.test(error.message)?"O modelo selecionado não está disponível. Escolha outro ou não informe.":"Não foi possível concluir o agendamento. Tente novamente."};
+  return {error:/Horário indisponível/.test(error.message)?"Este horário não está mais disponível. Escolha outro horário.":/Crédito de correção de redação insuficiente/.test(error.message)?"Você precisa de um crédito de correção de redação para agendar.":/insuficiente/.test(error.message)?"Você não tem crédito ou limite suficiente para agendar.":/Modelo de correção/.test(error.message)?"O modelo selecionado não está disponível. Escolha outro ou não informe.":"Não foi possível concluir o agendamento. Tente novamente."};
  }
  scheduleProfessionalNotificationDelivery();
  revalidatePath("/student/monitoria");

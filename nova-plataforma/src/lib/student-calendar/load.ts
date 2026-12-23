@@ -37,6 +37,7 @@ export async function loadStudentCalendar(s:Client, studentId:string,start:strin
  const enrollmentRows=items(enrollments,"Matrículas de mentoria");
  const ids=enrollmentRows.map(r=>r.id),activeRows=enrollmentRows.filter(r=>r.status==="active"),activeIds=activeRows.map(r=>r.id);
  const empty=Promise.resolve({data:[],error:null});
+ await Promise.all(activeIds.map(async id=>{const {error}=await s.rpc("rollover_mentorship_commitments",{target_enrollment_id:id});if(error)errors.push("Checklist semanal");}));
  const [sessions,goals,tasks]=await Promise.all([
   ids.length?s.from("mentorship_sessions").select("id,enrollment_id,scheduled_at,duration_minutes,meeting_url,status").in("enrollment_id",ids).gte("scheduled_at",from).lt("scheduled_at",until):empty,
   ids.length?s.from("mentorship_goals").select("id,enrollment_id,title,description,due_date,status").in("enrollment_id",ids).gte("due_date",start).lt("due_date",end):empty,
@@ -51,8 +52,8 @@ export async function loadStudentCalendar(s:Client, studentId:string,start:strin
   return !!e&&weekday(d)===Number(r.weekday)&&d>=weekStart(today)&&(!e.starts_at||d>=dateKey(e.starts_at))&&(!e.ends_at||d<=dateKey(e.ends_at))&&(!r.created_at||d>=dateKey(r.created_at));
  };
  for(const r of items(tasks,"Atividades do mentor"))for(const d of days)if(activeDay(r,d)){
-  if(r.status==="completed"&&(!r.completed_at||weekStart(d)!==weekStart(dateKey(r.completed_at))))continue;
-  add({id:"task:"+r.id+":"+d,day:d,kind:"study",title:r.title,detail:r.details||"Atividade extra do mentor",status:r.status,href:"/student/mentoria",action:weekStart(d)===weekStart(today)?{type:"task",id:r.id,completed:r.status==="completed"}:undefined});
+  const status=weekStart(d)===weekStart(today)?r.status:"pending";
+  add({id:"task:"+r.id+":"+d,day:d,kind:"study",title:r.title,detail:r.details||"Atividade extra do mentor",status,href:"/student/mentoria",action:weekStart(d)===weekStart(today)?{type:"task",id:r.id,completed:r.status==="completed"}:undefined});
  }
  return {events:events.sort((a,b)=>a.day.localeCompare(b.day)||(a.start||"").localeCompare(b.start||"")||a.title.localeCompare(b.title)),errors:[...new Set(errors)]};
 }

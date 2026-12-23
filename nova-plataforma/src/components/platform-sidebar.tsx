@@ -116,7 +116,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: unreadNotifications?`Notificações (${unreadNotifications})`:"Notificações", href: "/student/notificacoes", icon: "♧" },
         { label: "Mensagens", href: "/mensagens", icon: "✉" },
         { label: "Atendimento", href: "/atendimento", icon: "◎" },
-        { label: "Planos e créditos", href: "/planos", icon: "◉" }
+        { label: "Planos e créditos", href: "/student/planos-creditos", icon: "◉" }
       ]
     }];
     const secondaryItems: NavItem[] = [

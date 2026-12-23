@@ -216,7 +216,10 @@ export async function saveStudentDailyTasks(enrollmentId:string,serialized:strin
  });
  if(error) throw new Error(error.message);
  revalidatePath("/mentor"); revalidatePath("/student/mentoria"); revalidatePath("/student");
- return {saved:Number(data)||0};
+ const refreshed=await supabase.from("mentorship_daily_tasks").select("id,weekday,title,details,status,time_period").eq("enrollment_id",enrollmentId).order("weekday").order("created_at");
+ if(refreshed.error)throw new Error(refreshed.error.message);
+ revalidatePath("/student/calendario");
+ return {saved:Number(data)||0,tasks:refreshed.data||[]};
 }
 
 

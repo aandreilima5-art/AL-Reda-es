@@ -73,10 +73,10 @@ export default async function PedagogicalProfile({params,searchParams}:{params:P
  {query.saved&&<p role="status" className="rounded-xl border border-emerald-600/25 bg-emerald-600/10 px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">Registro salvo com sucesso.</p>}
  {query.reportError&&<p role="alert" className="rounded-lg bg-red-600/10 p-3 text-sm text-red-700">{query.reportError==="pdf"?"Não foi possível anexar o arquivo. Envie um PDF válido de até 4 MB; para substituir, não marque remover.":query.reportError==="score"?"Informe uma nota válida, de zero até a nota máxima.":query.reportError==="criteria"?"Confira o modelo, as notas e a devolutiva de todas as competências antes de publicar.":"Não foi possível salvar o registro. Confira os campos e tente novamente."}</p>}
  <DisclosureSection id="registro" key={String(query.booking||"novo")+":"+String(query.editar||"")+":"+String(query.saved||"")+":"+String(query.reportError||"")}
-  title={recording?(monitoringReport.report_id?"Editar registro e devolutiva":"Registrar monitoria de redação"):"Novo registro de atendimento"}
+  title={recording?(monitoringReport.report_id?"Editar registro":"Registrar novo atendimento"):"Registrar novo atendimento"}
   description={appointment?services[appointment.service]+" · "+date(appointment.starts_at):"Anotações do atendimento e acompanhamento do aluno"}
   accessory={recording&&studentFeedback?<span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--rsa-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--rsa-text)]"><span aria-hidden="true" className={"h-2 w-2 rounded-full "+(studentFeedback.published?"bg-emerald-500":"bg-amber-500")}/>{studentFeedback.published?"Publicada":"Rascunho"}</span>:null}
-  initialOpen={Boolean(query.reportError||(!query.saved&&(query.editar==="1"||(appointment&&(!recording||!monitoringReport?.report_id)))))} className="rounded-2xl">
+  initialOpen={Boolean(query.reportError||(!query.saved&&query.editar==="1"))} className="rounded-2xl">
  <form action={recording?saveEssayMonitoringReport:addPedagogicalNote} className="space-y-4">
  <input type="hidden" name="student_id" value={id}/>{appointment&&<input type="hidden" name="booking_id" value={appointment.id}/>}
  

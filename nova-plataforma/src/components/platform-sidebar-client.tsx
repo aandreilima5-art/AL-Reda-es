@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import {useFormStatus} from "react-dom";
 import { signOut } from "@/app/actions";
 
 type Item = { label: string; href: string; icon: string };
 type Group = { title: string; items: Item[] };
 
+function AccountExit({label,collapsed,icon}:{label:string;collapsed:boolean;icon:string}){
+ const {pending}=useFormStatus();
+ return <button type="submit" disabled={pending} title={label} className="rsa-account-link w-full rounded-lg px-3 py-2 text-left text-sm disabled:opacity-60">{pending?"Saindo…":collapsed?icon:icon+" "+label}</button>;
+}
 export default function PlatformSidebarClient({ children, name, role, groups }: {
   children: React.ReactNode; name: string; role: string; groups: Group[];
 }) {
@@ -30,7 +35,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
   };
   const homeRoute = pathname === "/";
   const publicRoute = ["/login", "/cadastro", "/recuperar-senha", "/redefinir-senha"].includes(pathname) || pathname.startsWith("/planos");
-  const show = !publicRoute && (homeRoute || pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta") || pathname.startsWith("/atendimento"));
+  const show = !publicRoute && (homeRoute || pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/corrector") || pathname.startsWith("/instructor") || pathname.startsWith("/mentor") || pathname.startsWith("/professor") || pathname.startsWith("/profissional") || pathname.startsWith("/acompanhamento-monitor") || pathname.startsWith("/conta") || pathname.startsWith("/atendimento") || pathname.startsWith("/mensagens") || pathname.startsWith("/notificacoes") || pathname.startsWith("/monitoria-interativa"));
   if (!show) return <>{children}</>;
 
   const sidebar = (
@@ -44,13 +49,18 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
       </div>
       <Link href="/" prefetch={false} className="mb-8 flex items-center gap-3 px-2" onClick={() => setOpen(false)}>
         <img src="/logo-redacoes.svg" alt="" className="h-10 w-10 rounded-xl object-contain" />
-        {!collapsed ? <span className="text-sm font-bold tracking-wide text-white">REDAÇÕES S.A.</span> : null}
+        {!collapsed ? <span className="text-sm font-bold tracking-wide rsa-brand">REDAÇÕES S.A.</span> : null}
       </Link>
       <div className={`mb-6 rounded-xl border border-white/10 bg-white/[.04] px-3 py-3 ${collapsed ? "hidden" : ""}`}>
         <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-slate-400">Ambiente atual</p>
-        <p className="mt-1 text-sm font-semibold text-white">{role === "admin" ? "Administração" : role === "student" ? "Área do aluno" : role === "corrector" ? "Correção de redações" : role === "instructor" ? "Área do instrutor" : role === "mentor" ? "Área do mentor" : "Área profissional"}</p>
+        <p className="mt-1 text-sm font-semibold rsa-brand">{role === "admin" ? "Administração" : role === "student" ? "Área do aluno" : role === "corrector" ? "Correção de redações" : role === "instructor" ? "Área do instrutor" : role === "mentor" ? "Área do mentor" : "Área profissional"}</p>
         <p className="mt-1 truncate text-xs text-slate-400">{name}</p>
       </div>
+      {role!=="guest"&&<div className="mb-5 space-y-1 border-b border-[var(--rsa-line)] pb-4">
+        <Link href="/conta" onClick={()=>setOpen(false)} title="Informações da conta" className="rsa-account-link block rounded-lg px-3 py-2 text-sm">{collapsed?"⚙":"⚙ Informações da conta"}</Link>
+        <form action={signOut}><AccountExit label="Trocar conta" collapsed={collapsed} icon="⇄"/></form>
+        <form action={signOut}><AccountExit label="Sair da conta" collapsed={collapsed} icon="↪"/></form>
+      </div>}
       <nav className="space-y-6">
         {groups.map(group => <section key={group.title}>
           {!collapsed ? <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">{group.title}</p> : null}
@@ -58,17 +68,13 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
             {group.items.map(item => {
               const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
               return <Link key={item.href} href={item.href} prefetch={false} onMouseEnter={() => router.prefetch(item.href)} onFocus={() => router.prefetch(item.href)} onClick={() => setOpen(false)}
-                title={collapsed ? item.label : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${collapsed ? "justify-center" : ""} ${active ? "bg-[#477b91] text-white shadow-lg shadow-black/10" : "text-slate-300 hover:bg-white/[.07] hover:text-white"}`}>
+                aria-current={active?"page":undefined} title={collapsed ? item.label : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${collapsed ? "justify-center" : ""} ${active ? "bg-[#477b91] text-white shadow-lg shadow-black/10" : "text-slate-300 hover:bg-white/[.07] hover:text-white"}`}>
                 <span className="w-5 text-center text-base opacity-90">{item.icon}</span>{!collapsed ? <span>{item.label}</span> : null}
               </Link>;
             })}
           </div>
         </section>)}
       </nav>
-      {role !== "guest" ? <div className={`mt-8 border-t border-white/10 pt-4 ${collapsed ? "text-center" : ""}`}>
-        <Link href="/conta" prefetch={false} onMouseEnter={() => router.prefetch("/conta")} onFocus={() => router.prefetch("/conta")} onClick={() => setOpen(false)} title="Minha conta" className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 hover:bg-white/[.07]">{collapsed ? "⚙" : "⚙ Minha conta"}</Link>
-        <form action={signOut}><button type="submit" title="Sair da conta" className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-300 hover:bg-white/[.07]">{collapsed ? "↪" : "↪ Sair da conta"}</button></form>
-      </div> : null}
     </aside>
   );
 
@@ -76,7 +82,7 @@ export default function PlatformSidebarClient({ children, name, role, groups }: 
     <div className={`rsa-sidebar-desktop ${homeRoute ? "rsa-home-sidebar-desktop" : ""}`}>{sidebar}</div>
     <div className={`rsa-mobile-topbar ${homeRoute ? "rsa-home-sidebar-trigger" : ""}`}>
       <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open} className="rounded-xl border border-white/15 px-3 py-2 text-white transition hover:bg-white/10">☰</button>
-      <span className="text-sm font-bold tracking-wide text-white">{homeRoute ? "MENU DA PLATAFORMA" : "REDAÇÕES S.A."}</span>
+      <span className="text-sm font-bold tracking-wide rsa-brand">{homeRoute ? "MENU DA PLATAFORMA" : "REDAÇÕES S.A."}</span>
       <span className="w-10" />
     </div>
     {open ? <div className="rsa-mobile-overlay" onClick={() => setOpen(false)}>

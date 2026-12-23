@@ -40,7 +40,7 @@ export default async function StudentMonitoringPage({searchParams}:{searchParams
   const totalBalance = (creditsResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
   const monitoringBalance = (walletResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
   const monitoringLimitRemaining = (limitResult.data || []).reduce((sum, item) => sum + Number(item.amount_delta), 0);
-  const canBook = monitoringBalance > 0 && monitoringLimitRemaining > 0;
+  const canBook = totalBalance > 0 && monitoringBalance > 0 && monitoringLimitRemaining > 0;
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
       <Link href="/student" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-white">AM</span><span className="text-sm font-semibold text-[#174638]">Área do aluno</span></Link>
@@ -49,26 +49,14 @@ export default async function StudentMonitoringPage({searchParams}:{searchParams
     <div className="mx-auto max-w-6xl px-6 py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acompanhamento individual</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Agendar monitoria de redação</h1><Link href="/student/historico#redacoes" className="mt-3 inline-block rounded-lg border border-[#477763]/30 px-4 py-2 text-sm font-semibold text-[#477763]">Ver minhas devolutivas e notas</Link>
-      <p className="mt-2 text-sm text-[#68756d]">Esta agenda utiliza exclusivamente créditos de monitoria de redação. Os créditos de acompanhamento de simulados ficam em uma carteira própria, na área Acompanhamento de simulados. Os créditos de mentoria também são independentes.</p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-          <p className="text-sm text-[#68756d]">Saldo de créditos de correção</p>
-          <p className="mt-1 text-3xl font-semibold text-[#174638]">{totalBalance}</p>
-          <p className="mt-1 text-xs text-[#879187]">Utilizados exclusivamente para envio de redações.</p>
-        </div>
-        <div className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-          <p className="text-sm text-[#68756d]">Créditos de monitoria de redação disponíveis</p>
-          <p className="mt-1 text-3xl font-semibold text-[#174638]">{Math.max(0, monitoringBalance)}</p>
-          <p className="mt-1 text-xs text-[#879187]">Carteira independente; cada agendamento consome 1 crédito.</p>
-        </div>
-      </div>
+      <p className="mt-2 text-sm">Cada monitoria utiliza 1 crédito de correção de redação e 1 de monitoria. <Link href="/student/planos-creditos" className="underline">Consultar planos e créditos</Link>.</p>
       {params.booked==="1"&&<p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Monitoria agendada. As informações foram enviadas ao monitor.</p>}
       {slotsResult.error || creditsResult.error || limitResult.error || walletResult.error || intakesError ? <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a agenda e seus créditos. Tente novamente mais tarde.</p> : null}
       <section className="mt-8">
         <h2 className="text-xl font-semibold text-[#174638]">Horários disponíveis</h2>
         {available.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-6 text-sm text-[#68756d]">Ainda não há horários disponíveis. Volte mais tarde para consultar a agenda.</p> :
           <><MonitoringBookingForm slots={available.map(s=>({id:s.id,label:formatDate(s.starts_at)+" · "+s.corrector_name}))} models={modelsResult.data||[]} canBook={canBook} modelsError={!!modelsResult.error}/>
-          {!canBook&&<p className="mt-2 text-sm text-[#9a5b35]">{monitoringBalance<1?"Você não possui créditos de monitoria de redação disponíveis.":"Você atingiu o limite de monitorias definido para sua conta."}</p>}</>}
+          {!canBook&&<p className="mt-2 text-sm text-[#9a5b35]">{totalBalance<1?"Você não possui créditos de correção de redação disponíveis.":monitoringBalance<1?"Você não possui créditos de monitoria de redação disponíveis.":"Você atingiu o limite de monitorias definido para sua conta."}</p>}</>}
 
       </section>
       <section id="minhas-monitorias" className="mt-10 scroll-mt-6">

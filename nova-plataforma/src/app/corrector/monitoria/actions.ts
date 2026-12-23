@@ -87,3 +87,11 @@ export async function sendMonitoringMessage(formData: FormData) {
   revalidatePath("/corrector/monitoria");
   redirect("/corrector/monitoria?updated=message");
 }
+
+export async function saveMonitoringSlotsBatch(changes:{startsAt:string;available:boolean}[]){
+ const {supabase}=await requireCorrector();
+ if(!Array.isArray(changes)||changes.length>238)throw new Error("Selecione uma semana por vez.");
+ const {error}=await supabase.rpc("corrector_set_monitoring_slots_batch",{target_changes:changes});
+ if(error)throw new Error(error.message);
+ revalidatePath("/corrector/monitoria");revalidatePath("/student/monitoria");
+}

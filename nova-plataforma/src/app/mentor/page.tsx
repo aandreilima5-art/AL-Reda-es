@@ -52,21 +52,23 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  if(selectedId&&!selected) notFound();
  let diagnostics:SimuladoDiagnostic[]=[];
  const assessments=new Map<string,string>();
- let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],performance:any={essays:[],simulados:[],alerts:[]};
+ let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],missedTasks:any[]=[],checklistError=false,performance:any={essays:[],simulados:[],alerts:[]};
  if(selected){
-  const [a,b,c,d,e,f]=await Promise.all([
+  const rollover=await s.rpc("rollover_mentorship_commitments",{target_enrollment_id:selected.id});
+  const [a,b,c,d,e,f,h]=await Promise.all([
    s.from("mentorship_study_plans").select("*").eq("enrollment_id",selected.id).maybeSingle(),
    s.from("mentorship_goals").select("*").eq("enrollment_id",selected.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",selected.id).order("scheduled_at",{ascending:false}),
    s.from("mentorship_study_schedule_items").select("id,weekday,starts_at,ends_at,subject,activity,notes").eq("enrollment_id",selected.id).order("weekday").order("starts_at"),
    s.rpc("mentor_get_student_performance",{target_enrollment_id:selected.id}),
-   s.from("mentorship_daily_tasks").select("id,weekday,title,details,status").eq("enrollment_id",selected.id).order("weekday").order("created_at")
+   s.from("mentorship_daily_tasks").select("id,weekday,title,details,status,time_period").eq("enrollment_id",selected.id).order("weekday").order("created_at"),
+   s.from("mentorship_missed_commitments").select("id,due_day,title,details,time_period").eq("enrollment_id",selected.id).order("due_day",{ascending:false}).limit(100)
   ]);
   const {data:reports}=await s.from("simulado_diagnostics").select("*").eq("student_id",selected.student_id).order("updated_at",{ascending:false});
   diagnostics=(reports||[]) as SimuladoDiagnostic[];
   const {data:qualitative}=await s.from("simulado_pedagogical_assessments").select("booking_id,conclusion").eq("student_id",selected.student_id);
   for(const a of qualitative||[])assessments.set(a.booking_id,a.conclusion);
-  study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;dailyTasks=f.data||[];
+  study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;checklistError=!!(rollover.error||f.error||h.error);dailyTasks=f.data||[];missedTasks=h.data||[];
  }
  const activeCount=rows.filter((r:any)=>r.status==="active").length;
  const pendingGoals=goals.filter((g:any)=>g.status!=="completed").length;
@@ -126,7 +128,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
      </section>
     </div>
     <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
-     <WeeklyStudyCalendar enrollmentId={selected.id} initial={schedule} initialTasks={dailyTasks}/>
+     {checklistError?<p role="alert" className="mt-4 rounded-xl border p-4 text-sm">Não foi possível carregar os compromissos. Recarregue a página antes de editar.</p>:<WeeklyStudyCalendar key={selected.id} enrollmentId={selected.id} initial={schedule} initialTasks={dailyTasks} missedTasks={missedTasks}/>}
     <section className="mt-6 rounded-3xl border border-[#e0e6e1] bg-white p-5 shadow-sm sm:p-6">
      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Desempenho acadêmico</p><h2 className="mt-1 text-xl font-bold">Redações e simulados</h2><p className="mt-1 text-sm text-[#718080]">O mentor visualiza notas e devolutivas, sem acesso aos textos originais ou arquivos enviados.</p></div>{performance.alerts?.length?<span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">{performance.alerts.length} variação(ões) negativa(s)</span>:null}</div>
      {performance.alerts?.length?<div className="mt-4 space-y-2">{performance.alerts.map((a:any)=><div key={a.id} className="rounded-xl border border-red-200 bg-red-50 p-3"><p className="text-sm font-semibold text-red-800">Queda numérica em {a.source_type==="essay"?"redação":"simulado"}</p><p className="mt-1 text-xs text-red-700">Nota anterior: {a.previous_score} · Nota atual: {a.current_score} · Variação: {a.difference}</p>{a.source_type==="simulado"?<p className="mt-1 text-xs font-semibold">{conclusionLabels[assessments.get(a.source_id)||""]||"Aguardando avaliação qualitativa"}</p>:null}</div>)}</div>:<p className="mt-4 rounded-xl bg-[#f7f8f5] p-3 text-sm text-[#718080]">Nenhuma queda numérica registrada. A avaliação pedagógica está no perfil do aluno.</p>}

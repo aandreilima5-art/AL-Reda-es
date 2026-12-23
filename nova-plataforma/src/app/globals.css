@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(html:not([data-theme="light"]), html:not([data-theme="light"]) *));
 
 /* Redações S.A. — identidade azul-petróleo / marinho */
 :root {
@@ -701,3 +702,155 @@ html[data-theme="light"] main.rsa-student-dashboard .rsa-dashboard-goal-check {
 html[data-theme="light"] main.rsa-student-dashboard .rsa-dashboard-goal-done {
   background: #805eb4 !important; color: #fff !important;
 }
+
+/* Shared semantic surfaces: the same controls work in off-white and petroleum blue. */
+:root {
+ --rsa-action:#376c83; --rsa-action-text:#fff; --rsa-link:#a6d9eb;
+ --rsa-success:#91e3c1; --rsa-success-bg:#234b43; --rsa-danger:#ffb3b2; --rsa-danger-bg:#512e37;
+ --rsa-warn:#ffdb91; --rsa-warn-bg:#483b29; --rsa-draft:#e1cafa; --rsa-draft-bg:#493863;
+}
+html[data-theme="light"] {
+ --rsa-muted:#4f6267; --rsa-action:#2c6074; --rsa-link:#245a70;
+ --rsa-success:#245d42; --rsa-success-bg:#e1f0e7; --rsa-danger:#992b38; --rsa-danger-bg:#fbe6e8;
+ --rsa-warn:#785014; --rsa-warn-bg:#fff0d1; --rsa-draft:#65428e; --rsa-draft-bg:#f0e5fa;
+}
+html body .rsa-brand,html body .rsa-brand span {color:var(--rsa-text)!important}
+html body .rsa-sidebar .rsa-brand {color:var(--rsa-text)!important}
+html body .rsa-account-link {color:var(--rsa-text)!important}
+html body .rsa-account-link:hover {background:var(--rsa-accent-soft)!important}
+html body .rsa-sidebar a[aria-current="page"] {color:var(--rsa-action-text)!important;background:var(--rsa-action)!important}
+html body .rsa-sidebar a[aria-current="page"] span {color:var(--rsa-action-text)!important;background:transparent!important}
+html body .rsa-sidebar [class*="text-slate-"] {color:var(--rsa-muted)!important}
+html body .rsa-sidebar [class*="text-white"]:not([aria-current]) {color:var(--rsa-text)!important}
+html body main .rsa-work-panel,html body main .rsa-admin-card {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;box-shadow:none!important}
+html body main .rsa-work-inset,html body main .rsa-week-day {background:var(--rsa-surface-2)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;box-shadow:none!important}
+html body main .rsa-week-selected {background:var(--rsa-action)!important;color:#fff!important}
+html body main .rsa-week-selected span {color:#fff!important}
+html body main .rsa-study-item,html body main .rsa-admin-icon {background:var(--rsa-accent-soft)!important;border-color:var(--rsa-line)!important;color:var(--rsa-text)!important}
+html body main .rsa-admin-card:hover {border-color:var(--rsa-action)!important;box-shadow:0 3px 12px var(--rsa-accent-soft)!important}
+html body .rsa-action {background:var(--rsa-action)!important;color:#fff!important}
+html body main [class~="text-[var(--rsa-text)]"] {color:var(--rsa-text)!important}
+html body main [class~="text-[var(--rsa-muted)]"] {color:var(--rsa-muted)!important}
+html body main [class~="text-[var(--rsa-danger)]"] {color:var(--rsa-danger)!important}
+html body main [class~="text-[var(--rsa-link)]"] {color:var(--rsa-link)!important}
+html body main [class~="text-[var(--rsa-success)]"] {color:var(--rsa-success)!important}
+html body main [class~="bg-amber-50"],html body main [class~="bg-amber-100"] {background:var(--rsa-warn-bg)!important;color:var(--rsa-warn)!important}
+html body main [class~="bg-red-50"],html body main [class~="bg-rose-50"],html body main [class~="bg-red-100"] {background:var(--rsa-danger-bg)!important;color:var(--rsa-danger)!important}
+html body main [class~="bg-green-50"],html body main [class~="bg-emerald-50"],html body main [class~="bg-green-100"],html body main [class~="bg-[#dcefe3]"],html body main [class~="bg-[#dcebe4]"] {background:var(--rsa-success-bg)!important;color:var(--rsa-success)!important}
+html body main [class~="bg-violet-100"],html body main [class~="bg-[#d9c9f6]"] {background:var(--rsa-draft-bg)!important;color:var(--rsa-draft)!important}
+html body main [class*="text-red-"],html body main [class*="text-rose-"] {color:var(--rsa-danger)!important}
+html body main [class*="text-green-"],html body main [class*="text-emerald-"] {color:var(--rsa-success)!important}
+html body main [class*="text-amber-"],html body main [class*="text-yellow-"] {color:var(--rsa-warn)!important}
+html body main [class*="text-violet-"],html body main [class*="text-purple-"] {color:var(--rsa-draft)!important}
+html body main [class*="bg-[#dcefe3]"] {background:var(--rsa-success-bg)!important;color:var(--rsa-success)!important}
+html body main [class*="bg-[#d9c9f6]"] {background:var(--rsa-draft-bg)!important;color:var(--rsa-draft)!important}
+html body main [class~="bg-gradient-to-br"][class*="from-[#f"],html body main [class~="bg-gradient-to-r"][class*="from-[#f"] {background:var(--rsa-surface)!important;color:var(--rsa-text)!important}
+html body main :is(h1,h2,h3,h4):not([class*="text-transparent"]):not([class~="text-white"]) {color:var(--rsa-text)!important}
+html body main p:not([class*="text-"]) {color:var(--rsa-muted)}
+html body main input[type="checkbox"] {accent-color:var(--rsa-action);border-radius:3px}
+html body button:focus-visible,html body a:focus-visible,html body summary:focus-visible {outline:2px solid var(--rsa-link);outline-offset:3px}
+html[data-theme="light"] body .rsa-platform-shell [class~="text-white"]:not(button):not([class*="bg-"]):not([class*="rsa-student-performance"]) {color:var(--rsa-text)!important}
+html[data-theme="light"] body main [class~="text-white"]:is(button,a):not([class*="bg-"]) {color:var(--rsa-text)!important}
+
+html body main [class~="text-[#68756d]"],
+html body main [class~="text-[#53645a]"],
+html body main [class~="text-[#668173]"],
+html body main [class~="text-[#7b887f]"],
+html body main [class~="text-[#547365]"],
+html body main [class~="text-[#849087]"],
+html body main [class~="text-[#879187]"],
+html body main [class~="text-[#718080]"],
+html body main [class~="text-[#756B83]"],
+html body main [class~="text-[#58717B]"],
+html body main [class~="text-[#758278]"],
+html body main [class~="text-[#64818a]"],
+html body main [class~="text-[#777389]"],
+html body main [class~="text-[#596b6b]"],
+html body main [class~="text-[#718077]"],
+html body main [class~="text-[#675574]"],
+html body main [class~="text-[#74817e]"],
+html body main [class~="text-[#81748d]"],
+html body main [class~="text-[#82908b]"],
+html body main [class~="text-[#78817a]"],
+html body main [class~="text-[#7b879d]"],
+html body main [class~="text-[#98a0b0]"],
+html body main [class~="text-[#77839a]"] {color:var(--rsa-muted)!important;}
+html body main [class~="text-[#174638]"],
+html body main [class~="text-[#477763]"],
+html body main [class~="text-[#20382d]"],
+html body main [class~="text-[#173f33]"],
+html body main [class~="text-[#34483d]"],
+html body main [class~="text-[#315e49]"],
+html body main [class~="text-[#26745a]"],
+html body main [class~="text-[#173B4A]"],
+html body main [class~="text-[#26383c]"],
+html body main [class~="text-[#276044]"],
+html body main [class~="text-[#344361]"],
+html body main [class~="text-[#4b4565]"],
+html body main [class~="text-[#30264b]"],
+html body main [class~="text-[#625b70]"],
+html body main [class~="text-[#465779]"],
+html body main [class~="text-[#526b50]"],
+html body main [class~="text-[#51447d]"],
+html body main [class~="text-[#50386A]"],
+html body main [class~="text-[#756B83]"] {color:var(--rsa-text)!important;}
+html[data-theme="light"] body main [class~="text-[#69f0c4]"],
+html[data-theme="light"] body main [class~="text-[#8af5d2]"],
+html[data-theme="light"] body main [class~="text-[#c4b5fd]"],
+html[data-theme="light"] body main [class~="text-[#a78bfa]"],
+html[data-theme="light"] body main [class~="text-[#f3f1e9]"] {color:var(--rsa-link)!important;}
+html body main [class~="text-[#8068b4]"],
+html body main [class~="text-[#7058a8]"],
+html body main [class~="text-[#8245A7]"],
+html body main [class~="text-[#75439A]"],
+html body main [class~="text-[#765bb0]"] {color:var(--rsa-draft)!important;}
+html body main [class~="text-[#9a5b35]"],
+html body main [class~="text-[#a66c37]"] {color:var(--rsa-warn)!important;}
+html[data-theme="light"] body main [class~="bg-[#10283d]"],
+html[data-theme="light"] body main [class~="bg-[#0b2033]"],
+html[data-theme="light"] body main [class~="bg-[#071827]"],
+html[data-theme="light"] body main [class~="bg-[#081f33]"],
+html[data-theme="light"] body main [class~="bg-[#0a2032]"],
+html[data-theme="light"] body main [class~="bg-[#102b43]"],
+html[data-theme="light"] body main [class~="bg-[#0b2238]"],
+html[data-theme="light"] body main [class~="bg-[#071b2d]"],
+html[data-theme="light"] body main [class~="bg-[#0d2236]"],
+html[data-theme="light"] body main [class~="bg-[#081b2d]"] {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;}
+html body main [class~="bg-[#f7f8f5]"],
+html body main [class~="bg-[#e7f1e9]"],
+html body main [class~="bg-[#edf2ed]"],
+html body main [class~="bg-[#eef4ee]"],
+html body main [class~="bg-[#f3f6f1]"],
+html body main [class~="bg-[#f2f6f1]"],
+html body main [class~="bg-[#f7f9f6]"],
+html body main [class~="bg-[#e8eee7]"],
+html body main [class~="bg-[#f0edfb]"],
+html body main [class~="bg-[#f5f7f4]"],
+html body main [class~="bg-[#f8faf7]"],
+html body main [class~="bg-[#f8f9f7]"],
+html body main [class~="bg-[#f0f7f1]"],
+html body main [class~="bg-[#f1f1ed]"],
+html body main [class~="bg-[#fcf9ff]"],
+html body main [class~="bg-[#fffdf8]"],
+html body main [class~="bg-[#e6ecdf]"],
+html body main [class~="bg-[#f2f5ef]"],
+html body main [class~="bg-[#f7f5fc]"],
+html body main [class~="bg-[#e8e2f6]"],
+html body main [class~="bg-[#f1edff]"] {background:var(--rsa-surface-2)!important;color:var(--rsa-text)!important;}
+html body main :is(button,a)[class~="bg-[#8068b4]"],
+html body main :is(button,a)[class~="bg-[#376f7d]"],
+html body main :is(button,a)[class~="bg-[#51447d]"],
+html body main :is(button,a)[class~="bg-[#7656a8]"],
+html body main :is(button,a)[class~="bg-[#7562c9]"],
+html body main :is(button,a)[class~="bg-[#477b91]"],
+html body main :is(button,a)[class~="bg-[#174638]"],
+html body main :is(button,a)[class~="bg-[#205b49]"] {background:var(--rsa-action)!important;color:#fff!important;}
+
+html[data-theme="light"] body main [class~="bg-[#10283d]"] [class~="text-white"] {color:var(--rsa-text)!important;}
+
+html body main .rsa-study-item h4,html body main .rsa-work-panel h2,html body main .rsa-work-panel h3 {color:var(--rsa-text)!important}
+html body main .rsa-work-panel [class~="text-[var(--rsa-muted)]"] {color:var(--rsa-muted)!important}
+html[data-theme="light"] body main [class~="text-[#06283a]"]:is(button,a),html[data-theme="light"] body main [class~="text-[#08283a]"]:is(button,a) {color:#fff!important}
+html body main .rsa-work-panel label,html body main .rsa-work-panel summary {color:var(--rsa-text)!important}
+
+html body main .rsa-calendar-past {background:var(--rsa-surface-2)!important;color:var(--rsa-muted)!important;opacity:.55;}

@@ -16,7 +16,7 @@ create table corrector_profiles(profile_id uuid primary key,is_enabled bool);
 create table accompaniment_monitor_profiles(profile_id uuid primary key,is_enabled bool);
 create table private_teacher_profiles(profile_id uuid primary key,is_enabled bool);
 create table interactive_monitor_profiles(profile_id uuid primary key,is_enabled bool);
-create table mentorship_enrollments(id uuid primary key default gen_random_uuid(),student_id uuid,mentor_id uuid,status text);
+create table mentorship_enrollments(id uuid primary key default gen_random_uuid(),student_id uuid,mentor_id uuid,status text,starts_at timestamptz,ends_at timestamptz);
 create table mentorship_goals(id uuid,title text,enrollment_id uuid,status text,due_date date);
 create table mentorship_sessions(id uuid primary key default gen_random_uuid(),enrollment_id uuid,scheduled_at timestamptz,duration_minutes int,status text,updated_at timestamptz default now());
 create table mentorship_session_requests(id uuid primary key default gen_random_uuid(),enrollment_id uuid,mentor_id uuid,student_id uuid,requested_at timestamptz,duration_minutes int,status text,session_id uuid,updated_at timestamptz default now());
@@ -41,7 +41,7 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$select string_to_array(name,'/')$$;
 grant usage on schema auth,storage to authenticated;grant all on storage.objects to authenticated;
 `);
-for(const t of ['essay_credit_transactions','monitoring_wallet_transactions','monitoring_credit_transactions','mentorship_credit_transactions','accompaniment_wallet_transactions','private_lesson_wallet_transactions','interactive_monitoring_wallet_transactions'])await db.exec(`create table ${t}(id uuid primary key default gen_random_uuid(),student_id uuid,amount_delta integer,transaction_type text,description text,idempotency_key text unique,created_by uuid,session_id uuid)`);
+for(const t of ['essay_credit_transactions','monitoring_wallet_transactions','monitoring_credit_transactions','mentorship_credit_transactions','accompaniment_wallet_transactions','private_lesson_wallet_transactions','interactive_monitoring_wallet_transactions'])await db.exec(`create table ${t}(id uuid primary key default gen_random_uuid(),student_id uuid,amount_delta integer,transaction_type text,description text,idempotency_key text unique,created_by uuid,session_id uuid,created_at timestamptz default now())`);
 await db.exec(`create function public.book_monitoring_slot(uuid) returns uuid language sql as $$select null::uuid$$;`);
 for(const m of ['202612200001_simulado_exam_diagnostics.sql','202612220001_pedagogical_profile.sql','202612220002_student_booking_changes.sql','202612220003_professional_rooms.sql','202612220004_essay_monitoring_history.sql','202612220005_essay_monitoring_feedback.sql','202612220006_essay_monitoring_rubrics.sql']){
  try{await db.exec(await fs.readFile(new URL('../supabase/migrations/'+m,import.meta.url),'utf8'));console.log('Migration OK:',m)}catch(e){console.error('FAILED',m,e.message,e.detail,e.where);throw e}
@@ -309,4 +309,42 @@ await adminQuery(`update corrector_profiles set is_enabled=false where profile_i
 await login(corr);assert.equal((await db.query('select * from public.professional_conversations')).rows.length,0);
 await login(stu);await assert.rejects(()=>scalar('select public.send_professional_message($1,$2)',[thread,'Oi']),/indisponível/);
 console.log('PASS: recipient routing, email queue, booking changes deduplicated, private two-way conversations, scope, disabled professionals, reminders and restricted delivery worker.');
+await adminQuery(`update corrector_profiles set is_enabled=true where profile_id='${corr}';`);
+for(const m of ['202612180003_mentorship_daily_tasks.sql','202612220010_platform_workflow.sql']){
+ await db.exec(await fs.readFile(new URL('../supabase/migrations/'+m,import.meta.url),'utf8'));console.log('Migration OK:',m);
+}
+// Two wallets, zero-credit denial, no double debit on moving, refund exactly once.
+await adminQuery(`insert into essay_credit_transactions(student_id,amount_delta) values('${stu}',1);
+ insert into monitoring_wallet_transactions(student_id,amount_delta) values('${stu}',2);
+ insert into monitoring_credit_transactions(student_id,amount_delta) values('${stu}',2);
+ insert into monitoring_availability_slots(id,starts_at,ends_at,created_by) values
+ ('${id(150)}',date_trunc('hour',now())+interval '30 days',date_trunc('hour',now())+interval '30 days 30 minutes','${corr}'),
+ ('${id(151)}',date_trunc('hour',now())+interval '31 days',date_trunc('hour',now())+interval '31 days 30 minutes','${corr}'),
+ ('${id(152)}',date_trunc('hour',now())+interval '32 days',date_trunc('hour',now())+interval '32 days 30 minutes','${corr}');`);
+await login(stu);
+await scalar("select public.book_monitoring_slot_with_intake($1,null,'Tema','conversation','',null)",[id(150)]);
+assert.equal(Number(await scalar("select balance from public.student_credit_balances() where kind='essay'")),0);
+await assert.rejects(()=>scalar("select public.book_monitoring_slot_with_intake($1,null,'Tema','conversation','',null)",[id(152)]),/correção de redação insuficiente/);
+await scalar('select public.student_change_monitoring_booking($1,$2)',[id(150),id(151)]);
+assert.equal(Number(await scalar("select balance from public.student_credit_balances() where kind='essay'")),0);
+await scalar('select public.student_change_monitoring_booking($1,null)',[id(151)]);
+assert.equal(Number(await scalar("select balance from public.student_credit_balances() where kind='essay'")),1);
+await login(corr);const hour=new Date(Date.now()+35*86400000);hour.setUTCMinutes(0,0,0);
+const batch=[{startsAt:hour.toISOString(),available:true},{startsAt:new Date(hour.getTime()+1800000).toISOString(),available:true}];
+assert.equal(await scalar('select public.corrector_set_monitoring_slots_batch($1)',[JSON.stringify(batch)]),2);
+await login(mentor);
+const tasks=[{weekday:1,title:"30 questões",time_period:"evening"},{weekday:2,title:"Revisar matéria",time_period:"morning"}];
+assert.equal(await scalar('select public.mentor_save_student_daily_tasks($1,$2)',[id(10),JSON.stringify(tasks)]),2);
+await adminQuery('select 1');const saved=(await db.query('select id,weekday,title,time_period,details from mentorship_daily_tasks order by weekday')).rows;
+await login(stu);await scalar("select public.student_update_daily_task_status($1,'completed')",[saved[0].id]);
+await login(mentor);await scalar('select public.mentor_save_student_daily_tasks($1,$2)',[id(10),JSON.stringify(saved)]);
+await adminQuery('select 1');assert.equal(await scalar('select status from mentorship_daily_tasks where id=$1',[saved[0].id]),'completed');
+await adminQuery("update mentorship_daily_tasks set checklist_week=checklist_week-7,created_at=now()-interval '14 days'");
+await login(mentor);await scalar('select public.rollover_mentorship_commitments($1)',[id(10)]);
+await adminQuery('select 1');assert.equal(await scalar('select count(*)::int from mentorship_missed_commitments'),1);
+assert.equal(await scalar('select title from mentorship_missed_commitments'),'Revisar matéria');
+assert.equal(await scalar("select count(*)::int from mentorship_daily_tasks where status='completed'"),0);
+await adminQuery("grant select on public.mentorship_enrollments to authenticated");await login(stu);assert.equal(await scalar('select count(*)::int from mentorship_missed_commitments'),0);
+await login(other);await assert.rejects(()=>scalar('select public.rollover_mentorship_commitments($1)',[id(10)]),/Sem acesso/);
+console.log('PASS: double-wallet debit and refund, batch calendar, unchanged commitments retained, missed-only history and access controls.');
 await db.close();
