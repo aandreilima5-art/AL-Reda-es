@@ -1048,3 +1048,24 @@ body:has(.rsa-mobile-overlay) .rsa-wa-float {display:none!important;}
 .rsa-diag-neutral {background:var(--rsa-surface-2)!important;color:var(--rsa-muted)!important;}
 .rsa-diag-good {background:var(--rsa-success-bg)!important;color:var(--rsa-success)!important;}
 @media(min-width:768px){.rsa-wa-float {bottom:24px;right:24px;}}
+
+/* Correction workbench: keep functional tool and competency colors independent of the theme. */
+html body main .rsa-digital-control {
+  background:var(--rsa-surface)!important;
+  color:var(--rsa-text)!important;
+  border-color:var(--rsa-line)!important;
+}
+html body main .rsa-digital-control.rsa-action,
+html body main .rsa-digital-control[aria-pressed="true"] {
+  background:var(--rsa-action)!important;
+  color:#fff!important;
+  border-color:var(--rsa-action)!important;
+}
+html body main .rsa-digital-control.rsa-action :is(span,svg),
+html body main .rsa-digital-control[aria-pressed="true"] :is(span,svg) {color:#fff!important}
+html body main article.rsa-digital-criterion {
+  background:var(--rsa-surface)!important;
+  border-left:4px solid var(--criterion-color)!important;
+  box-shadow:none!important;
+}
+html body main .rsa-digital-total {color:var(--rsa-text)!important}

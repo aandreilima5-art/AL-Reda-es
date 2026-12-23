@@ -11,11 +11,12 @@ export default async function StudentEssaysPage({searchParams}:{searchParams:Pro
   const {data:profile}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
   if(profile?.role!=="student") redirect("/");
   const now=new Date().toISOString();
-  const [{data:enrollmentRows},{data:topicRows,error:topicsError},{data:creditRows},{data:materialRows,error:materialError}] = await Promise.all([
+  const [{data:enrollmentRows},{data:topicRows,error:topicsError},{data:creditRows},{data:materialRows,error:materialError},{data:rubrics}] = await Promise.all([
     supabase.from("course_enrollments").select("course_id,courses(id,title)").eq("student_id",user.id).eq("status","active").lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`),
     supabase.rpc("list_student_weekly_essay_topics"),
     supabase.from("essay_credit_transactions").select("amount_delta").eq("student_id",user.id),
-    supabase.rpc("list_student_weekly_essay_topic_materials")
+    supabase.rpc("list_student_weekly_essay_topic_materials"),
+    supabase.from("essay_rubrics").select("id,title,max_score").eq("is_active",true).order("title")
   ]);
   const courses=(enrollmentRows||[]) as unknown as EssayCourse[];
   const materials=new Map<string,WeeklyTopicMaterials>(((materialRows||[]) as WeeklyTopicMaterials[]).map(m=>[m.topic_id,m]));
@@ -30,6 +31,7 @@ export default async function StudentEssaysPage({searchParams}:{searchParams:Pro
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8"><h2 className="text-xl font-semibold text-[#174638]">Enviar nova redação</h2>
         <form action={submitEssay} className="mt-6 space-y-5">
           <EssayThemeFields topics={topics} courses={courses} topicsError={!!topicsError}/>
+          {rubrics?.length?<label className="block text-sm font-medium">Modelo de correção (opcional)<select name="preferred_rubric_id" className="mt-2 w-full rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] px-4 py-3 text-sm"><option value="">Deixar o corretor selecionar</option>{rubrics.map(r=><option key={r.id} value={r.id}>{r.title} · até {Number(r.max_score).toLocaleString("pt-BR")} pontos</option>)}</select></label>:null}
           <label className="block text-sm font-medium text-[#34483d]">Texto da redação<textarea name="submission_text" rows={12} maxLength={50000} placeholder="Digite ou cole sua redação aqui. Você também pode enviar um arquivo abaixo." className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm leading-6"/></label>
           <label className="block text-sm font-medium text-[#34483d]">Ou anexar arquivo (PDF, JPG ou PNG — até 25 MB)<input name="essay_file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="mt-2 block w-full rounded-xl border border-[#dce4dc] bg-white px-4 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#edf2ec] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#174638]"/></label>
           <p className="rounded-xl bg-[#f5f7f3] p-4 text-xs leading-5 text-[#68756d]">Ao enviar, 1 crédito será debitado. Sua redação entra na fila geral e será assumida por um corretor disponível.</p>

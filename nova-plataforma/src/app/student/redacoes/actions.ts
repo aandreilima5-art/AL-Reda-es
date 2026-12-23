@@ -12,6 +12,7 @@ const ALLOWED_TYPES=new Set(["application/pdf","image/jpeg","image/png"]);
 export async function submitEssay(formData:FormData) {
   const title=String(formData.get("title")||"").trim();
   const textValue=String(formData.get("submission_text")||"").trim();
+  const preferredRubricId=String(formData.get("preferred_rubric_id")||"").trim()||null;
   let courseId=String(formData.get("course_id")||"").trim()||null;
   const weeklyTopicId=String(formData.get("weekly_topic_id")||"").trim()||null;
   let promptId:string|null=null;
@@ -47,10 +48,14 @@ export async function submitEssay(formData:FormData) {
   );
   if(courseId&&!enrollmentResult.data) throw new Error("Você não possui matrícula ativa neste curso.");
 
+  if(preferredRubricId){
+    const {data:model,error}=await supabase.from("essay_rubrics").select("id").eq("id",preferredRubricId).eq("is_active",true).maybeSingle();
+    if(error||!model)throw new Error("O modelo escolhido não está mais disponível. Selecione outro.");
+  }
   const essayId=randomUUID();
   const {error:insertError}=await supabase.from("essays").insert({
     id:essayId,student_id:user.id,course_id:courseId,prompt_id:promptId,
-    title,submission_text:textValue||"",status:"draft"
+    title,submission_text:textValue||"",status:"draft",preferred_rubric_id:preferredRubricId
   });
   if(insertError) throw new Error(`Não foi possível criar a redação: ${insertError.message}`);
 
