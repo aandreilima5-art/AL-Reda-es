@@ -4,11 +4,11 @@ import {useState} from "react";
 type Criterion={id:string;title:string;description?:string|null;max_score:number|string;sort_order:number};
 export type MonitoringRubric={id:string;title:string;max_score:number|string;instructions?:string|null;rubric_criteria:Criterion[]};
 type SavedCriterion={criterion_id:string;score:number|string|null;feedback?:string|null};
-type Feedback={rubric_id?:string|null;rubric_snapshot?:{id:string;title:string;max_score:number|string;instructions?:string|null;criteria:Criterion[]};criterion_scores?:SavedCriterion[];title?:string;score?:number|string|null;score_max?:number|string|null;feedback?:string;improvements?:string;next_steps?:string;published?:boolean};
+type Feedback={corrected_pdf_path?:string|null;rubric_id?:string|null;rubric_snapshot?:{id:string;title:string;max_score:number|string;instructions?:string|null;criteria:Criterion[]};criterion_scores?:SavedCriterion[];title?:string;score?:number|string|null;score_max?:number|string|null;feedback?:string;improvements?:string;next_steps?:string;published?:boolean};
 const field="mt-1 w-full rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-bg)] p-3 text-sm";
 const number=(n:number|string)=>Number(n).toLocaleString("pt-BR",{maximumFractionDigits:2});
 
-export default function MonitoringFeedbackFields({models,initial,modelsError,previousPrivateScore}:{models:MonitoringRubric[];initial?:Feedback|null;modelsError?:boolean;previousPrivateScore?:string|null}){
+export default function MonitoringFeedbackFields({models,initial,modelsError,previousPrivateScore,correctedPdfUrl}:{models:MonitoringRubric[];initial?:Feedback|null;modelsError?:boolean;previousPrivateScore?:string|null;correctedPdfUrl?:string|null}){
  const historical=initial?.rubric_id&&Array.isArray(initial?.rubric_snapshot?.criteria)?{
   id:initial.rubric_id,title:initial.rubric_snapshot.title,max_score:initial.rubric_snapshot.max_score,
   instructions:initial.rubric_snapshot.instructions,rubric_criteria:initial.rubric_snapshot.criteria
@@ -47,6 +47,11 @@ export default function MonitoringFeedbackFields({models,initial,modelsError,pre
    <label className="block text-sm font-medium">Nota máxima<input name="score_max" type="number" min="0.01" max="1000000" step="any" defaultValue={initial?.rubric_id?1000:initial?.score_max??1000} className={field}/></label>
   </div>}
   {([["student_feedback","Parecer geral","feedback"],["student_improvements","Pontos de melhoria","improvements"],["student_next_steps","Orientações para o aluno","next_steps"]] as const).map(([name,label,key])=><label key={name} className="block text-sm font-medium">{label}<textarea name={name} rows={3} maxLength={5000} defaultValue={initial?.[key]??""} className={field}/></label>)}
+  <div className="space-y-2 rounded-xl border border-[var(--rsa-line)] p-4">
+   <label className="block text-sm font-medium">{initial?.corrected_pdf_path?"Substituir PDF corrigido (opcional)":"Anexar PDF da redação corrigida (opcional)"}<input name="corrected_pdf" type="file" accept="application/pdf,.pdf" className={field}/></label>
+   <p className="text-xs text-[var(--rsa-muted)]">Até 4 MB. O arquivo faz parte da devolutiva ao aluno, não substitui o PDF original do agendamento.</p>
+   {initial?.corrected_pdf_path&&<div className="flex flex-wrap items-center gap-3">{correctedPdfUrl?<a href={correctedPdfUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Abrir PDF corrigido atual</a>:<span className="text-sm">PDF corrigido anexado.</span>}<label className="flex items-center gap-2 text-sm"><input type="checkbox" name="remove_corrected_pdf"/>Remover arquivo atual</label></div>}
+  </div>
   <label className="flex items-start gap-2 rounded-lg bg-emerald-600/10 p-3 text-sm font-medium"><input type="checkbox" name="publish_feedback" checked={published} onChange={e=>setPublished(e.target.checked)} className="mt-1"/>Disponibilizar esta devolutiva ao aluno ao salvar. Desmarque para manter como rascunho.</label>
  </fieldset>;
 }
