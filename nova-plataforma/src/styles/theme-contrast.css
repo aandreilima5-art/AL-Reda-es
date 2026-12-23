@@ -1,0 +1,379 @@
+/* Semantic contrast coverage for legacy literal palette classes. */
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#9a5b35]" i],
+ [class~="text-[#9b4829]" i],
+ [class~="text-[#c94f48]" i],
+ [class~="text-[#d65c55]" i],
+ [class~="text-[#ffb4b0]" i]
+) {color:var(--rsa-danger)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#17112b]" i],
+ [class~="text-[#1d1530]" i],
+ [class~="text-[#30264b]" i],
+ [class~="text-[#4e3568]" i],
+ [class~="text-[#50386a]" i],
+ [class~="text-[#6042a6]" i],
+ [class~="text-[#684e91]" i],
+ [class~="text-[#6855ad]" i],
+ [class~="text-[#7058a8]" i],
+ [class~="text-[#75439a]" i],
+ [class~="text-[#754c9c]" i],
+ [class~="text-[#7651a5]" i],
+ [class~="text-[#7656a8]" i],
+ [class~="text-[#8055a8]" i],
+ [class~="text-[#8065a9]" i],
+ [class~="text-[#8068b4]" i],
+ [class~="text-[#8245a7]" i],
+ [class~="text-[#8a4fb0]" i],
+ [class~="text-[#8a70b8]" i],
+ [class~="text-[#8b62bd]" i],
+ [class~="text-[#a78bfa]" i],
+ [class~="text-[#c4b5fd]" i],
+ [class~="text-[#d5c8ff]" i]
+) {color:var(--rsa-draft)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#376f7d]" i],
+ [class~="text-[#397d83]" i],
+ [class~="text-[#4e4385]" i],
+ [class~="text-[#5369a5]" i],
+ [class~="text-[#7562c9]" i],
+ [class~="text-[#9fc0cf]" i],
+ [class~="text-[#b8d5e5]" i],
+ [class~="text-[#b9d5df]" i]
+) {color:var(--rsa-link)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#376d7a]" i],
+ [class~="text-[#47716c]" i],
+ [class~="text-[#477763]" i],
+ [class~="text-[#52665a]" i],
+ [class~="text-[#526b50]" i],
+ [class~="text-[#527f8b]" i],
+ [class~="text-[#53645a]" i],
+ [class~="text-[#53675a]" i],
+ [class~="text-[#547365]" i],
+ [class~="text-[#58717b]" i],
+ [class~="text-[#596b6b]" i],
+ [class~="text-[#607568]" i],
+ [class~="text-[#625b70]" i],
+ [class~="text-[#64756a]" i],
+ [class~="text-[#64818a]" i],
+ [class~="text-[#668173]" i],
+ [class~="text-[#675574]" i],
+ [class~="text-[#68756d]" i],
+ [class~="text-[#6b797b]" i],
+ [class~="text-[#6d6594]" i],
+ [class~="text-[#6d6a7e]" i],
+ [class~="text-[#6e6680]" i],
+ [class~="text-[#718077]" i],
+ [class~="text-[#718080]" i],
+ [class~="text-[#718278]" i],
+ [class~="text-[#737c77]" i],
+ [class~="text-[#74817e]" i],
+ [class~="text-[#756b83]" i],
+ [class~="text-[#758278]" i],
+ [class~="text-[#766985]" i],
+ [class~="text-[#777389]" i],
+ [class~="text-[#77786f]" i],
+ [class~="text-[#77839a]" i],
+ [class~="text-[#786f88]" i],
+ [class~="text-[#78857b]" i],
+ [class~="text-[#7a887f]" i],
+ [class~="text-[#7b879d]" i],
+ [class~="text-[#7b887f]" i],
+ [class~="text-[#806f91]" i],
+ [class~="text-[#81748d]" i],
+ [class~="text-[#81798e]" i],
+ [class~="text-[#82908b]" i],
+ [class~="text-[#849087]" i],
+ [class~="text-[#879187]" i],
+ [class~="text-[#879392]" i],
+ [class~="text-[#8a5145]" i],
+ [class~="text-[#8a9692]" i],
+ [class~="text-[#8b7139]" i],
+ [class~="text-[#8b8173]" i],
+ [class~="text-[#938ba0]" i],
+ [class~="text-[#98a0b0]" i],
+ [class~="text-[#999]" i],
+ [class~="text-[#9a8aa8]" i]
+) {color:var(--rsa-muted)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#20d6a0]" i],
+ [class~="text-[#28d6a6]" i],
+ [class~="text-[#42dcb5]" i],
+ [class~="text-[#45dfb5]" i],
+ [class~="text-[#5be4bd]" i],
+ [class~="text-[#69f0c4]" i],
+ [class~="text-[#8af5d2]" i],
+ [class~="text-[#9de2ce]" i]
+) {color:var(--rsa-success)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#06283a]" i],
+ [class~="text-[#062a2b]" i],
+ [class~="text-[#075b46]" i],
+ [class~="text-[#075b70]" i],
+ [class~="text-[#082337]" i],
+ [class~="text-[#08283a]" i],
+ [class~="text-[#087f9b]" i],
+ [class~="text-[#092033]" i],
+ [class~="text-[#092b27]" i],
+ [class~="text-[#173b4a]" i],
+ [class~="text-[#173f33]" i],
+ [class~="text-[#174638]" i],
+ [class~="text-[#20382d]" i],
+ [class~="text-[#205b49]" i],
+ [class~="text-[#216b4d]" i],
+ [class~="text-[#25233a]" i],
+ [class~="text-[#26383c]" i],
+ [class~="text-[#26745a]" i],
+ [class~="text-[#276044]" i],
+ [class~="text-[#294b3b]" i],
+ [class~="text-[#302744]" i],
+ [class~="text-[#315343]" i],
+ [class~="text-[#315e49]" i],
+ [class~="text-[#344361]" i],
+ [class~="text-[#34483d]" i],
+ [class~="text-[#34704e]" i],
+ [class~="text-[#39745e]" i],
+ [class~="text-[#426b56]" i],
+ [class~="text-[#4b4565]" i],
+ [class~="text-[#554565]" i],
+ [class~="text-[#a66c37]" i],
+ [class~="text-[#f3f1e9]" i]
+) {color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="text-[#9a6b2e]" i]
+) {color:var(--rsa-warn)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="bg-[#071827]" i],
+ [class~="bg-[#071a2b]" i],
+ [class~="bg-[#071b2b]" i],
+ [class~="bg-[#071b2d]" i],
+ [class~="bg-[#081b2d]" i],
+ [class~="bg-[#081d30]" i],
+ [class~="bg-[#081f33]" i],
+ [class~="bg-[#091a2b]" i],
+ [class~="bg-[#0a2032]" i],
+ [class~="bg-[#0a2133]" i],
+ [class~="bg-[#0b2033]" i],
+ [class~="bg-[#0b2238]" i],
+ [class~="bg-[#0b2338]" i],
+ [class~="bg-[#0d2236]" i],
+ [class~="bg-[#101b27]" i],
+ [class~="bg-[#10283d]" i],
+ [class~="bg-[#102b43]" i],
+ [class~="bg-[#111b32]" i],
+ [class~="bg-[#132232]" i],
+ [class~="bg-[#132f48]" i],
+ [class~="bg-[#163847]" i],
+ [class~="bg-[#172b3b]" i],
+ [class~="bg-[#173a55]" i],
+ [class~="bg-[#174638]" i],
+ [class~="bg-[#20394b]" i],
+ [class~="bg-[#211f3b]" i]
+) {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(
+ [class~="bg-[#c8e4d1]" i],
+ [class~="bg-[#c9e0d4]" i],
+ [class~="bg-[#dcebe4]" i],
+ [class~="bg-[#dcefe3]" i],
+ [class~="bg-[#e5e9e2]" i],
+ [class~="bg-[#e5f3f5]" i],
+ [class~="bg-[#e6ecdf]" i],
+ [class~="bg-[#e6f3eb]" i],
+ [class~="bg-[#e7f1e9]" i],
+ [class~="bg-[#e8e2f6]" i],
+ [class~="bg-[#e8eee7]" i],
+ [class~="bg-[#e8efe8]" i],
+ [class~="bg-[#eaf1ef]" i],
+ [class~="bg-[#edf2ec]" i],
+ [class~="bg-[#edf2ed]" i],
+ [class~="bg-[#edf3ed]" i],
+ [class~="bg-[#edf3ef]" i],
+ [class~="bg-[#edf4ee]" i],
+ [class~="bg-[#eee9fb]" i],
+ [class~="bg-[#eef3ef]" i],
+ [class~="bg-[#eef4ee]" i],
+ [class~="bg-[#eff8fa]" i],
+ [class~="bg-[#f0eaf7]" i],
+ [class~="bg-[#f0edfb]" i],
+ [class~="bg-[#f0f4f2]" i],
+ [class~="bg-[#f0f6f1]" i],
+ [class~="bg-[#f0f7f1]" i],
+ [class~="bg-[#f1e8fa]" i],
+ [class~="bg-[#f1edff]" i],
+ [class~="bg-[#f1f1ed]" i],
+ [class~="bg-[#f2edff]" i],
+ [class~="bg-[#f2f2ed]" i],
+ [class~="bg-[#f2f3ef]" i],
+ [class~="bg-[#f2f5ef]" i],
+ [class~="bg-[#f2f6f1]" i],
+ [class~="bg-[#f3f6f1]" i],
+ [class~="bg-[#f5f1e6]" i],
+ [class~="bg-[#f5f6f1]" i],
+ [class~="bg-[#f5f7f3]" i],
+ [class~="bg-[#f5f7f4]" i],
+ [class~="bg-[#f5f8f4]" i],
+ [class~="bg-[#f7f1fc]" i],
+ [class~="bg-[#f7f4fb]" i],
+ [class~="bg-[#f7f5fc]" i],
+ [class~="bg-[#f7f7f2]" i],
+ [class~="bg-[#f7f7fb]" i],
+ [class~="bg-[#f7f8f5]" i],
+ [class~="bg-[#f7f9f6]" i],
+ [class~="bg-[#f8f3fc]" i],
+ [class~="bg-[#f8f9f7]" i],
+ [class~="bg-[#f8faf7]" i],
+ [class~="bg-[#faf9ff]" i],
+ [class~="bg-[#fafbf8]" i],
+ [class~="bg-[#fafbf9]" i],
+ [class~="bg-[#fbf7ff]" i],
+ [class~="bg-[#fbfaff]" i],
+ [class~="bg-[#fcf9ff]" i],
+ [class~="bg-[#fcfaff]" i],
+ [class~="bg-[#fdfbff]" i],
+ [class~="bg-[#fff3e8]" i],
+ [class~="bg-[#fffdf8]" i]
+) {background:var(--rsa-surface-2)!important;color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(button,a):is(
+ [class~="bg-[#066b83]" i],
+ [class~="bg-[#087f9b]" i],
+ [class~="bg-[#203d58]" i],
+ [class~="bg-[#205b49]" i],
+ [class~="bg-[#20a477]" i],
+ [class~="bg-[#20d6a0]" i],
+ [class~="bg-[#245b48]" i],
+ [class~="bg-[#2d5e6a]" i],
+ [class~="bg-[#315e49]" i],
+ [class~="bg-[#376f7d]" i],
+ [class~="bg-[#45dfb5]" i],
+ [class~="bg-[#477b91]" i],
+ [class~="bg-[#49e8b9]" i],
+ [class~="bg-[#51447d]" i],
+ [class~="bg-[#69f0c4]" i],
+ [class~="bg-[#6ce7bc]" i],
+ [class~="bg-[#7056a5]" i],
+ [class~="bg-[#754c9c]" i],
+ [class~="bg-[#7562c9]" i],
+ [class~="bg-[#7656a8]" i],
+ [class~="bg-[#8068b4]" i],
+ [class~="bg-[#8a70b8]" i],
+ [class~="bg-[#a78bfa]" i]
+) {background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;border-color:transparent!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(button,a):is(
+ [class~="bg-[#066b83]" i],
+ [class~="bg-[#087f9b]" i],
+ [class~="bg-[#203d58]" i],
+ [class~="bg-[#205b49]" i],
+ [class~="bg-[#20a477]" i],
+ [class~="bg-[#20d6a0]" i],
+ [class~="bg-[#245b48]" i],
+ [class~="bg-[#2d5e6a]" i],
+ [class~="bg-[#315e49]" i],
+ [class~="bg-[#376f7d]" i],
+ [class~="bg-[#45dfb5]" i],
+ [class~="bg-[#477b91]" i],
+ [class~="bg-[#49e8b9]" i],
+ [class~="bg-[#51447d]" i],
+ [class~="bg-[#69f0c4]" i],
+ [class~="bg-[#6ce7bc]" i],
+ [class~="bg-[#7056a5]" i],
+ [class~="bg-[#754c9c]" i],
+ [class~="bg-[#7562c9]" i],
+ [class~="bg-[#7656a8]" i],
+ [class~="bg-[#8068b4]" i],
+ [class~="bg-[#8a70b8]" i],
+ [class~="bg-[#a78bfa]" i]
+) :is(span,strong,small,p,svg) {color:var(--rsa-action-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="text-slate-400"],[class~="text-slate-500"],[class~="text-gray-400"],[class~="text-gray-500"],[class~="text-zinc-400"],[class~="text-zinc-500"]) {color:var(--rsa-muted)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="text-slate-50"],[class~="text-slate-100"],[class~="text-slate-200"],[class~="text-slate-300"],[class~="text-slate-600"],[class~="text-slate-700"],[class~="text-slate-800"],[class~="text-slate-900"],[class~="text-gray-50"],[class~="text-gray-100"],[class~="text-gray-200"],[class~="text-gray-300"],[class~="text-gray-700"],[class~="text-gray-800"],[class~="text-gray-900"]) {color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-slate-950"],[class~="bg-slate-900"],[class~="bg-slate-800"],[class~="bg-gray-900"],[class~="bg-gray-800"],[class~="bg-zinc-900"],[class~="bg-zinc-800"]) {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-slate-50"],[class~="bg-slate-100"],[class~="bg-slate-200"],[class~="bg-gray-50"],[class~="bg-gray-100"],[class~="bg-gray-200"],[class~="bg-zinc-50"],[class~="bg-zinc-100"]) {background:var(--rsa-surface-2)!important;color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="text-emerald-300"],[class~="text-emerald-400"],[class~="text-green-300"],[class~="text-green-400"]) {color:var(--rsa-success)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="text-sky-300"],[class~="text-sky-400"],[class~="text-cyan-300"],[class~="text-cyan-400"],[class~="text-blue-300"],[class~="text-blue-400"],[class~="text-blue-500"]) {color:var(--rsa-link)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="text-white"]):not([class*="bg-"]):not([class*="rsa-student-performance"]) {color:var(--rsa-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-action, html[data-theme] body :is(main,.rsa-marketing-page) .rsa-action :is(span,strong,svg) {color:var(--rsa-action-text)!important;}
+
+html[data-theme] body :is(main,.rsa-marketing-page) :is(button,a):is(
+ [class~="bg-[#066b83]" i],
+ [class~="bg-[#087f9b]" i],
+ [class~="bg-[#203d58]" i],
+ [class~="bg-[#205b49]" i],
+ [class~="bg-[#20a477]" i],
+ [class~="bg-[#20d6a0]" i],
+ [class~="bg-[#245b48]" i],
+ [class~="bg-[#2d5e6a]" i],
+ [class~="bg-[#315e49]" i],
+ [class~="bg-[#376f7d]" i],
+ [class~="bg-[#45dfb5]" i],
+ [class~="bg-[#477b91]" i],
+ [class~="bg-[#49e8b9]" i],
+ [class~="bg-[#51447d]" i],
+ [class~="bg-[#69f0c4]" i],
+ [class~="bg-[#6ce7bc]" i],
+ [class~="bg-[#7056a5]" i],
+ [class~="bg-[#754c9c]" i],
+ [class~="bg-[#7562c9]" i],
+ [class~="bg-[#7656a8]" i],
+ [class~="bg-[#8068b4]" i],
+ [class~="bg-[#8a70b8]" i],
+ [class~="bg-[#a78bfa]" i]
+),
+html[data-theme] body :is(main,.rsa-marketing-page) :is(button,a):is(
+ [class~="bg-[#066b83]" i],
+ [class~="bg-[#087f9b]" i],
+ [class~="bg-[#203d58]" i],
+ [class~="bg-[#205b49]" i],
+ [class~="bg-[#20a477]" i],
+ [class~="bg-[#20d6a0]" i],
+ [class~="bg-[#245b48]" i],
+ [class~="bg-[#2d5e6a]" i],
+ [class~="bg-[#315e49]" i],
+ [class~="bg-[#376f7d]" i],
+ [class~="bg-[#45dfb5]" i],
+ [class~="bg-[#477b91]" i],
+ [class~="bg-[#49e8b9]" i],
+ [class~="bg-[#51447d]" i],
+ [class~="bg-[#69f0c4]" i],
+ [class~="bg-[#6ce7bc]" i],
+ [class~="bg-[#7056a5]" i],
+ [class~="bg-[#754c9c]" i],
+ [class~="bg-[#7562c9]" i],
+ [class~="bg-[#7656a8]" i],
+ [class~="bg-[#8068b4]" i],
+ [class~="bg-[#8a70b8]" i],
+ [class~="bg-[#a78bfa]" i]
+) :is(span,strong,small,p,svg) {color:var(--rsa-action-text)!important;}
+
+html[data-theme="light"] {--rsa-text:#263a40;--rsa-muted:#4f6267;--rsa-link:#245a70;}
+html[data-theme="dark"] {--rsa-text:#eaf0f3;--rsa-muted:#a9b8c1;--rsa-link:#a6d9eb;}
+html[data-theme] body :is(main,.rsa-marketing-page) :is(input,textarea,select)::placeholder {color:var(--rsa-muted)!important;opacity:1;}
+html[data-theme] body :is(main,.rsa-marketing-page) :is(input,textarea,select):disabled {color:var(--rsa-muted)!important;opacity:.8;}
+
+/* Keep semantic surfaces readable even where older cards used a dark gradient. */
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="from-[#12344c]"],[class~="from-[#123c48]"],[class~="from-[#392b5b]/70"],[class~="from-[#123d4c]/80"]) {background:var(--rsa-surface-2)!important;border-color:var(--rsa-line)!important;color:var(--rsa-text)!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) :is(button,a):is([class~="bg-[#174638]"],[class~="from-[#20d6a0]"]),html[data-theme] body :is(main,.rsa-marketing-page) [class~="from-[#8A55B5]" i] {background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) :is(button,a):is([class~="bg-[#174638]"],[class~="from-[#20d6a0]"]) :is(span,strong,small,p,svg) {color:var(--rsa-action-text)!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-[#dcefe3]"],[class~="bg-[#dcebe4]"],[class~="bg-[#e7f1e9]"]) {background:var(--rsa-success-bg)!important;color:var(--rsa-success)!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-[#d9c9f6]"],[class~="bg-[#f0edfb]"],[class~="bg-[#f1edff]"]) {background:var(--rsa-draft-bg)!important;color:var(--rsa-draft)!important;}
+/* Photograph captions keep their high contrast against the intentionally dark overlay. */
+html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) {color:#f1f6f8!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) :is(h1,h2,h3,p,small,span):not(:is(button,a,button *,a *)) {color:#f1f6f8!important;}

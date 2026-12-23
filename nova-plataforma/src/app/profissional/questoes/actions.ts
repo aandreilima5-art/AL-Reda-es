@@ -61,3 +61,6 @@ export async function createQuestionExam(fd:FormData,ids:string[],studentId?:str
 export async function searchPublishedQuestions(search:string,offset:number){
  try{const {s}=await questionClient(true);const {data,error}=await s.rpc("qb_questions_page",{p_filters:{search:search.slice(0,140)},p_offset:Math.max(0,Math.min(100000,offset))});if(error)throw new Error(error.message);return {rows:data||[]};}catch(e){return fail(e);}
 }
+export async function saveQuestionDiagnosticConfig(fd:FormData){
+ try{const {s,catalog}=await questionClient(true);if(!catalog.admin)throw new Error("Acesso administrativo necessário.");const {error}=await s.rpc("qb_save_diagnostic_config",{p_students:Number(fd.get("students")),p_errors:Number(fd.get("errors")),p_accuracy:Number(fd.get("accuracy"))});if(error)throw new Error(error.message);refresh();return {ok:true};}catch(e){return fail(e);}
+}

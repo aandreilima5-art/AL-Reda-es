@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "../styles/theme-contrast.css";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import PlatformSidebar from "@/components/platform-sidebar";

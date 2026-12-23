@@ -25,3 +25,7 @@ export const panel="rsa-work-panel rounded-2xl border border-[var(--rsa-line)] p
 export const field="block w-full rounded-lg border border-[var(--rsa-line)] px-3 py-2.5 text-sm";
 export const action="rsa-action rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50";
 export const secondary="rounded-lg border border-[var(--rsa-line)] px-4 py-2.5 text-sm font-medium hover:bg-[var(--rsa-accent-soft)] disabled:opacity-50";
+
+export type DiagnosticConfig={min_students:number;min_errors:number;max_accuracy:number};
+export type Diagnostic={question_id:string;subject_id:string;subject:string;topic:string|null;subtopic:string|null;stem:string;difficulty:Difficulty;students:number;correct:number;wrong:number;accuracy:number|null;direction:"collective"|"individual"|"insufficient"|"good"|"unanswered"};
+export type GuidanceStudent={id:string;name:string|null};

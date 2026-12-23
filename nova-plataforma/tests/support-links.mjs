@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import ts from 'typescript';
+const source=await fs.readFile(new URL('../src/lib/support/shared.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {normalizeBrazilianPhone,whatsappHref}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+assert.equal(normalizeBrazilianPhone('+55 (81) 99309-8893'),'5581993098893');
+assert.equal(normalizeBrazilianPhone('(81) 99309-8893'),'5581993098893');
+assert.equal(normalizeBrazilianPhone('5581993098893'),'5581993098893');
+assert.equal(normalizeBrazilianPhone('invalid'),null);
+assert.equal(whatsappHref('invalid'),'/atendimento');
+assert.equal(whatsappHref('(81) 99309-8893','Olá!'),'https://wa.me/5581993098893?text=Ol%C3%A1!');
+console.log('PASS: Brazilian number normalization, WhatsApp deep link and safe fallback');

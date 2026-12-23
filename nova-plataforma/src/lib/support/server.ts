@@ -1,13 +1,13 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { SUPPORT_DEFAULT_NUMBER } from "./shared";
+import { SUPPORT_DEFAULT_NUMBER,normalizeBrazilianPhone } from "./shared";
 import { redirect } from "next/navigation";
 
 export async function getSupportSettings() {
   try {
     const db=await createSupabaseServerClient();
     const {data,error}=await db.from("support_settings").select("whatsapp_number,business_hours").eq("singleton",true).maybeSingle();
-    if(!error&&data)return {number:data.whatsapp_number as string,hours:data.business_hours as string};
+    if(!error&&data)return {number:normalizeBrazilianPhone(String(data.whatsapp_number||""))||SUPPORT_DEFAULT_NUMBER,hours:String(data.business_hours||"")};
   }catch{/* Existing number remains usable before the migration. */}
   return {number:SUPPORT_DEFAULT_NUMBER,hours:""};
 }

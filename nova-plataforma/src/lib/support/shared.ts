@@ -15,6 +15,7 @@ export function normalizeBrazilianPhone(value:string) {
   return /^55[1-9][0-9][0-9]{8,9}$/.test(international)?international:null;
 }
 export function whatsappHref(number:string,message?:string) {
-  return "https://wa.me/"+number+(message?"?text="+encodeURIComponent(message):"");
+  const digits=normalizeBrazilianPhone(number);
+  return digits?"https://wa.me/"+digits+(message?"?text="+encodeURIComponent(message):""):"/atendimento";
 }
 export function formatSupportDate(value:string){return new Date(value).toLocaleString("pt-BR",{timeZone:"America/Recife",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}

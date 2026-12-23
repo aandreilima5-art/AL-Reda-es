@@ -1,9 +1,11 @@
 import Link from "next/link";
+import QuestionDiagnostics from "./diagnostics";
+import type {Diagnostic,DiagnosticConfig,GuidanceStudent} from "@/lib/question-bank/types";
 import {redirect,notFound} from "next/navigation";
 import {questionClient,attachImages} from "@/lib/question-bank/server";
 import {QuestionEditor,ImportQuestions,ReviewControls,TopicForm,ExamBuilder} from "./forms";
 import {type Draft,type Question,type Exam,action,secondary,panel,field,difficulties,kinds,answerLabel} from "@/lib/question-bank/types";
-type Params={tab?:string;status?:string;q?:string;page?:string;student?:string};
+type Params={tab?:string;status?:string;q?:string;page?:string;student?:string;mode?:string;question?:string;studentPage?:string};
 const statusLabels:Record<string,string>={pending:"Pendente",published:"Publicada",rejected:"Devolvida",archived:"Arquivada",all:"Todas"};
 export default async function StaffQuestionBank({searchParams,adminRoute=false}:{searchParams:Promise<Params>;adminRoute?:boolean}){
  const p=await searchParams;const {s,user,catalog}=await questionClient(true);if(adminRoute&&!catalog.admin)redirect("/profissional/questoes");
@@ -15,13 +17,20 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   if(!catalog.admin&&!(Array.isArray(scopes)&&scopes.includes("mentorship")))notFound();
   const {data:profile}=await s.rpc("get_pedagogical_profile",{target_student:target});if(!profile?.student)notFound();studentName=profile.student.name||"Aluno";
  }
- const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],...(catalog.admin?[["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
+ const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],["diagnosticos","Alertas pedagógicos"],...(catalog.admin?[["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
  const current=target?"provas":tabs.some(t=>t[0]===p.tab)?p.tab!:"questoes";
  const status=Object.hasOwn(statusLabels,p.status||"")?p.status!:"pending";
  const offset=Math.max(0,Math.min(100000,(Math.floor(Number(p.page)||1)-1)*30));
  const search=(p.q||"").slice(0,120);
  const link=(tab:string)=>root+"?tab="+tab+(target?"&student="+target:"");
  const pageLink=(d:number)=>root+"?tab=questoes&status="+status+"&q="+encodeURIComponent(search)+"&page="+(offset/30+1+d);
+ const mode=["all","collective","individual","insufficient","good","unanswered"].includes(p.mode||"")?p.mode!:"all";
+ const question=p.question&&/^[a-f0-9-]{36}$/i.test(p.question)?p.question:undefined;
+ const diagPage=Math.min(3334,Math.max(1,Math.floor(Number(p.page)||1)));
+ const studentPage=Math.min(1000,Math.max(1,Math.floor(Number(p.studentPage)||1)));
+ const diagnostic=current==="diagnosticos"?await s.rpc("qb_question_diagnostics",{p_mode:mode,p_search:search,p_offset:(diagPage-1)*30,p_question:question||null}):{data:[],error:null};
+ const config=current==="diagnosticos"?await s.rpc("qb_diagnostic_config"):{data:null,error:null};
+ const roster=current==="diagnosticos"&&catalog.admin&&question?await s.rpc("qb_error_students",{p_question:question,p_offset:(studentPage-1)*50}):{data:[],error:null};
  const result=current==="questoes"?await s.rpc("qb_staff_questions",{p_status:status,p_search:search,p_offset:offset}):{data:[],error:null};
  const rows=await attachImages(s,(result.data||[]) as (Draft&{id:string})[]);
  const examRows=current==="provas"?await s.rpc("qb_list_exams",target?{p_student:target}:{}):{data:[],error:null};
@@ -33,6 +42,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   {current==="questoes"&&<><form className={panel+" flex flex-wrap items-end gap-3"} method="get"><input type="hidden" name="tab" value="questoes"/><label className="text-sm font-medium">Situação<select name="status" defaultValue={status} className={field}>{Object.entries(statusLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label className="text-sm font-medium flex-1 min-w-48">Buscar<input name="q" defaultValue={search} maxLength={120} placeholder="Enunciado ou prova" className={field}/></label><button className={action}>Filtrar</button><Link href={link("nova")} className={secondary}>+ Nova questão</Link></form>
   {result.error?<p role="alert" className="text-sm text-[var(--rsa-danger)]">Não foi possível consultar as questões.</p>:!rows.length?<section className={panel}><p>Nenhuma questão neste filtro.</p><p className="mt-2 text-sm text-[var(--rsa-muted)]">Cadastre uma questão ou importe um lote para começar.</p></section>:<div className="space-y-3">{rows.slice(0,30).map(q=><details key={q.id} className={panel}><summary className="cursor-pointer list-none"><div className="flex justify-between gap-3 items-start"><div className="min-w-0"><p className="text-xs text-[var(--rsa-muted)]">{q.subject_name} · {q.topic_name||"A classificar"} · {difficulties[q.difficulty]}</p><h3 className="mt-1 text-sm sm:text-base font-semibold line-clamp-2">{q.stem}</h3></div><span className="shrink-0 rounded-full border border-[var(--rsa-line)] px-2 py-1 text-xs">{statusLabels[q.status||"pending"]}</span></div></summary><div className="mt-4 space-y-3"><p className="whitespace-pre-wrap text-sm">{q.stem}</p>{q.image_url&&<img alt="Ilustração da questão" src={q.image_url} className="max-h-80 max-w-full rounded-lg object-contain"/>}{q.options.map((o,i)=><div key={i} className="rounded-lg border border-[var(--rsa-line)] p-2 text-sm">{q.kind==="true_false"?"":String.fromCharCode(65+i)+") "}{o}{i===q.correct_index&&<strong className="ml-2 text-[var(--rsa-success)]">✓ Gabarito</strong>}</div>)}<p className="text-sm">Tipo: {kinds[q.kind]} · {q.annulled?"Questão anulada":"Gabarito: "+answerLabel(q as Question,q.correct_index)}</p>{q.explanation&&<p className="whitespace-pre-wrap text-sm">Resolução: {q.explanation}</p>}<p className="text-xs text-[var(--rsa-muted)]">{q.source_reference} · {q.board||"Sem banca"} {q.exam_name} {q.exam_year||""}</p>{q.requires_image&&!q.media_path&&<p className="text-sm text-[var(--rsa-warn)]">Anexe a imagem antes de publicar.</p>}<ReviewControls q={q} admin={catalog.admin} canEdit={catalog.admin||q.author_id===user.id} catalog={catalog}/></div></details>)}</div>}
   <div className="flex items-center justify-between">{offset>0?<Link href={pageLink(-1)} className={secondary}>← Anterior</Link>:<span/>}<span className="text-xs text-[var(--rsa-muted)]">Página {offset/30+1}</span>{rows.length>30?<Link href={pageLink(1)} className={secondary}>Próxima →</Link>:<span/>}</div></>}
+  {current==="diagnosticos"&&<QuestionDiagnostics rows={(diagnostic.data||[]) as Diagnostic[]} config={config.data as DiagnosticConfig|null} admin={catalog.admin} root={root} mode={mode} search={search} page={diagPage} question={question} error={!!(diagnostic.error||config.error)} students={(roster.data||[]) as GuidanceStudent[]} studentPage={studentPage} studentError={!!roster.error}/>}
   {current==="nova"&&<section className={panel}><h2 className="mb-4 font-semibold">Nova questão</h2><QuestionEditor catalog={catalog}/></section>}
   {current==="importar"&&<ImportQuestions catalog={catalog} aiEnabled={!!process.env.OPENAI_API_KEY}/>}
   {current==="assuntos"&&<><div className="flex justify-end"><Link href="/admin/professores/disciplinas" className={secondary}>Gerenciar catálogo de disciplinas</Link></div><TopicForm catalog={catalog}/><section className={panel}><h2 className="font-semibold mb-4">Classificação cadastrada</h2><div className="divide-y divide-[var(--rsa-line)]">{catalog.subjects.map(subject=><details className="py-3" key={subject.id}><summary className="cursor-pointer font-medium">{subject.name} · {catalog.topics.filter(t=>t.subject_id===subject.id).length} classificações</summary><div className="mt-2 flex flex-wrap gap-2">{catalog.topics.filter(t=>t.subject_id===subject.id).map(t=><span key={t.id} className="rounded-lg border border-[var(--rsa-line)] px-3 py-2 text-sm">{t.name}{t.subtopic?" · "+t.subtopic:""}</span>)}</div></details>)}</div></section></>}
