@@ -93,7 +93,7 @@ export default async function AdminDashboardPage() {
     <main className="min-h-screen bg-[#071827] text-slate-100">
       <header className="relative z-[9990] border-b border-white/[.08] bg-[#0b2033]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/admin" className="flex items-center gap-3">
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-xl object-contain ring-1 ring-white/10" />
             <div>
               <span className="block rsa-brand text-sm font-bold tracking-tight">Redações S.A.</span>

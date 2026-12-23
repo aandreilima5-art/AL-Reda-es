@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, ChevronsUpDown, ClipboardList, GraduationCap, House, LayoutList, LifeBuoy, LogIn, LogOut, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, PenLine, Settings, Sun, UserRoundPlus, UsersRound, Wallet, History, Bell, BriefcaseBusiness, Layers, ArrowLeftRight, X, type LucideIcon } from "lucide-react";
 import { signOut } from "@/app/actions";
-import { activeNavHref, type NavGroup, type NavIcon, type NavItem } from "@/lib/platform-navigation";
+import { activeNavHref, workspaceForPath, workspaceHome, type NavGroup, type NavIcon, type NavItem } from "@/lib/platform-navigation";
 
 const icons:Record<NavIcon,LucideIcon>={
  home:House,book:BookOpen,questions:LayoutList,write:PenLine,calendar:CalendarDays,students:GraduationCap,people:UsersRound,study:GraduationCap,wallet:Wallet,chat:MessageCircle,bell:Bell,support:LifeBuoy,settings:Settings,"sign-in":LogIn,"user-plus":UserRoundPlus,history:History,chart:ChartNoAxesCombined,clipboard:ClipboardList,briefcase:BriefcaseBusiness,layers:Layers,
@@ -38,9 +38,20 @@ function AccountMenu({name,role,collapsed,accountOpen,onOpen,theme,onTheme,onNav
   </div>}
  </footer>;
 }
-export default function PlatformSidebarClient({children,name,role,groups}:{children:React.ReactNode;name:string;role:string;groups:NavGroup[]}){
+export default function PlatformSidebarClient({children,name,role,groups,homeAreas,accountKey}:{children:React.ReactNode;name:string;role:string;groups:NavGroup[];homeAreas:string[];accountKey?:string}){
  const pathname=usePathname();
  const activeHref=activeNavHref(groups,pathname);
+ const [remembered,setRemembered]=useState<{key:string;home:string}|null>(null);
+ const memoryKey=accountKey?"rsa-workspace-home:"+accountKey:null;
+ const concreteHome=workspaceForPath(pathname,homeAreas);
+ const brandHref=workspaceHome(pathname,role,homeAreas,remembered?.key===memoryKey?remembered.home:undefined);
+ useEffect(()=>{
+  if(!memoryKey){setRemembered(null);return;}
+  try{
+   if(concreteHome){sessionStorage.setItem(memoryKey,concreteHome);setRemembered({key:memoryKey,home:concreteHome});}
+   else{const saved=sessionStorage.getItem(memoryKey);setRemembered(saved?{key:memoryKey,home:saved}:null);}
+  }catch{if(concreteHome)setRemembered({key:memoryKey,home:concreteHome});}
+ },[memoryKey,concreteHome,pathname]);
  const activeGroup=groups.find(g=>!g.direct&&g.items.some(i=>i.href===activeHref))?.id;
  const [expandedGroup,setExpandedGroup]=useState<string|undefined>(activeGroup);
  const [open,setOpen]=useState(false);
@@ -96,7 +107,7 @@ export default function PlatformSidebarClient({children,name,role,groups}:{child
   const rail=!mobile&&collapsed;
   return <aside className={"rsa-sidebar rsa-nav-v2"+(rail?" rsa-nav-rail":"")}>
    <div className="rsa-nav-header">
-    <Link href="/" prefetch={false} className="rsa-nav-brand" aria-label="Redações S.A. — início" onClick={closeMenu}>
+    <Link href={brandHref} prefetch={false} className="rsa-nav-brand" aria-label="Redações S.A. — início da sua área" onClick={closeMenu}>
      <img src="/logo-redacoes.svg" alt="" width="35" height="35" />
      {!rail&&<span className="rsa-nav-brand-text"><strong>Redações S.A.</strong><span>{roleNames[role]||"Área profissional"}</span></span>}
     </Link>
@@ -124,7 +135,7 @@ export default function PlatformSidebarClient({children,name,role,groups}:{child
   <div className={"rsa-sidebar-desktop"+(homeRoute?" rsa-home-sidebar-desktop":"")}>{sidebar()}</div>
   <div className={"rsa-mobile-topbar"+(homeRoute?" rsa-home-sidebar-trigger":"")}>
    <button ref={mobileTrigger} type="button" onClick={()=>{setOpen(true);setAccountOpen(false);}} aria-label="Abrir menu" aria-expanded={open} className="rsa-nav-icon-button rsa-nav-mobile-toggle"><Menu size={22} strokeWidth={1.8}/></button>
-   <span className="rsa-mobile-brand"><img src="/logo-redacoes.svg" alt="" width="25" height="25"/> Redações S.A.</span>
+   <Link href={brandHref} prefetch={false} className="rsa-mobile-brand" aria-label="Redações S.A. — início da sua área" onClick={closeMenu}><img src="/logo-redacoes.svg" alt="" width="25" height="25"/> Redações S.A.</Link>
    <button type="button" onClick={()=>changeTheme(theme==="light"?"dark":"light")} className="rsa-nav-icon-button rsa-nav-mobile-theme" aria-label={theme==="light"?"Ativar modo escuro":"Ativar modo claro"}>{theme==="light"?<Moon size={19}/>:<Sun size={19}/>}</button>
   </div>
   {open&&<div className="rsa-mobile-overlay" onClick={()=>{closeMenu();mobileTrigger.current?.focus();}}>

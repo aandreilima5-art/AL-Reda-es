@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {buildNavigation,activeNavHref} from "../src/lib/platform-navigation.ts";
+import {buildNavigation,activeNavHref,workspaceHomes,workspaceForPath,workspaceHome} from "../src/lib/platform-navigation.ts";
 const access={role:"admin",corrector:false,monitor:false,interactive:false,instructor:false,teacher:false,mentor:false,mentorship:false,support:false,unread:0};
 const flatten=groups=>groups.flatMap(g=>g.items.map(i=>i.href));
 const admin=buildNavigation(access);
@@ -20,3 +20,19 @@ for(const role of ["admin","student","corrector","mentor","instructor","teacher"
  assert.equal(new Set(flatten(groups)).size,flatten(groups).length,"duplicate route: "+role);
 }
 console.log("PASS: compact navigation, preserved links, multi-role access, mentorship gating, unique URLs, most-specific active route.");
+
+const multi=workspaceHomes({...access,role:"student",corrector:true,interactive:true,monitor:true,teacher:true,instructor:true,mentor:true,support:true});
+for(const [path,home] of [
+ ["/student/redacoes/123","/student"],["/corrector/redacoes/123","/corrector"],["/corrector/monitoria","/corrector/monitoria"],["/mentor/agenda","/mentor"],["/professor","/professor"],["/monitoria-interativa","/monitoria-interativa"],["/acompanhamento-monitor/correcao/123","/acompanhamento-monitor"],["/instructor/cursos/123","/instructor"],["/atendimento/equipe","/atendimento/equipe"]
+])assert.equal(workspaceHome(path,"student",multi),home,path);
+assert.equal(workspaceHome("/profissional/aluno/123","student",multi,"/mentor"),"/mentor");
+assert.equal(workspaceHome("/profissional/aluno/123","student",multi,"/student"),"/profissional");
+assert.equal(workspaceHome("/mensagens","student",multi,"/corrector/monitoria"),"/corrector/monitoria");
+assert.equal(workspaceHome("/conta","student",multi,"https://evil.example"),"/student");
+assert.equal(workspaceHome("/admin/questoes","admin",workspaceHomes(access)),"/admin");
+assert.equal(workspaceHome("/profissional/aluno/123","admin",workspaceHomes(access),"/admin"),"/admin");
+assert.equal(workspaceHome("/conta","student",workspaceHomes({...access,role:"student"}),"/mentor"),"/student");
+assert.equal(workspaceHome("/conta","account",workspaceHomes({...access,role:"account"})),"/conta");
+assert.equal(workspaceHome("/","guest",["/"]),"/");
+assert.equal(workspaceForPath("/profissional/aluno/123",multi),undefined);
+console.log("PASS: current workspace home, shared pages, multiple roles, disallowed destinations, guest and account fallback.");

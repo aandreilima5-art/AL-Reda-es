@@ -91,3 +91,45 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
 export function activeNavHref(groups:NavGroup[],pathname:string):string|undefined{
  return groups.flatMap(g=>g.items).map(i=>i.href).filter(h=>pathname===h||(h!=="/"&&pathname.startsWith(h+"/"))).sort((a,b)=>b.length-a.length)[0];
 }
+
+// The logo points to the workspace, not the public landing page. Only known,
+// authorized destinations can be remembered across shared screens in a tab.
+export function workspaceHomes(a:NavigationAccess):string[]{
+ if(a.role==="guest")return ["/"];
+ const homes=[
+  ...(a.role==="admin"?["/admin"]:[]),
+  ...(a.role==="student"?["/student"]:[]),
+  ...(a.corrector?["/corrector","/corrector/monitoria"]:[]),
+  ...(a.monitor?["/acompanhamento-monitor"]:[]),
+  ...(a.interactive||(a.role==="corrector"&&a.corrector)?["/monitoria-interativa"]:[]),
+  ...(a.instructor?["/instructor"]:[]),
+  ...(a.teacher?["/professor"]:[]),
+  ...(a.mentor||a.role==="mentor"||a.role==="admin"?["/mentor"]:[]),
+  ...(a.support||a.role==="admin"?["/atendimento/equipe"]:[]),
+ ];
+ if(a.corrector||a.interactive||a.instructor||a.teacher||a.mentor||a.role==="mentor"||a.role==="admin")homes.push("/profissional");
+ return homes;
+}
+export function workspaceForPath(pathname:string,homes:string[]):string|undefined{
+ // /profissional/* contains shared pages (student records, question bank,
+ // meeting-room settings), not a separate professional role.
+ if(pathname==="/profissional"&&homes.includes("/profissional"))return "/profissional";
+ return homes.filter(h=>h!=="/"&&h!=="/profissional"&&(pathname===h||pathname.startsWith(h+"/"))).sort((a,b)=>b.length-a.length)[0];
+}
+export function workspaceHome(pathname:string,role:string,homes:string[],remembered?:string):string{
+ if(role==="guest")return "/";
+ const current=workspaceForPath(pathname,homes);
+ if(current)return current;
+ const sharedProfessional=pathname.startsWith("/profissional/");
+ if(remembered&&homes.includes(remembered)&&(!sharedProfessional||remembered!=="/student"))return remembered;
+ if(role==="admin"&&homes.includes("/admin"))return "/admin";
+ if(role==="student"&&!sharedProfessional&&homes.includes("/student"))return "/student";
+ // On shared professional pages reached directly, choose the profile's own
+ // workspace or the role selector when there are multiple professional areas.
+ const byRole:Record<string,string>={corrector:"/corrector",mentor:"/mentor",instructor:"/instructor",teacher:"/professor"};
+ if(homes.includes(byRole[role]))return byRole[role];
+ const professional=homes.filter(h=>!["/student","/admin","/profissional","/corrector/monitoria"].includes(h));
+ if(professional.length===1)return professional[0];
+ if(homes.includes("/profissional"))return "/profissional";
+ return professional[0]||"/conta";
+}

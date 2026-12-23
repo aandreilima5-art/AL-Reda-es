@@ -72,7 +72,7 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
   return <main className="min-h-screen bg-[#071827] text-slate-100">
     <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0b2033]/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <Link href="/profissional" className="flex items-center gap-3"><img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-xl object-contain"/><div className="font-bold">Área do monitor<p className="text-xs font-normal text-[#69f0c4]">Redações S.A.</p></div></Link>
+        <Link href="/monitoria-interativa" className="flex items-center gap-3"><img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-xl object-contain"/><div className="font-bold">Área do monitor<p className="text-xs font-normal text-[#69f0c4]">Redações S.A.</p></div></Link>
         <ProfessionalAreaSwitcher current="monitoria"/>
         <AccountMenu compact label={name.split(/\s+/)[0]} fullName={name} email={user.email||""}/>
       </div>

@@ -132,7 +132,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
       <QueueRefresh/>
       <header className="border-b border-[#e1e7df] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/corrector" className="flex items-center gap-3">
             <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold text-[#174638]">Painel do corretor</span>
           </Link>

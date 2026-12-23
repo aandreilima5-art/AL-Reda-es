@@ -1,7 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import PlatformSidebarClient from "@/components/platform-sidebar-client";
 
-import {buildNavigation} from "@/lib/platform-navigation";
+import {buildNavigation,workspaceHomes,type NavigationAccess} from "@/lib/platform-navigation";
 
 export default async function PlatformSidebar({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
@@ -12,8 +12,9 @@ export default async function PlatformSidebar({ children }: { children: React.Re
   const user = session?.user ?? null;
 
   if (!user) {
-    const groups=buildNavigation({role:"guest",corrector:false,monitor:false,interactive:false,instructor:false,teacher:false,mentor:false,mentorship:false,support:false,unread:0});
-    return <PlatformSidebarClient name="Visitante" role="guest" groups={groups}>{children}</PlatformSidebarClient>;
+    const access:NavigationAccess={role:"guest",corrector:false,monitor:false,interactive:false,instructor:false,teacher:false,mentor:false,mentorship:false,support:false,unread:0};
+    const groups=buildNavigation(access);
+    return <PlatformSidebarClient name="Visitante" role="guest" groups={groups} homeAreas={workspaceHomes(access)}>{children}</PlatformSidebarClient>;
   }
 
   // Fetch profile and all optional permissions concurrently: no serial request waterfall.
@@ -55,6 +56,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
   // A student gains access after the first mentorship purchase and keeps it even after spending all credits.
   const studentHasMentorshipAccess = (mentorshipAccessRows || []).length > 0 || mentorshipCreditBalance > 0;
 
-  const groups=buildNavigation({role,corrector:correctorEnabled,monitor:monitorEnabled,interactive:interactiveMonitorEnabled,instructor:instructorEnabled,teacher:privateTeacherEnabled,mentor:mentorEnabled,mentorship:studentHasMentorshipAccess,support:!!supportAccess?.length,unread:unreadNotifications||0});
-  return <PlatformSidebarClient name={name} role={role} groups={groups}>{children}</PlatformSidebarClient>;
+  const access:NavigationAccess={role,corrector:correctorEnabled,monitor:monitorEnabled,interactive:interactiveMonitorEnabled,instructor:instructorEnabled,teacher:privateTeacherEnabled,mentor:mentorEnabled,mentorship:studentHasMentorshipAccess,support:!!supportAccess?.length,unread:unreadNotifications||0};
+  const groups=buildNavigation(access);
+  return <PlatformSidebarClient name={name} role={role} groups={groups} homeAreas={workspaceHomes(access)} accountKey={user.id}>{children}</PlatformSidebarClient>;
 }
