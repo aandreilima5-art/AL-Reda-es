@@ -1,5 +1,7 @@
 "use client";
 
+import {APPLICATION_BRANDS} from "@/lib/application-brand";
+
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -147,9 +149,9 @@ export default function LoginPage() {
       <section className="relative flex min-h-screen items-center justify-center border-r border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(31,211,166,.12),transparent_45%),linear-gradient(145deg,#0b2238,#102c45)] px-5 py-12 sm:px-10">
         <div className="pointer-events-none absolute inset-0 opacity-[.08]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)", backgroundSize: "42px 42px" }} />
         <div className="relative z-10 w-full max-w-md">
-          <Link href="/" className="mb-10 inline-flex items-center gap-3">
-            <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-14 w-14 rounded-full object-contain" />
-            <span className="text-lg font-bold tracking-tight text-white">Redações <span className="text-[#28d6a6]">S.A.</span></span>
+          <Link href="/mentoria" className="mb-10 inline-flex items-center gap-3">
+            <img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-14 w-14 rounded-full object-contain" />
+            <span className="text-lg font-bold tracking-tight text-white">Mentoria <span className="text-[#28d6a6]">S.A.</span></span>
           </Link>
           <div className="rounded-3xl border border-white/10 bg-[#102d46]/90 p-8 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#42dcb5]">Área de acesso</p>

@@ -1,3 +1,4 @@
+import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -46,7 +47,7 @@ export default async function InstructorDashboardPage() {
       <header className="border-b border-[#e1e7df] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link href="/instructor" className="flex items-center gap-3">
-            <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
+            <img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold tracking-tight text-[#174638]">Painel do instrutor</span>
           </Link>
           <ProfessionalAreaSwitcher current="cursos" />

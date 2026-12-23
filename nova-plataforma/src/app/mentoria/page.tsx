@@ -19,7 +19,7 @@ export default function MentoriaPage() {
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-6 py-16 md:py-20"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#c4b5fd]">Como funciona</p><h2 className="mt-3 text-3xl font-bold sm:text-4xl">Estratégia que acompanha sua realidade.</h2><div className="mt-9 grid gap-4 md:grid-cols-3">{steps.map(([title,body],i)=><article key={title} className="rounded-2xl border border-white/10 bg-white/[.045] p-6"><span className="text-sm font-black text-[#c4b5fd]">0{i+1}</span><h3 className="mt-4 text-xl font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{body}</p></article>)}</div><div className="mt-12 rounded-3xl border border-[#20d6a0]/20 bg-gradient-to-r from-[#123d4c]/80 to-[#30264d]/80 p-8"><h2 className="text-2xl font-bold">Sua preparação merece um plano.</h2><p className="mt-3 max-w-2xl leading-7 text-slate-300">Esta é a primeira versão da área de mentoria. Os formatos, planos e agendamentos poderão ser configurados na próxima etapa.</p><Link href="/cadastro" className="mt-6 inline-flex rounded-full bg-[#20d6a0] px-6 py-3 font-bold text-[#06283a] hover:bg-[#49e8b9]">Criar minha conta →</Link></div></section>
-      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} Redações S.A. • Mentoria e preparação.</footer>
+      <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} Mentoria S.A. • Mentoria e preparação.</footer>
     </main>
   );
 }

@@ -27,7 +27,7 @@ export default async function MentorshipPlansPage() {
   const options = (optionsData || []) as PaymentOption[];
 
   return <main className="min-h-screen bg-[#F7F4FB] text-[#302744]">
-    <MarketingNav active="redacao" />
+    <MarketingNav active="mentoria" />
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
       <Link href="/planos" className="text-sm font-semibold text-[#8065A9] hover:underline">← Voltar aos cursos</Link>
       <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#8A70B8]">Planos e serviços</p>

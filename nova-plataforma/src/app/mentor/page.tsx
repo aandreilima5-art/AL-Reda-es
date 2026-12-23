@@ -76,7 +76,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  return <main className="min-h-screen bg-[#f7f7f2] px-4 py-7 text-[#26383c] sm:px-7 sm:py-10">
   <div className="mx-auto max-w-6xl">
    <div className="flex flex-wrap items-center justify-between gap-4">
-    <Link href="/mentor" className="text-sm font-semibold text-[#376d7a]">Redações S.A.</Link>
+    <Link href="/mentor" className="text-sm font-semibold text-[#376d7a]">Mentoria S.A.</Link>
     <ProfessionalAreaSwitcher current="mentoria"/>
    </div>
    <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#527f8b]">Área do mentor</p>

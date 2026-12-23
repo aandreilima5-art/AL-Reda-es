@@ -1,8 +1,9 @@
 import Link from "next/link";
 import AccountMenu from "@/components/account-menu";
+import MarketingIdentity from "./marketing-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default async function MarketingNav({ active }: { active: "redacao" | "mentoria" }) {
+export default async function MarketingNav({ active }: { active: "redacao" | "mentoria" | "geral" }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   const fullName = typeof user?.user_metadata?.full_name === "string"
@@ -26,16 +27,9 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b2238]/95 px-4 py-3 text-white backdrop-blur-xl">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-        <Link href="/" className="flex shrink-0 items-center gap-3">
-          <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-full object-contain" />
-          <span className="hidden text-sm font-bold tracking-wide sm:block">REDAÇÕES S.A.</span>
-        </Link>
-        <div className="flex items-center gap-1 rounded-full border border-white/15 bg-[#071a2b] p-1">
-          <Link href="/" className={`rounded-full px-4 py-2 text-sm font-semibold transition ${active === "redacao" ? "bg-[#20d6a0] text-[#06283a] shadow-lg" : "text-slate-300 hover:text-white"}`}>Redação</Link>
-          <Link href="/mentoria" className={`rounded-full px-4 py-2 text-sm font-semibold transition ${active === "mentoria" ? "bg-[#a78bfa] text-[#17112b] shadow-lg" : "text-slate-300 hover:text-white"}`}>Mentoria</Link>
-        </div>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0b2238]/95 px-3 py-3 text-white backdrop-blur-xl sm:px-4">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4">
+        <MarketingIdentity active={active} generalHref={user?platformHref:"/mentoria"}/>
         <div className="hidden items-center gap-5 text-sm text-slate-300 md:flex">
           <Link href="/planos" className="hover:text-white">Planos</Link>
           <Link href="/sobre-nos" className="hover:text-white">Sobre nós</Link>

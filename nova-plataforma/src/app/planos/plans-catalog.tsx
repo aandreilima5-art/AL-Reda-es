@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import {usePlansBrand} from "@/components/plans-brand-context";
 
 type Course = { id: string; title: string; slug: string; description: string | null };
 type PaymentOption = { id: string; product_id: string; code: string; title: string; price: number | string; original_price: number | string; is_on_sale: boolean; sale_price: number | string | null; monthly_mentorship_credits: number; installment_count: number | null };
@@ -17,7 +18,10 @@ const intervals: Record<string, string> = { week: "semana", month: "mês", year:
 const optionDescriptions: Record<string, string> = { monthly_recurring: "Cobrança mensal, sem fidelidade.", annual_recurring: "Cobrança mensal recorrente, com compromisso de 12 meses.", annual_installment: "Compra anual fechada, parcelada no cartão.", annual_upfront: "Compra anual fechada, paga à vista." };
 
 export default function PlansCatalog({ courses, products, paymentOptions }: { courses: Course[]; products: Product[]; paymentOptions: PaymentOption[] }) {
-  const [mode, setMode] = useState<"redacao" | "mentoria">("redacao");
+  const [localMode, setLocalMode] = useState<"redacao" | "mentoria">("redacao");
+  const brand=usePlansBrand();
+  const mode=brand?.mode||localMode;
+  const setMode=brand?.setMode||setLocalMode;
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
 
   const visibleProducts = useMemo(() => products.filter(product =>

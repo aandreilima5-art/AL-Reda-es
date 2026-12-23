@@ -1,3 +1,4 @@
+import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -94,9 +95,9 @@ export default async function AdminDashboardPage() {
       <header className="relative z-[9990] border-b border-white/[.08] bg-[#0b2033]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/admin" className="flex items-center gap-3">
-            <img src="/logo-redacoes.svg" alt="Redações S.A." className="h-10 w-10 rounded-xl object-contain ring-1 ring-white/10" />
+            <img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-10 w-10 rounded-xl object-contain ring-1 ring-white/10" />
             <div>
-              <span className="block rsa-brand text-sm font-bold tracking-tight">Redações S.A.</span>
+              <span className="block rsa-brand text-sm font-bold tracking-tight">{APPLICATION_BRANDS.mentoria.name}</span>
               <span className="block text-[10px] font-semibold uppercase tracking-[.18em] text-[#69f0c4]">Central administrativa</span>
             </div>
           </Link>
@@ -110,7 +111,7 @@ export default async function AdminDashboardPage() {
       <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
         <section className="rsa-work-panel rounded-2xl border p-6 sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Olá, {displayName}.</h1>
-          <p className="mt-2 text-sm">Central administrativa da Redações S.A.</p>
+          <p className="mt-2 text-sm">Central administrativa da Mentoria S.A.</p>
         </section>
         <div className="mt-10 space-y-10">
           {groups.map((group) => (
@@ -135,7 +136,7 @@ export default async function AdminDashboardPage() {
             </section>
           ))}
         </div>
-        <footer className="mt-12 border-t border-white/[.08] pt-5 text-center text-[11px] text-slate-500">Redações S.A. · Ambiente de administração</footer>
+        <footer className="mt-12 border-t border-white/[.08] pt-5 text-center text-[11px] text-slate-500">Mentoria S.A. · Ambiente de administração</footer>
       </div>
     </main>
   );

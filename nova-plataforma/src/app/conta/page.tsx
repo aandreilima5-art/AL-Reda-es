@@ -13,7 +13,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const phone = typeof metadata.phone === "string" ? metadata.phone : "";
   return (
     <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
-      <MarketingNav active="redacao" />
+      <MarketingNav active="geral" />
       <section className="mx-auto max-w-2xl px-5 py-12">
         <Link href="/" className="text-sm font-semibold text-[#087F9B] hover:underline">← Voltar ao início</Link>
         <div className="mt-5 rounded-3xl border border-[#D4E8ED] bg-white p-6 shadow-sm sm:p-8">

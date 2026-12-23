@@ -10,7 +10,7 @@ export default async function AboutPage() {
     .select("id,name,role_title,responsibilities,bio,photo_path,photo_position_x,photo_position_y")
     .eq("is_published", true).order("sort_order").order("created_at");
   return <main className="rsa-marketing-page min-h-screen bg-[#132232] text-white">
-    <MarketingNav active="redacao"/>
+    <MarketingNav active="geral"/>
     <section className="mx-auto max-w-6xl px-6 py-20 md:py-28">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-[#9fc0cf]">Redações S.A.</p>
       <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight sm:text-6xl">Por trás de cada trajetória, existe uma equipe.</h1>

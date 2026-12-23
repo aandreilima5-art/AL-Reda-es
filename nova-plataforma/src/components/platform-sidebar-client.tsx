@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, ChevronsUpDown, ClipboardList, GraduationCap, House, LayoutList, LifeBuoy, LogIn, LogOut, Menu, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, PenLine, Settings, Sun, UserRoundPlus, UsersRound, Wallet, History, Bell, BriefcaseBusiness, Layers, ArrowLeftRight, X, type LucideIcon } from "lucide-react";
 import { signOut } from "@/app/actions";
+import WorkspaceBrand from "./workspace-brand";
 import { activeNavHref, workspaceForPath, workspaceHome, type NavGroup, type NavIcon, type NavItem } from "@/lib/platform-navigation";
 
 const icons:Record<NavIcon,LucideIcon>={
@@ -107,10 +108,7 @@ export default function PlatformSidebarClient({children,name,role,groups,homeAre
   const rail=!mobile&&collapsed;
   return <aside className={"rsa-sidebar rsa-nav-v2"+(rail?" rsa-nav-rail":"")}>
    <div className="rsa-nav-header">
-    <Link href={brandHref} prefetch={false} className="rsa-nav-brand" aria-label="Redações S.A. — início da sua área" onClick={closeMenu}>
-     <img src="/logo-redacoes.svg" alt="" width="35" height="35" />
-     {!rail&&<span className="rsa-nav-brand-text"><strong>Redações S.A.</strong><span>{roleNames[role]||"Área profissional"}</span></span>}
-    </Link>
+    <WorkspaceBrand pathname={pathname} href={brandHref} roleLabel={roleNames[role]||"Área profissional"} rail={rail} onNavigate={closeMenu}/>
     {mobile?<button type="button" className="rsa-nav-icon-button rsa-nav-header-toggle" aria-label="Fechar menu" onClick={()=>{closeMenu();mobileTrigger.current?.focus();}}><X size={19}/></button>:<button type="button" className="rsa-nav-icon-button rsa-nav-header-toggle" onClick={()=>{setCollapsed(v=>!v);setAccountOpen(false);}} aria-label={rail?"Expandir barra lateral":"Recolher barra lateral"} aria-expanded={!rail} title={rail?"Expandir menu":"Recolher menu"}>{rail?<PanelLeftOpen size={18} strokeWidth={1.7}/>:<PanelLeftClose size={18} strokeWidth={1.7}/>}</button>}
    </div>
    <nav aria-label="Navegação da plataforma" className="rsa-nav-content">
@@ -135,7 +133,7 @@ export default function PlatformSidebarClient({children,name,role,groups,homeAre
   <div className={"rsa-sidebar-desktop"+(homeRoute?" rsa-home-sidebar-desktop":"")}>{sidebar()}</div>
   <div className={"rsa-mobile-topbar"+(homeRoute?" rsa-home-sidebar-trigger":"")}>
    <button ref={mobileTrigger} type="button" onClick={()=>{setOpen(true);setAccountOpen(false);}} aria-label="Abrir menu" aria-expanded={open} className="rsa-nav-icon-button rsa-nav-mobile-toggle"><Menu size={22} strokeWidth={1.8}/></button>
-   <Link href={brandHref} prefetch={false} className="rsa-mobile-brand" aria-label="Redações S.A. — início da sua área" onClick={closeMenu}><img src="/logo-redacoes.svg" alt="" width="25" height="25"/> Redações S.A.</Link>
+   <WorkspaceBrand pathname={pathname} href={brandHref} roleLabel={roleNames[role]||"Área profissional"} mobile onNavigate={closeMenu}/>
    <button type="button" onClick={()=>changeTheme(theme==="light"?"dark":"light")} className="rsa-nav-icon-button rsa-nav-mobile-theme" aria-label={theme==="light"?"Ativar modo escuro":"Ativar modo claro"}>{theme==="light"?<Moon size={19}/>:<Sun size={19}/>}</button>
   </div>
   {open&&<div className="rsa-mobile-overlay" onClick={()=>{closeMenu();mobileTrigger.current?.focus();}}>

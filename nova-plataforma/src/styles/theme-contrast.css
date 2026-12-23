@@ -377,3 +377,9 @@ html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-[#d9c9f6]"],
 /* Photograph captions keep their high contrast against the intentionally dark overlay. */
 html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) {color:#f1f6f8!important;}
 html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) :is(h1,h2,h3,p,small,span):not(:is(button,a,button *,a *)) {color:#f1f6f8!important;}
+
+/* Keep both public brand choices readable regardless of legacy marketing colors. */
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch {background:var(--rsa-surface-2)!important;border-color:var(--rsa-line)!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-brand-choice {background:transparent!important;color:var(--rsa-text)!important;box-shadow:none!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-brand-choice[data-active="true"] {background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-brand-choice[data-active="false"]:hover {background:var(--rsa-accent-soft)!important;}

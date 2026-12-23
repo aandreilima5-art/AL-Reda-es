@@ -1,6 +1,8 @@
 import Link from "next/link";
 import MarketingNav from "@/components/marketing-nav";
 import PlansCatalog from "./plans-catalog";
+import { PlansBrandProvider } from "@/components/plans-brand-context";
+import { PlansBrandName } from "@/components/marketing-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type Course = { id: string; title: string; slug: string; description: string | null };
@@ -43,11 +45,11 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     course_id: product.course_id && publishedCourseIds.has(product.course_id) ? product.course_id : "__other_plans__"
   }));
 
-  return <main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
+  return <PlansBrandProvider><main className="min-h-screen bg-[#EFF8FA] text-[#173B4A]">
     <MarketingNav active="redacao" />
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
       <Link href="/" className="text-sm font-semibold text-[#087F9B] hover:underline">← Voltar ao início</Link>
-      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]">Redações S.A.</p>
+      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]"><PlansBrandName/></p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#173B4A] sm:text-4xl">Planos e serviços</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[#58717B]">Selecione a modalidade e o curso para visualizar os planos disponíveis.</p>
 
@@ -67,5 +69,5 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
 
       <PlansCatalog courses={courses} products={products} paymentOptions={(paymentOptionsData || []) as PaymentOption[]} />
     </div>
-  </main>;
+  </main></PlansBrandProvider>;
 }

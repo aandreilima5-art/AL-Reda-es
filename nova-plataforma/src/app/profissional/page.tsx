@@ -21,7 +21,7 @@ export default async function ProfessionalHome() {
 
   return <main className="min-h-screen bg-[#0b2238] px-5 py-12 text-white">
     <div className="mx-auto max-w-4xl">
-      <p className="text-xs font-bold uppercase tracking-[.2em] text-[#45dfb5]">Redações S.A. · Área profissional</p>
+      <p className="text-xs font-bold uppercase tracking-[.2em] text-[#45dfb5]">Mentoria S.A. · Área profissional</p>
       <h1 className="mt-3 text-3xl font-bold">Escolha seu ambiente de trabalho</h1>
       <p className="mt-2 text-sm text-slate-300">Você pode alternar entre suas funções usando o seletor no topo, sem sair da sua conta.</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
