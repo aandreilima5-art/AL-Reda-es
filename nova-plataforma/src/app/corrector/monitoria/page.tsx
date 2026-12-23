@@ -89,7 +89,7 @@ export default async function CorrectorMonitoringPage({
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitoria de redação</h1><Link href="/profissional/salas" className="mt-3 inline-block rounded-lg border px-4 py-2 text-sm font-semibold">Configurar sala do Google Meet</Link>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie seus horários, acompanhe quem reservou, confirme sua disponibilidade e cancele atendimentos quando necessário. Ao cancelar, o crédito e o limite de monitoria do aluno são devolvidos automaticamente.</p>
       {params.updated === "confirmed" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Disponibilidade confirmada para esse atendimento.</p> : null}
-      {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}\n      {params.updated === "message" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Mensagem enviada para a central de notificações do aluno.</p> : null}
+      {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}\n      {params.updated === "message" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Mensagem registrada. O aluno receberá o aviso por e-mail e poderá responder em Mensagens.</p> : null}
       {intakesError&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar as fichas de pré-atendimento.</p>}
       {error ? <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar as reservas. {error.message}</p> : null}
 
@@ -140,7 +140,7 @@ export default async function CorrectorMonitoringPage({
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#668173]">Mensagem privada para o aluno</label>
               <textarea name="message" required maxLength={1000} rows={2} placeholder="Ex.: Olá! Confirmo nosso atendimento. Se precisar alterar algo, me avise por aqui." className="mt-2 w-full rounded-lg border border-[#dce4dc] bg-white px-3 py-2 text-sm text-[#20382d]"/>
               <button className="mt-2 rounded-lg border border-[#b9cbbd] px-4 py-2 text-sm font-semibold text-[#315e49]">Enviar mensagem ao aluno</button>
-              <p className="mt-1 text-xs text-[#879187]">A mensagem será enviada à central de notificações dentro da plataforma.</p>
+              <p className="mt-1 text-xs text-[#879187]">A mensagem ficará na conversa do aluno. Ele receberá um aviso por e-mail.</p>
             </form>
           </article>)}</div>}
       </section>

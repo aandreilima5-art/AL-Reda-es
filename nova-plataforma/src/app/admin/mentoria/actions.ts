@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -15,6 +16,7 @@ export async function createMentorshipEnrollment(fd:FormData){
  if(mentor){const {data:m}=await supabase.from("profiles").select("id,role").eq("id",mentor).single();const {data:ma}=await supabase.from("mentor_profiles").select("is_enabled").eq("profile_id",mentor).maybeSingle();if(!m||(m.role!=="mentor"&&ma?.is_enabled!==true))throw new Error("A conta selecionada não tem acesso de mentor.");}
  const {error}=await supabase.from("mentorship_enrollments").insert({student_id:student,mentor_id:mentor||null,billing_product_id:productId,status:"active",starts_at:new Date().toISOString(),created_by:user.id});
  if(error)throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/admin/mentoria");revalidatePath("/student/mentoria");revalidatePath("/mentor");redirect("/admin/mentoria?enrolled=1");
 }
 
@@ -34,5 +36,6 @@ export async function assignMentorshipMentor(fd:FormData){
  if(!mentor||(mentor.role!=="mentor"&&mentorAccess?.is_enabled!==true))throw new Error("A conta selecionada não tem acesso de mentor.");
  const {error}=await supabase.from("mentorship_enrollments").update({mentor_id:mentorId}).eq("id",enrollmentId);
  if(error)throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/admin/mentoria");revalidatePath("/mentor");revalidatePath("/mentor/agenda");revalidatePath("/student/mentoria");
 }

@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -10,5 +11,6 @@ export async function respondPrivateLesson(fd:FormData){
  if(access?.is_enabled!==true)redirect("/profissional");
  const {error}=await s.from("private_lesson_requests").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("teacher_id",user.id).eq("status","pending");
  if(error)redirect("/professor?error=save");
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/professor"); redirect("/professor?saved=1");
 }

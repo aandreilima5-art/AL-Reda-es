@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
@@ -17,5 +18,6 @@ export async function changeStudentBooking(fd:FormData){
   result=await s.rpc("student_change_lesson_request",{target_id:id,new_start:start?.toISOString()||null});
  }
  if(result.error)throw new Error(result.error.message);
+ scheduleProfessionalNotificationDelivery();
  for(const path of ["/student","/student/calendario",pages[service],"/corrector/monitoria","/mentor","/mentor/agenda","/acompanhamento-monitor","/professor"])revalidatePath(path);
 }

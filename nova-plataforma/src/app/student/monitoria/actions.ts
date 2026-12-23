@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
 import {randomUUID} from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -45,6 +46,7 @@ export async function bookMonitoringSlot(_previous:{error?:string},formData:Form
   if(path)await supabase.storage.from("monitoring-essays").remove([path]);
   return {error:/Horário indisponível/.test(error.message)?"Este horário não está mais disponível. Escolha outro horário.":/insuficiente/.test(error.message)?"Você não tem crédito ou limite suficiente para agendar.":/Modelo de correção/.test(error.message)?"O modelo selecionado não está disponível. Escolha outro ou não informe.":"Não foi possível concluir o agendamento. Tente novamente."};
  }
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/student/monitoria");
  revalidatePath("/student");
  revalidatePath("/corrector/monitoria");
@@ -63,6 +65,7 @@ export async function updateMonitoringPdf(_previous:{error?:string;success?:bool
   if(path)await supabase.storage.from("monitoring-essays").remove([path]);
   return {error:/prazo/.test(error.message)?"O prazo para alterar o PDF desse atendimento terminou.":"Não foi possível atualizar o PDF."};
  }
+ scheduleProfessionalNotificationDelivery();
  if(previousPath&&previousPath!==path)await supabase.storage.from("monitoring-essays").remove([previousPath]);
  revalidatePath("/student/monitoria");
  revalidatePath("/corrector/monitoria");

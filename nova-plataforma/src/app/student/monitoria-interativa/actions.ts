@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -23,6 +24,7 @@ export async function submitInteractiveQuestion(formData: FormData) {
     question_text: question
   });
   if (error) redirect("/student/monitoria-interativa?"+view+"error=send");
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/student/monitoria-interativa");
   revalidatePath("/admin/creditos");
   redirect("/student/monitoria-interativa?"+view+"sent=1#perguntas");

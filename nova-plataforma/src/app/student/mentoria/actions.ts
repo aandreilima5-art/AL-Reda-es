@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
@@ -19,6 +20,7 @@ export async function requestMentorshipSession(fd:FormData){
   student_message:note||null
  });
  if(error) throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria"); revalidatePath("/mentor/agenda");
 }
@@ -69,6 +71,7 @@ export async function selectMentorshipMentor(fd:FormData){
   target_enrollment_id:enrollmentId,target_mentor_id:mentorId
  });
  if(error) throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/student/calendario");
  revalidatePath("/student/mentoria");
  revalidatePath("/mentor");

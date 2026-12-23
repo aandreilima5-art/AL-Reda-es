@@ -11,6 +11,7 @@ export async function GET(request:NextRequest) {
   const jobs=await Promise.allSettled([
     db.rpc("enqueue_dashboard_notices",{target_post:null,include_existing:false}).then(({data,error})=>{if(error)throw error;return data;}),
     db.rpc("enqueue_scheduled_student_notices").then(({data,error})=>{if(error)throw error;return data;}),
+    db.rpc("enqueue_professional_appointment_reminders").then(({data,error})=>{if(error)throw error;return data;}),
     queuePaymentReminders()
   ]);
   jobs.forEach((job,i)=>{if(job.status==="rejected")console.error("[notifications] Scheduled job",i,job.reason);});

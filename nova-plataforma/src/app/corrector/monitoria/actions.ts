@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -51,6 +52,7 @@ export async function confirmMonitoringBooking(formData: FormData) {
   const { supabase } = await requireCorrector();
   const { error } = await supabase.rpc("confirm_monitoring_booking", { target_slot_id: slotId });
   if (error) throw new Error(error.message);
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/corrector/monitoria");
   redirect("/corrector/monitoria?updated=confirmed");
 }
@@ -65,6 +67,7 @@ export async function cancelMonitoringBooking(formData: FormData) {
     reason
   });
   if (error) throw new Error(error.message);
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/corrector/monitoria");
   revalidatePath("/student/monitoria");
   redirect("/corrector/monitoria?updated=cancelled");
@@ -80,6 +83,7 @@ export async function sendMonitoringMessage(formData: FormData) {
     message_text: message
   });
   if (error) throw new Error(error.message);
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/corrector/monitoria");
   redirect("/corrector/monitoria?updated=message");
 }

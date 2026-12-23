@@ -1,4 +1,5 @@
 import "server-only";
+import {after} from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { paymentReminderStillValid } from "./payment-reminders";
 
@@ -7,12 +8,12 @@ type QueueRow = { id:string; user_id:string; event_key:string; notification_type
 const safe = (value:string) => value.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]||c));
 const wait = (ms:number) => new Promise(resolve=>setTimeout(resolve,ms));
 
-export async function processNotificationQueue(eventKey?:string, limit=15, notificationId?:string) {
+export async function processNotificationQueue(eventKey?:string, limit=15, notificationId?:string,professionalOnly=false) {
   const db=createSupabaseAdminClient();
   const stop=Date.now()+45_000;
   const stats={sent:0,failed:0,disabled:0,deferred:0};
   for (let index=0;index<limit && Date.now()<stop;index++) {
-    const {data,error}=await db.rpc("claim_notification_email",{target_event:eventKey||null,target_id:notificationId||null});
+    const {data,error}=professionalOnly?await db.rpc("claim_professional_notification_email"):await db.rpc("claim_notification_email",{target_event:eventKey||null,target_id:notificationId||null});
     if(error) throw error;
     const row=(data?.[0]||null) as QueueRow|null;
     if(!row) break;
@@ -43,7 +44,8 @@ export async function processNotificationQueue(eventKey?:string, limit=15, notif
       if(userError){await fail("Não foi possível localizar o destinatário no Supabase.",true);continue;}
       const email=authData.user?.email;
       if(!email){await fail("Usuário não possui e-mail cadastrado.",true);continue;}
-      const href="https://www.redacaosa.com.br"+(row.href?.startsWith("/")&&!row.href.startsWith("//")&&!row.href.includes("\\")?row.href:"/");
+      const path=row.href?.startsWith("/")&&!row.href.startsWith("//")&&!row.href.includes("\\")?row.href:"/";
+      const href="https://www.redacaosa.com.br"+(row.event_key?.startsWith("professional:")?"/notificacoes/abrir?to="+encodeURIComponent(path):path);
       const payload={
         from:notificationFrom(),to:[email],subject:row.title,
         text:row.title+"\n\n"+row.body+"\n\nAcessar plataforma: "+href,
@@ -73,6 +75,15 @@ export async function processNotificationQueue(eventKey?:string, limit=15, notif
     if(index+1<limit) await wait(550);
   }
   return stats;
+}
+
+// Called only after a successful mutation in a server action. The email
+// queue is durable; the daily cron also recovers pending notifications.
+export function scheduleProfessionalNotificationDelivery(){
+  after(async()=>{
+    try{await processNotificationQueue(undefined,50,undefined,true);}
+    catch(error){console.error("[notifications] Professional queue flush failed",error);}
+  });
 }
 
 export async function flushNotificationEvent(eventKey:string) {

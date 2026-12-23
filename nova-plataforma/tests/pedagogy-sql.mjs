@@ -212,4 +212,65 @@ await login(corr);intake=(await db.query(listIntake,[[id(92)]] )).rows[0];assert
 detail=await scalar('select public.get_essay_monitoring_report($1,$2)',[id(92),stu]);assert.equal(detail.intake.topic,'Como construir a tese');
 await adminQuery('select 1');assert.equal(Number(await scalar('select sum(amount_delta) from monitoring_wallet_transactions where student_id=$1',[stu])),1);
 console.log('PASS: mandatory intake topic/type, booking without PDF, model suggestion, scope, replacement, rescheduling, cancellation and credit consistency.');
+// Reuse the real notification preference and enqueue definitions, with the
+// full operational columns needed by the transactional trigger and worker.
+await adminQuery(`alter table essays add column status text default 'draft';
+ alter table essay_assignments add column id uuid default gen_random_uuid();
+ alter table student_general_questions add column id uuid default gen_random_uuid(),add column status text default 'pending',add column subject_id uuid;
+ create table interactive_monitor_subjects(monitor_id uuid,subject_id uuid);
+ alter table user_notifications add column id uuid default gen_random_uuid(),add column email_status text default 'not_requested',add column email_error text,
+ add column created_at timestamptz default now(),add column event_key text,add column email_attempt_count int default 0,
+ add column email_claim_until timestamptz,add column email_last_attempt_at timestamptz,add column email_next_attempt_at timestamptz default now(),
+ add column email_expires_at timestamptz,add column email_retryable bool default false;
+ create unique index notification_event_per_user_idx on user_notifications(user_id,event_key);`);
+const prefsSql=await fs.readFile(new URL('../supabase/migrations/202612160002_notification_center.sql',import.meta.url),'utf8');
+await db.exec(prefsSql.slice(prefsSql.indexOf('create table'),prefsSql.indexOf('insert into public.notification_preferences')));
+const enqueueSql=await fs.readFile(new URL('../supabase/migrations/202612210006_notification_delivery_and_reminders.sql',import.meta.url),'utf8');
+await db.exec(enqueueSql.slice(enqueueSql.indexOf('create or replace function public.enqueue_notification('),enqueueSql.indexOf('create or replace function public.enqueue_course_notice(')));
+await db.exec(await fs.readFile(new URL('../supabase/migrations/202612220008_professional_notifications_and_messages.sql',import.meta.url),'utf8'));
+console.log('Migration OK: 202612220008_professional_notifications_and_messages.sql');
+const countNotice=async(uid,kind)=>Number(await scalar("select count(*) from user_notifications where user_id=$1 and notification_type=$2 and email_status='pending'",[uid,kind]));
+assert.equal(await countNotice(corr,'professional_appointment'),0);
+await adminQuery(`insert into monitoring_availability_slots(id,starts_at,ends_at,created_by) values
+ ('${id(100)}',now()+interval '10 days',now()+interval '10 days 30 minutes','${corr}'),
+ ('${id(101)}',now()+interval '11 days',now()+interval '11 days 30 minutes','${corr}');
+ insert into interactive_monitor_profiles values('${mon}',true);
+ insert into interactive_monitor_subjects values('${mon}','${id(102)}');
+ insert into corrector_profiles values('${mon}',false);`);
+await login(stu);await scalar(intakeBook,[id(100),null,'Tema de teste','conversation',null,null]);
+await adminQuery('select 1');assert.equal(await countNotice(corr,'professional_appointment'),1);assert.equal(await countNotice(stu,'professional_appointment'),1);
+await login(stu);const threads=(await db.query('select * from public.list_professional_conversations()')).rows;
+const thread=threads.find(t=>t.service==='essay_monitoring').id;
+await scalar('select public.send_professional_message($1,$2)',[thread,'Posso levar uma redação?']);
+await login(other);assert.equal((await db.query('select * from public.professional_conversations')).rows.length,0);
+await assert.rejects(()=>scalar('select public.send_professional_message($1,$2)',[thread,'Acesso indevido']),/indisponível/);
+await assert.rejects(()=>scalar('select public.ensure_professional_conversation($1,$2,$3)',[other,corr,'essay_monitoring']),/permission denied/);
+await login(corr);assert.equal((await db.query('select body from public.professional_conversation_messages where conversation_id=$1',[thread])).rows[0].body,'Posso levar uma redação?');
+await scalar('select public.send_professional_message($1,$2)',[thread,'Sim, claro!']);
+await adminQuery('select 1');assert.equal(await countNotice(corr,'professional_message'),1);assert.equal(await countNotice(stu,'professional_message'),1);
+assert.equal(Number(await scalar("select count(*) from user_notifications where notification_type='professional_message' and (body like '%Posso%' or body like '%claro%')")),0);
+await login(stu);await scalar(replacePdf,[id(100),stu+'/test.pdf']);
+await adminQuery('select 1');assert.equal(await countNotice(corr,'professional_essay'),1);
+await login(stu);await scalar('select public.student_change_monitoring_booking($1,$2)',[id(100),id(101)]);
+await adminQuery('select 1');assert.equal(await countNotice(corr,'professional_appointment'),2);assert.equal(await countNotice(stu,'professional_appointment'),2);
+await login(stu);await scalar('select public.student_change_monitoring_booking($1,null)',[id(101)]);
+await adminQuery('select 1');assert.equal(await countNotice(corr,'professional_appointment'),3);assert.equal(await countNotice(stu,'professional_appointment'),3);
+await adminQuery(`insert into essays(id,student_id,title,status) values('${id(103)}','${stu}','Teste','submitted');
+ insert into student_general_questions(id,student_id,subject_id,status) values('${id(104)}','${stu}','${id(102)}','pending');
+ insert into mentorship_session_requests(id,student_id,mentor_id,requested_at,status) values('${id(105)}','${stu}','${mentor}',now()+interval '1 day','pending');
+ insert into private_lesson_requests(id,student_id,teacher_id,requested_at,status) values('${id(106)}','${stu}','${teacher}',now()+interval '4 hours','accepted');
+ insert into interactive_monitoring_sessions values('${id(107)}','${mon}','scheduled',now()+interval '3 hours');
+ insert into interactive_monitoring_questions values('${id(108)}','${id(107)}','${stu}');`);
+assert.equal(await countNotice(corr,'professional_essay'),2);assert.equal(await countNotice(mon,'professional_essay'),0);
+assert.equal(await countNotice(mon,'professional_question'),2);assert.equal(await countNotice(mentor,'professional_appointment'),1);
+assert.equal(await countNotice(teacher,'professional_appointment'),1);
+await login(stu);await assert.rejects(()=>scalar('select public.claim_professional_notification_email()'),/permission denied/);
+await adminQuery('select 1');await db.exec('set role service_role');
+await scalar('select public.enqueue_professional_appointment_reminders()');await scalar('select public.enqueue_professional_appointment_reminders()');
+const claimed=(await db.query('select * from public.claim_professional_notification_email()')).rows;assert.equal(claimed.length,1);assert.equal(claimed[0].email_attempt_count,1);
+await adminQuery('select 1');assert.equal(await countNotice(teacher,'professional_reminder'),1);assert.equal(await countNotice(mon,'professional_reminder'),1);
+await adminQuery(`update corrector_profiles set is_enabled=false where profile_id='${corr}'`);
+await login(corr);assert.equal((await db.query('select * from public.professional_conversations')).rows.length,0);
+await login(stu);await assert.rejects(()=>scalar('select public.send_professional_message($1,$2)',[thread,'Oi']),/indisponível/);
+console.log('PASS: recipient routing, email queue, booking changes deduplicated, private two-way conversations, scope, disabled professionals, reminders and restricted delivery worker.');
 await db.close();

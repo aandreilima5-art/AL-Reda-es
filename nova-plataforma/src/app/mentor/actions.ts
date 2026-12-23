@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -61,6 +62,7 @@ export async function createMentorshipSession(fd:FormData){
   target_meeting_url:meeting||null,target_notes:notes||null
  });
  if(error) throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/mentor"); revalidatePath("/student/mentoria");
 }
 
@@ -78,6 +80,7 @@ export async function updateMentorshipSession(fd:FormData){
   target_meeting_url:meeting||null,target_notes:notes||null
  });
  if(error) throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/mentor"); revalidatePath("/student/mentoria");
 }
 
@@ -87,6 +90,7 @@ export async function cancelMentorshipSession(fd:FormData){
  if(!id) throw new Error("Encontro não informado.");
  const {error}=await supabase.rpc("mentor_cancel_session",{target_session_id:id});
  if(error) throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/mentor"); revalidatePath("/student/mentoria");
 }
 
@@ -140,6 +144,7 @@ export async function respondMentorshipSessionRequest(fd:FormData){
   target_request_id:id,decision,mentor_message:note||null
  });
  if(error) throw new Error(error.message);
+ scheduleProfessionalNotificationDelivery();
  revalidatePath("/mentor"); revalidatePath("/mentor/agenda"); revalidatePath("/student/mentoria");
 }
 

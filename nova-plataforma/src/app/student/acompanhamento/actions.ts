@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
@@ -25,6 +26,7 @@ export async function bookAccompanimentSlot(formData: FormData) {
   if(uploadError) throw new Error("Não foi possível enviar o simulado: "+uploadError.message);
   const {error}=await supabase.rpc("book_accompaniment_slot",{target_slot_id:slotId,target_simulado_path:path,target_student_notes:notes});
   if(error){await supabase.storage.from("simulado-acompanhamento").remove([path]);throw new Error(error.message);}
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/student/acompanhamento");
   revalidatePath("/student");
   redirect("/student/acompanhamento?booked=1");

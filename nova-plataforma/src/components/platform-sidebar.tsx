@@ -37,7 +37,8 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     { data: mentorshipAccessRows },
     { data: mentorshipCreditRows },
     { data: interactiveMonitor },
-    { data: supportAccess }
+    { data: supportAccess },
+    {count:unreadNotifications}
   ] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id", user.id).maybeSingle(),
     supabase.from("corrector_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
@@ -48,7 +49,8 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     supabase.from("mentorship_enrollments").select("id").eq("student_id", user.id).limit(1),
     supabase.from("mentorship_credit_transactions").select("amount_delta").eq("student_id", user.id),
     supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(),
-    supabase.from("support_agent_departments").select("department").eq("profile_id",user.id).limit(1)
+    supabase.from("support_agent_departments").select("department").eq("profile_id",user.id).limit(1),
+    supabase.from("user_notifications").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("in_app_visible",true).is("read_at",null)
   ]);
 
   const role = profile?.role || "student";
@@ -111,7 +113,8 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: "Minhas Dúvidas", href: "/student/duvidas", icon: "?" },
         { label: "Acompanhamento de simulados", href: "/student/acompanhamento", icon: "▣" },
         ...(studentHasMentorshipAccess ? [{ label: "Mentoria", href: "/student/mentoria", icon: "✧" }] : []),
-        { label: "Notificações", href: "/student/notificacoes", icon: "♧" },
+        { label: unreadNotifications?`Notificações (${unreadNotifications})`:"Notificações", href: "/student/notificacoes", icon: "♧" },
+        { label: "Mensagens", href: "/mensagens", icon: "✉" },
         { label: "Atendimento", href: "/atendimento", icon: "◎" },
         { label: "Planos e créditos", href: "/planos", icon: "◉" }
       ]
@@ -140,6 +143,10 @@ export default async function PlatformSidebar({ children }: { children: React.Re
     }];
   }
 
+  if(role!=="student")groups.push({title:"Comunicação",items:[
+    {label:unreadNotifications?`Meus avisos (${unreadNotifications})`:"Meus avisos",href:"/notificacoes",icon:"♧"},
+    {label:"Mensagens",href:"/mensagens",icon:"✉"}
+  ]});
   if(role!=="admin"&&(supportAccess?.length||0)>0)groups.push({title:"Atendimento",items:[{label:"Fila de atendimento",href:"/atendimento/equipe",icon:"◎"}]});
   if(role!=="admin"&&role!=="student")groups.push({title:"Suporte",items:[{label:"Meus atendimentos",href:"/atendimento",icon:"◎"}]});
   return <PlatformSidebarClient name={name} role={role} groups={groups}>{children}</PlatformSidebarClient>;

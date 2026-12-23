@@ -1,4 +1,5 @@
 "use server";
+import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
@@ -73,6 +74,7 @@ export async function submitEssay(formData:FormData) {
     ?"Você não possui créditos disponíveis. Adquira um pacote ou assinatura para enviar a redação."
     :`Não foi possível concluir o envio: ${submitError.message}`);
 
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/student/redacoes");
   revalidatePath("/student/historico");
   revalidatePath("/admin/redacoes");
@@ -112,6 +114,7 @@ export async function resubmitReturnedEssay(formData:FormData) {
   if(submitError) throw new Error(submitError.message.includes("créditos disponíveis")
     ?"Você não possui créditos disponíveis para o reenvio."
     :`Não foi possível reenviar: ${submitError.message}`);
+  scheduleProfessionalNotificationDelivery();
   revalidatePath("/student/redacoes");
   revalidatePath("/student/historico");
   revalidatePath("/admin/redacoes");
