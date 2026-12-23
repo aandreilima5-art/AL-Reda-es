@@ -1,5 +1,6 @@
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
+import {EssayCancellationControl} from "@/components/essay-cancellation-controls";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
@@ -115,6 +116,9 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
   const assignments = ((rows || []) as unknown as Assignment[])
     .filter(assignment => assignment.essays)
     .sort((a, b) => new Date(a.essays!.submitted_at || a.assigned_at).getTime() - new Date(b.essays!.submitted_at || b.assigned_at).getTime());
+  const {data:requests}=await supabase.from("essay_cancellation_requests").select("id,essay_id,essay_title,status,reason,decision_reason,requested_at,requested_by").or(`requested_by.eq.${user.id},status.eq.pending`).order("requested_at",{ascending:false}).limit(100);
+  const pendingIds=new Set((requests||[]).filter(r=>r.status==="pending").map(r=>r.essay_id));
+  const myRequests=(requests||[]).filter(r=>r.requested_by===user.id).slice(0,15);
   const queue=(queueRows||[]) as QueueEssay[];
   const queueTotal=Number(queue[0]?.total_count||0);
   const slots = (rawSlots || []) as ManagedSlot[];
@@ -193,13 +197,14 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
             return <article key={item.essay_id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold text-[#174638]">{item.title}</h3><p className="mt-1 text-xs text-[#68756d]">{item.course_title||"Redação avulsa"} · {dateLabel(item.submitted_at)}</p></div>
               <span className={`rounded-lg px-3 py-2 text-xs font-semibold ${tone}`}>{deadline.label}</span>
-              <form action={claimEssay}><input type="hidden" name="essay_id" value={item.essay_id}/><ClaimButton disabled={!correctorAccess.is_available}/></form>
+              <form action={claimEssay}><input type="hidden" name="essay_id" value={item.essay_id}/><ClaimButton disabled={!correctorAccess.is_available}/></form><EssayCancellationControl essayId={item.essay_id} admin={profile.role==="admin"}/>
             </article>;
           })}</div>}
           {queueTotal>queue.length&&<p className="mt-3 text-xs text-[#68756d]">Mostrando as {queue.length} redações mais antigas de {queueTotal}.</p>}
           <p className="mt-3 text-xs text-[#879187]">Ao assumir uma redação, ela sai da fila geral e fica na sua fila de correções.</p>
         </section>
 
+        {myRequests.length>0&&<details className="rsa-work-panel mt-5 rounded-xl border p-4 text-[var(--rsa-text)]"><summary className="cursor-pointer font-semibold">Minhas solicitações de cancelamento ({myRequests.filter(r=>r.status==="pending").length} pendentes)</summary><div className="mt-3 space-y-2">{myRequests.map(r=><div key={r.id} className="rounded-lg border border-[var(--rsa-line)] p-3 text-sm"><p className="font-medium">{r.essay_title} · {r.status==="approved"?"Aprovada · crédito devolvido":r.status==="rejected"?"Recusada":"Em análise"}</p><p className="text-xs text-[var(--rsa-muted)]">{dateLabel(r.requested_at)} · {r.reason}</p>{r.decision_reason&&<p className="mt-1 text-xs">{r.decision_reason}</p>}</div>)}</div></details>}
         <section className="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <article className="rounded-2xl border border-[#dce5dc] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -264,7 +269,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className={`rounded-xl border px-3 py-2 text-xs font-semibold ${toneClass}`}>{deadline.label}</span>
-                  <Link href={`/corrector/redacoes/${assignment.id}`} className="rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Corrigir agora</Link>
+                  {!pendingIds.has(assignment.essays!.id)&&<Link href={`/corrector/redacoes/${assignment.id}`} className="rounded-xl bg-[#174638] px-4 py-2.5 text-sm font-semibold text-white">Corrigir agora</Link>}<EssayCancellationControl essayId={assignment.essays!.id} admin={profile.role==="admin"} pending={pendingIds.has(assignment.essays!.id)}/>
                 </div>
               </article>;
             })}</div>}

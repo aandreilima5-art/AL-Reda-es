@@ -18,6 +18,7 @@ export default async function StudentEssayResultPage({params,searchParams}:{para
     .select("id,title,status,submission_text,storage_path,submitted_at,created_at,course_id,essay_prompts(id,title,statement,support_pdf_name,answer_sheet_pdf_name)")
     .eq("id",essayId).eq("student_id",user.id).single();
   if(error||!essay) notFound();
+  if(essay.status==="cancelled")return <main className="mx-auto max-w-2xl space-y-4 p-6 text-[var(--rsa-text)]"><Link href="/student/historico" className="text-sm font-semibold text-[var(--rsa-link)]">← Voltar ao histórico</Link><h1 className="text-2xl font-semibold">Envio cancelado</h1><p>Esta redação foi retirada da fila de correção. Consulte Planos e créditos para conferir o estorno registrado.</p><Link href="/student/planos-creditos" className="text-sm font-semibold text-[var(--rsa-link)] underline">Consultar créditos</Link></main>;
   const prompt=Array.isArray(essay.essay_prompts)?essay.essay_prompts[0]:essay.essay_prompts;
   const [{data:correction},queryParams]=await Promise.all([
     supabase.from("essay_corrections").select("id,status,score,general_feedback,criterion_scores,rubric_snapshot,c1_score,c2_score,c3_score,c4_score,c5_score,correction_storage_path,completed_at,corrector_id,created_at,digital_feedback,audio_storage_path").eq("essay_id",essayId).order("created_at",{ascending:false}).limit(1).maybeSingle(),

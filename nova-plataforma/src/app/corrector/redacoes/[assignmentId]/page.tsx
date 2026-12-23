@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {EssayCancellationControl} from "@/components/essay-cancellation-controls";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import {notFound,redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
  const prompt=Array.isArray(essay.essay_prompts)?essay.essay_prompts[0]:essay.essay_prompts;
  const digital=readDigitalFeedback(correction?.digital_feedback);
  const completed=correction?.status==="completed"||assignment.status==="completed";
+ const {data:pending}=!completed?await supabase.from("essay_cancellation_requests").select("id").eq("essay_id",essay.id).eq("status","pending").maybeSingle():{data:null};
  const sourcePath=completed&&digital?.source.kind==="file"?digital.source.path:essay.storage_path;
  const [{data:original},{data:legacy},{data:audio}]=await Promise.all([
   sourcePath?supabase.storage.from("essay-submissions").createSignedUrl(sourcePath,3600):Promise.resolve({data:null}),
@@ -41,13 +43,14 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
  return <main className="min-h-screen bg-[var(--rsa-bg)] px-3 py-6 text-[var(--rsa-text)] sm:px-6">
   <div className="mx-auto max-w-[1500px] space-y-5">
    <header><Link href="/corrector" className="text-sm font-semibold text-[var(--rsa-link)]">← Voltar à fila</Link><div className="mt-4 flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{essay.title}</h1><p className="mt-1 text-xs text-[var(--rsa-muted)]">{essay.submitted_at?new Date(essay.submitted_at).toLocaleString("pt-BR",{timeZone:"America/Recife"}):"Data não informada"}</p></div>{completed&&<span className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold">Correção concluída</span>}</div></header>
+   {!completed&&<div className="flex flex-wrap justify-end"><EssayCancellationControl essayId={essay.id} admin={profile.role==="admin"} pending={!!pending}/></div>}
    {prompt&&<details className="rsa-work-panel rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Tema proposto: {prompt.title}</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{prompt.statement}</p><EssayThemeDownloads themeId={prompt.id} supportName={prompt.support_pdf_name} sheetName={prompt.answer_sheet_pdf_name}/></details>}
    {completed?<section className="rsa-work-panel space-y-4 rounded-2xl border p-4">
     {correction?.score!==null&&correction?.score!==undefined&&<p className="text-2xl font-bold">Nota: {correction.score} / {correction.rubric_snapshot?.max_score??"—"}</p>}
     {digital?<EssayDigitalResult digital={digital} source={source} audioUrl={audio?.signedUrl||null} scores={scores}/>:null}
     {correction?.general_feedback&&<p className="whitespace-pre-wrap">{correction.general_feedback}</p>}
     {legacy?.signedUrl&&<a href={legacy.signedUrl} target="_blank" rel="noreferrer" className="font-semibold text-[var(--rsa-link)] underline">Abrir arquivo corrigido</a>}
-   </section>:<CorrectionWorkspace assignmentId={assignmentId} essayId={essay.id} correctorId={user.id} models={(models||[]) as Rubric[]} preferredRubricId={essay.preferred_rubric_id} text={essay.submission_text} fileUrl={original?.signedUrl||null}
+   </section>:pending?<p className="rounded-xl bg-amber-100 p-4 text-sm text-amber-900">Aguarde a decisão da administração antes de continuar esta correção.</p>:<CorrectionWorkspace assignmentId={assignmentId} essayId={essay.id} correctorId={user.id} models={(models||[]) as Rubric[]} preferredRubricId={essay.preferred_rubric_id} text={essay.submission_text} fileUrl={original?.signedUrl||null}
       initialRubricId={correction?.rubric_id||null} initialScores={Object.fromEntries(scores.map(r=>[r.criterion_id,r.score]))} initialScore={correction?.score??null} initialFeedback={correction?.general_feedback||null} initialDigital={digital} initialAudioPath={correction?.audio_storage_path||null} initialAudioUrl={audio?.signedUrl||null} legacyCorrectionUrl={legacy?.signedUrl||null}/>}
   </div>
  </main>;

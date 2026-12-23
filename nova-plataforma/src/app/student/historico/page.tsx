@@ -15,7 +15,7 @@ export default async function StudentHistoryPage(){
   const {data:profile}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
   if(profile?.role!=="student") redirect("/");
   const [{data:essays},{data:monitoringFeedback,error:monitoringError},{data:corrections}]=await Promise.all([
-    supabase.from("essays").select("id,title,status,created_at,submitted_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(100),
+    supabase.from("essays").select("id,title,status,created_at,submitted_at").eq("student_id",user.id).neq("status","cancelled").order("created_at",{ascending:false}).limit(100),
     supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,published_at,rubric_snapshot").eq("student_id",user.id).eq("published",true).order("published_at",{ascending:false}).limit(100),
     supabase.from("essay_corrections").select("essay_id,score,completed_at,rubric_snapshot,essays!inner(student_id)").eq("essays.student_id",user.id).eq("status","completed").order("completed_at",{ascending:false}).limit(100)
   ]);
