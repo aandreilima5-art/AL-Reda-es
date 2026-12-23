@@ -854,3 +854,12 @@ html[data-theme="light"] body main [class~="text-[#06283a]"]:is(button,a),html[d
 html body main .rsa-work-panel label,html body main .rsa-work-panel summary {color:var(--rsa-text)!important}
 
 html body main .rsa-calendar-past {background:var(--rsa-surface-2)!important;color:var(--rsa-muted)!important;opacity:.55;}
+
+/* Question bank: meaningful feedback and contrast in both platform themes. */
+html body main .qb-choice {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;}
+html body main .qb-choice:not(:disabled):hover {border-color:var(--rsa-action)!important;background:var(--rsa-accent-soft)!important;}
+html body main .qb-selected,html body main .qb-answered {background:var(--rsa-accent-soft)!important;color:var(--rsa-text)!important;border-color:var(--rsa-action)!important;}
+html body main .qb-correct {background:var(--rsa-success-bg)!important;color:var(--rsa-success)!important;border-color:var(--rsa-success)!important;}
+html body main .qb-wrong {background:var(--rsa-danger-bg)!important;color:var(--rsa-danger)!important;border-color:var(--rsa-danger)!important;}
+html body main :is(.qb-correct,.qb-wrong) :is(p,span,div) {color:inherit!important;}
+html body main .qb-option-letter {border-color:currentColor!important;}

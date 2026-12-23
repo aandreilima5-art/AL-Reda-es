@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {parseCsv,csvDrafts,csvTemplate} from '../src/lib/question-bank/csv.ts';
+const catalog={subjects:[{id:'math',name:'Matemática'}],topics:[{id:'topic',subject_id:'math',name:'Porcentagem',subtopic:'Descontos'}],staff:true,admin:true};
+const base={subject_id:'math',source_kind:'original',source_reference:'Equipe',rights_note:''};
+assert.deepEqual(parseCsv('\ufeffA;B\r\n"uma; duas";"texto ""interno""\nlongo"'),[['A','B'],['uma; duas','texto "interno"\nlongo']]);
+const drafts=csvDrafts(csvTemplate,catalog,base);
+assert.equal(drafts.length,1);assert.equal(drafts[0].correct_index,1);assert.equal(drafts[0].topic_id,'topic');assert.equal(drafts[0].options.length,4);
+assert.throws(()=>csvDrafts('enunciado;a;b;c;gabarito\nQuestão de teste;um;;três;C',catalog,base),/intermediárias/);
+assert.throws(()=>csvDrafts('enunciado;a;b;gabarito\nQuestão de teste;um;dois;F',catalog,base),/gabarito/);
+assert.equal(csvDrafts('enunciado;tipo;gabarito\nAfirmação de teste;certo_errado;Errado',catalog,base)[0].correct_index,1);
+assert.equal(csvDrafts('enunciado;a;b\nQuestão de teste;um;dois',catalog,base)[0].correct_index,null);
+console.log('PASS: CSV with semicolon, quotes, escaped quotes, multiline, answer keys, unknown keys and validations.');

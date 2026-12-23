@@ -58,6 +58,7 @@ export default async function AdminDashboardPage() {
         { title: "Modelos de correção", description: "Configure ENEM, SSA/UPE, OCP e critérios próprios para cada banca.", href: "/admin/modelos-correcao", icon: "▤", accent: "violet" },
         { title: "Banco de Temas e Eixos", description: "Cadastre temas, organize eixos e mantenha um acervo de propostas.", href: "/admin/temas", icon: "▤", accent: "violet" },
         { title: "Turmas", description: "Crie turmas por curso e associe alunos às matrículas.", href: "/admin/turmas", icon: "▦", accent: "blue" },
+        { title: "Banco de questões", description: "Cadastre, importe, revise e publique questões, provas e simulados.", href: "/admin/questoes", icon: "▧", accent: "blue" },
         { title: "Inteligência Pedagógica", description: "Analise notas, competências, regressões e dificuldades por tema e eixo.", href: "/admin/inteligencia-pedagogica", icon: "◫", accent: "blue" },
         { title: "Corretores", description: "Gerencie disponibilidade, especialidades e remuneração.", href: "/admin/corretores", icon: "✓", accent: "blue" }
       ]

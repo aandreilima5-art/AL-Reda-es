@@ -61,6 +61,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
   const instructorEnabled = (instructor?.length ?? 0) > 0;
   const privateTeacherEnabled = privateTeacher?.is_enabled === true;
   const mentorEnabled = mentorAccess?.is_enabled === true;
+  const questionStaff = correctorEnabled || monitorEnabled || interactiveMonitorEnabled || instructorEnabled || privateTeacherEnabled || mentorEnabled;
   const mentorshipCreditBalance = (mentorshipCreditRows || []).reduce((sum, row) => sum + Number(row.amount_delta || 0), 0);
   // A student gains access after the first mentorship purchase and keeps it even after spending all credits.
   const studentHasMentorshipAccess = (mentorshipAccessRows || []).length > 0 || mentorshipCreditBalance > 0;
@@ -71,6 +72,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       { title: "Visão geral", items: [{ label: "Painel", href: "/admin", icon: "⌂" }] },
       { title: "Ensino", items: [
         { label: "Cursos", href: "/admin/cursos", icon: "▤" },
+        { label: "Banco de questões", href: "/admin/questoes", icon: "▧" },
         { label: "Matrículas", href: "/admin/matriculas", icon: "⇄" },
         { label: "Instrutores", href: "/admin/instrutores", icon: "◎" },
         { label: "Acessos de professores", href: "/admin/professores/acessos", icon: "⇧" },
@@ -106,6 +108,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
         { label: "Início e meus cursos", href: "/student", icon: "⌂" },
         { label: "Calendário", href: "/student/calendario", icon: "▦" },
         { label: "Minhas redações", href: "/student/redacoes", icon: "✎" },
+        { label: "Banco de questões", href: "/student/questoes", icon: "▧" },
         { label: "Histórico", href: "/student/historico", icon: "◷" },
         { label: "Aulas particulares", href: "/student/aulas", icon: "▤" },
         { label: "Monitoria de redação", href: "/student/monitoria", icon: "◷" },
@@ -120,6 +123,7 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       ]
     }];
     const secondaryItems: NavItem[] = [
+      ...(questionStaff ? [{ label: "Gerenciar questões", href: "/profissional/questoes", icon: "▧" }] : []),
       ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
       ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
       ...(interactiveMonitorEnabled ? [{ label: "Área do monitor", href: "/monitoria-interativa", icon: "◈" }] : []),
@@ -133,7 +137,8 @@ export default async function PlatformSidebar({ children }: { children: React.Re
       title: "Meu ambiente",
       items: [
         { label: "Painel inicial", href: interactiveMonitorEnabled ? "/profissional" : role === "corrector" ? "/corrector" : role === "instructor" ? "/instructor" : role === "mentor" ? "/mentor" : "/profissional", icon: "⌂" },
-        ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
+        ...(questionStaff ? [{ label: "Gerenciar questões", href: "/profissional/questoes", icon: "▧" }] : []),
+      ...(correctorEnabled ? [{ label: "Correção de redações", href: "/corrector", icon: "✎" }] : []),
         ...(monitorEnabled ? [{ label: "Monitoria de simulados", href: "/acompanhamento-monitor", icon: "◷" }] : []),
       ...(interactiveMonitorEnabled ? [{ label: "Área do monitor", href: "/monitoria-interativa", icon: "◈" }] : []),
         ...(instructorEnabled ? [{ label: "Meus cursos", href: "/instructor", icon: "▤" }] : []),

@@ -97,6 +97,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
      <div className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-xs font-bold uppercase tracking-wider text-[#64818a]">Aluno acompanhado</p><h2 className="mt-2 text-2xl font-bold">{nameById.get(selected.student_id)||(selected as any).students?.full_name||"Nome não disponível"}</h2><p className="mt-1 text-sm text-[#718080]">{(selected.mentorship_plans as any)?.title||"Plano de mentoria"} · {statusLabel(selected.status)}</p><p className="mt-1 text-xs text-[#879392]">Vínculo desde {dateLabel(selected.created_at)}</p></div>
       <Link href={"/profissional/aluno/"+selected.student_id} className="rounded-xl bg-[#7656a8] px-4 py-3 text-sm font-semibold text-white">Perfil pedagógico do aluno</Link>
+      <Link href={"/profissional/aluno/"+selected.student_id+"?tab=questoes"} className="rounded-xl border border-[var(--rsa-line)] px-4 py-3 text-sm font-semibold">Desempenho e listas de questões</Link>
      </div>
      <div className="mt-6 grid gap-3 sm:grid-cols-3">
       <div className="rounded-2xl bg-[#f5f7f4] p-4"><p className="text-xs text-[#74817e]">Metas concluídas</p><p className="mt-1 text-2xl font-bold">{completedGoals}</p></div>

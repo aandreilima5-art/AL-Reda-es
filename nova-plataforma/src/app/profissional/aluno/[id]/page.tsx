@@ -1,4 +1,6 @@
 import Link from "next/link";
+import QuestionStats from "@/components/question-bank/stats";
+import type {Stats} from "@/lib/question-bank/types";
 import MonitoringIntakeSummary from "@/components/pedagogy/monitoring-intake-summary";
 import type {MonitoringIntake} from "@/lib/pedagogy/monitoring-intake";
 import MonitoringFeedbackFields,{type MonitoringRubric} from "@/components/pedagogy/monitoring-feedback-fields";
@@ -25,8 +27,10 @@ export default async function PedagogicalProfile({params,searchParams}:{params:P
  const {data,error}=await s.rpc("get_pedagogical_profile",{target_student:id});if(error||!data)notFound();
  const {student,scopes,notes,credits,essays,exams,encounters,goals,assessments}=data as {student:any;scopes:string[];notes:any[];credits:Record<string,number>;essays:any[];exams:any[];encounters:any[];goals:any[];assessments:any[]};
  const full=scopes.includes("admin")||scopes.includes("mentorship");
- const tabs=[["visao","Visão geral"],["prontuario","Prontuário"],...(full||scopes.includes("essay")||scopes.includes("simulado")?[["desempenho","Desempenho"]]:[]),["encontros","Encontros"],["creditos","Créditos"],...(full?[["metas","Metas"]]:[])];
+ const bankAllowed=full||scopes.some(x=>["simulado","lesson","interactive"].includes(x));
+ const tabs=[["visao","Visão geral"],["prontuario","Prontuário"],...(full||scopes.includes("essay")||scopes.includes("simulado")?[["desempenho","Desempenho"]]:[]),...(bankAllowed?[["questoes","Questões"]]:[]),["encontros","Encontros"],["creditos","Créditos"],...(full?[["metas","Metas"]]:[])];
  const tab=tabs.some(t=>t[0]===query.tab)?query.tab:"visao";
+ const {data:bankStats,error:bankError}=tab==="questoes"?await s.rpc("qb_stats",{p_student:id}):{data:null,error:null};
  const next=encounters.filter(x=>["scheduled","booked"].includes(x.status)&&Date.parse(x.starts_at)>Date.now()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at))[0];
  const back=scopes.includes("admin")?"/admin/alunos":scopes.includes("mentorship")?"/mentor":scopes.includes("essay")?"/corrector/monitoria":scopes.includes("simulado")?"/acompanhamento-monitor":scopes.includes("lesson")?"/professor":"/monitoria-interativa";
  const validEssayBooking=query.service==="essay"&&query.booking&&/^[0-9a-f-]{36}$/i.test(query.booking);
@@ -96,6 +100,7 @@ export default async function PedagogicalProfile({params,searchParams}:{params:P
 
  </>:tab==="creditos"?<section className={panel}><h2 className="text-lg font-semibold">Carteira de créditos</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(credits).map(([k,v])=><div key={k} className="rounded-xl border border-[var(--rsa-line)] p-4"><p className="text-sm">{walletNames[k]}</p><strong className="mt-2 block text-2xl">{v}</strong></div>)}</div>{scopes.includes("admin")&&<Link href={"/admin/creditos?student="+id} className="mt-4 inline-block text-sm font-semibold underline">Gerenciar créditos</Link>}</section>
  :tab==="encontros"?<section className={panel}><h2 className="text-lg font-semibold">Histórico e próximos encontros</h2>{encounters.length?encounters.map(e=><div key={e.service+e.id} className="mt-3 flex flex-wrap justify-between gap-2 border-t border-[var(--rsa-line)] pt-3"><div><p className="font-semibold">{services[e.service]}</p><p className="text-xs text-[var(--rsa-muted)]">{date(e.starts_at)} · {e.professional||"Profissional não identificado"}</p>{e.service==="essay"&&<MonitoringIntakeSummary intake={encounterIntakeMap.get(e.id)}/>}</div><span className="rounded-full bg-[var(--rsa-accent-soft)] px-3 py-1 text-xs">{statusNames[e.status]||e.status}</span></div>):<p className="mt-3 text-sm">Nenhum encontro registrado.</p>}</section>
+ :tab==="questoes"?<div className="space-y-4">{full&&<Link href={"/profissional/questoes?tab=provas&student="+id} className="rsa-action inline-block rounded-lg px-4 py-2 text-sm font-semibold">Atribuir lista de questões</Link>}{bankError||!bankStats?<p className={panel}>Não foi possível carregar o desempenho no banco de questões.</p>:<QuestionStats data={bankStats as Stats} professional/>}</div>
  :tab==="metas"?<section className={panel}><h2 className="text-lg font-semibold">Metas de mentoria</h2>{goals.length?goals.map(g=><div key={g.id} className="mt-3 flex flex-wrap justify-between gap-2 border-t border-[var(--rsa-line)] pt-3"><div><p className="font-semibold">{g.title}</p><p className="text-xs">Prazo: {g.due_date||"Sem prazo"}</p></div><span className="text-sm">{statusNames[g.status]||g.status}</span></div>):<p className="mt-3 text-sm">Nenhuma meta ativa.</p>}</section>
  :<div className="grid gap-4 lg:grid-cols-2">
  {(full||scopes.includes("essay"))&&<section className={panel}><h2 className="mb-4 text-lg font-semibold">Redações corrigidas</h2>{essays.length?<div className="space-y-2.5">{essays.map(e=><DisclosureSection key={e.id} title={e.title} description={(e.source==="monitoring"?"Monitoria de redação · ":"Correção de redação · ")+date(e.completed_at)} accessory={<strong className="text-sm tabular-nums">{e.score??"—"}{e.score_max!=null?" / "+e.score_max:""}</strong>}>

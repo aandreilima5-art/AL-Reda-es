@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {QuestionStatsTable} from "@/components/question-bank/stats";
+import type {Group} from "@/lib/question-bank/types";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -29,6 +31,7 @@ export default async function PedagogicalIntelligencePage({searchParams}:{search
   const requestedDays=Number(params.period||"90");
   const days=[30,90,180,365].includes(requestedDays)?requestedDays:90;
   const {data:topicRows,error:topicError}=await supabase.rpc("general_question_topic_stats",{period_days:days});
+  const {data:bankGroups,error:bankError}=await supabase.rpc("qb_admin_stats");
   const topicStats=(topicRows||[]) as {subject_id:string;subject_name:string;topic:string;topic_key:string;question_count:number;pending_count:number;student_count:number}[];
   const maxQuestions=Math.max(1,...topicStats.map(t=>Number(t.question_count)));
   const cutoff=new Date(Date.now()-days*86400000);
@@ -61,5 +64,6 @@ export default async function PedagogicalIntelligencePage({searchParams}:{search
   <section className="mt-7 rounded-2xl border border-white/10 bg-[#10283d] p-5"><h2 className="text-lg font-bold">Temas que merecem atenção</h2><p className="mt-1 text-xs text-slate-400">Temas com média mais baixa; sinalização de prioridade exige pelo menos cinco redações.</p><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead className="text-xs text-slate-400"><tr><th className="py-2">Tema</th><th className="py-2">Média</th><th className="py-2">Redações</th><th className="py-2">Diagnóstico</th></tr></thead><tbody>{themeStats.map(t=><tr key={t.name} className="border-t border-white/10"><td className="py-3 pr-4">{t.name}</td><td className="py-3">{fmt(t.score)}</td><td className="py-3">{t.count}</td><td className="py-3">{t.count<5?"Amostra pequena":t.score!==null&&t.score<700?"Priorizar revisão":"Desempenho adequado"}</td></tr>)}</tbody></table>{themeStats.length===0?<p className="py-4 text-sm text-slate-400">Nenhuma redação corrigida no período.</p>:null}</div></section>
   <section className="mt-7 rounded-2xl border border-violet-300/20 bg-violet-400/10 p-5"><h2 className="font-bold text-violet-100">Oportunidades de intervenção pedagógica</h2>{lowAxes.length||regressed.length||lowThemes.length?<ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-200">{lowAxes.map(a=><li key={a.name}>Reforçar o eixo <strong>{a.name}</strong>: média {fmt(a.score)} em {a.count} redações.</li>)}{regressed.map(c=><li key={c.label}>Revisar a {c.label}: queda de {fmt(c.prior)} para {fmt(c.score)} em relação ao período anterior.</li>)}{lowThemes.map(t=><li key={t.name}>Considerar uma aula de aprofundamento sobre “{t.name}”.</li>)}</ul>:<p className="mt-2 text-sm text-slate-300">Ainda não há amostra suficiente para sugerir uma intervenção. Cadastre eixos, associe temas e registre notas por competência nas correções.</p>}</section>
   <p className="mt-5 text-xs leading-5 text-slate-500">A regressão coletiva compara a média do período selecionado com o período imediatamente anterior, de mesma duração. O filtro por turma usa a turma vinculada à matrícula ativa no momento da correção. As notas de competência são consideradas somente quando informadas pelo corretor. A visão por turma e exportação detalhada serão habilitadas em uma etapa complementar, após validar a coleta dos dados.</p>
+  <section className="rsa-work-panel mt-7 rounded-2xl border border-[var(--rsa-line)] p-5"><h2 className="text-lg font-bold">Banco de questões · dificuldades coletivas</h2><p className="my-3 text-xs text-[var(--rsa-muted)]">Últimas respostas por aluno e questão, em todo o banco. Estes dados não são filtrados pelo período, turma ou curso acima.</p>{bankError?<p className="text-sm">Não foi possível carregar os dados do banco.</p>:<QuestionStatsTable groups={(bankGroups||[]) as Group[]} collective/>}</section>
   </div></main>;
 }
