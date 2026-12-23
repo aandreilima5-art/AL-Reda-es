@@ -22,25 +22,25 @@ export default function MonitoringFeedbackFields({models,initial,modelsError,pre
  const criteria=(model?.rubric_criteria||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);
  const filled=criteria.length>0&&criteria.every(c=>scores[c.id]!==undefined&&scores[c.id]!==""&&Number.isFinite(Number(scores[c.id]))&&Number(scores[c.id])>=0&&Number(scores[c.id])<=Number(c.max_score));
  const total=criteria.reduce((sum,c)=>sum+Math.round(Number(scores[c.id]||0)*100),0)/100;
- return <fieldset className="space-y-4 rounded-xl border-2 border-emerald-600/30 p-4">
-  <legend className="px-2 text-base font-semibold text-emerald-700 dark:text-emerald-300">Devolutiva para o aluno</legend>
-  <p className="text-sm text-[var(--rsa-muted)]">Ao disponibilizar, a nota e os comentários abaixo aparecem no histórico de redações do aluno, identificados como monitoria.</p>
+ return <fieldset className="min-w-0 space-y-4">
+  <legend className="sr-only">Devolutiva para o aluno</legend>
+  
   {previousPrivateScore&&!initial&&<p className="rounded-lg bg-[var(--rsa-accent-soft)] p-3 text-xs">Existe uma nota anterior interna ({previousPrivateScore}). Ela não será publicada automaticamente.</p>}
-  <label className="block text-sm font-medium">Tema ou título da redação (opcional)<input name="essay_title" maxLength={300} defaultValue={initial?.title??""} className={field}/></label>
+  <div className="grid gap-3 md:grid-cols-2"><label className="block text-sm font-medium">Tema ou título da redação (opcional)<input name="essay_title" maxLength={300} defaultValue={initial?.title??""} className={field}/></label>
   <label className="block text-sm font-medium">Tipo de correção<select name="rubric_id" value={selected} onChange={e=>setSelected(e.target.value)} className={field}>
    <option value="">Nota geral (sem competências)</option>
    {choices.map(m=><option key={m.id} value={m.id}>{m.title} · até {number(m.max_score)} pontos{historical?.id===m.id?" (modelo do registro)":""}</option>)}
-  </select></label>
+  </select></label></div>
   {modelsError?<p role="alert" className="text-sm text-red-600">Não foi possível consultar os modelos ativos. Recarregue antes de alterar o tipo de correção.</p>:!choices.length&&<p className="text-xs text-[var(--rsa-muted)]">Nenhum modelo ativo. A administração pode cadastrá-los em Modelos de correção.</p>}
   {model?<div className="space-y-3">
    {model.instructions&&<p className="rounded-lg bg-[var(--rsa-accent-soft)] p-3 text-sm whitespace-pre-wrap">{model.instructions}</p>}
    <div className="rounded-xl bg-[var(--rsa-accent-soft)] p-4 flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">Nota total calculada</span><strong className="text-2xl tabular-nums" aria-live="polite">{filled?number(total):"—"} <span className="text-sm font-medium">/ {number(model.max_score)}</span></strong>{!filled&&<span className="w-full text-xs text-[var(--rsa-muted)]">Preencha todas as competências para calcular a nota.</span>}</div>
-   {criteria.map(c=><div key={c.id} className="space-y-2 rounded-xl border border-[var(--rsa-line)] p-4">
+   <div className="grid gap-3 xl:grid-cols-2">{criteria.map(c=><div key={c.id} className="min-w-0 space-y-2 rounded-xl border border-[var(--rsa-line)] p-3">
     <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold">{c.title}</h3><span className="text-xs text-[var(--rsa-muted)]">Até {number(c.max_score)} pontos</span></div>
     {c.description&&<p className="whitespace-pre-wrap text-xs text-[var(--rsa-muted)]">{c.description}</p>}
     <label className="block text-sm font-medium">Nota desta competência<input name={"criterion_score_"+c.id} type="number" min="0" max={c.max_score} step="0.01" required={published} value={scores[c.id]??""} onChange={e=>setScores(prev=>({...prev,[c.id]:e.target.value}))} className={field}/></label>
-    <label className="block text-sm font-medium">Devolutiva desta competência<textarea name={"criterion_feedback_"+c.id} maxLength={5000} rows={3} required={published} value={comments[c.id]??""} onChange={e=>setComments(prev=>({...prev,[c.id]:e.target.value}))} className={field}/></label>
-   </div>)}
+    <label className="block text-sm font-medium">Devolutiva desta competência<textarea name={"criterion_feedback_"+c.id} maxLength={5000} rows={2} required={published} value={comments[c.id]??""} onChange={e=>setComments(prev=>({...prev,[c.id]:e.target.value}))} className={field}/></label>
+   </div>)}</div>
    <p className="text-xs text-[var(--rsa-muted)]">Para disponibilizar a correção por competências, preencha todas as notas e devolutivas. É possível salvar incompleto como rascunho.</p>
   </div>:<div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-medium">Nota da redação (opcional)<input name="score" type="number" min="0" max="1000000" step="any" defaultValue={initial?.rubric_id?"":initial?.score??""} placeholder="Ex.: 880" className={field}/></label>
