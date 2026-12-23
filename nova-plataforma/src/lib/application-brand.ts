@@ -1,9 +1,9 @@
 export type BrandKind="mentoria"|"redacao";
 export const APPLICATION_BRANDS={
- mentoria:{kind:"mentoria",name:"Mentoria S.A.",logoSrc:"/logo-redacoes.svg"},
+ mentoria:{kind:"mentoria",name:"Mentoria S.A.",logoSrc:"/logo-mentoria.webp"},
  redacao:{kind:"redacao",name:"Redações S.A.",logoSrc:"/logo-redacoes.svg"},
 } as const;
-// Both use the existing monogram until the separate Mentoria S.A. art is supplied.
+// The two identities use their own dedicated monograms.
 export type ApplicationBrand=(typeof APPLICATION_BRANDS)[BrandKind];
 const essayAreas=[
  "/corrector",
