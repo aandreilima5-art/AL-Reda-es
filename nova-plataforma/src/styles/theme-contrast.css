@@ -376,7 +376,7 @@ html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-[#dcefe3]"],
 html[data-theme] body :is(main,.rsa-marketing-page) :is([class~="bg-[#d9c9f6]"],[class~="bg-[#f0edfb]"],[class~="bg-[#f1edff]"]) {background:var(--rsa-draft-bg)!important;color:var(--rsa-draft)!important;}
 /* Photograph captions keep their high contrast against the intentionally dark overlay. */
 html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) {color:#f1f6f8!important;}
-html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) :is(h1,h2,h3,p,small,span):not(:is(button,a,button *,a *)) {color:#f1f6f8!important;}
+html[data-theme] body :is(main,.rsa-marketing-page) :has(> [class~="from-[#081d30]/95"],> [class~="from-[#061525]/95"],> [class~="from-[#061525]"]) > :is([class~="relative"],[class~="grid"]) :is(h1,h2,h3,p,small,span):not(:is(button,a,button *,a *,article,article *,.rsa-testimonial-card,.rsa-testimonial-card *)) {color:#f1f6f8!important;}
 
 /* Keep both public brand choices readable regardless of legacy marketing colors. */
 html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch {background:var(--rsa-surface-2)!important;border-color:var(--rsa-line)!important;}
@@ -390,4 +390,35 @@ html[data-theme] body :is(main,.rsa-marketing-page) .rsa-brand-switch a.rsa-bran
  html[data-theme] body .rsa-marketing-navigation > [data-brand] span {font-size:12px;}
  html[data-theme] body .rsa-marketing-navigation > .rsa-brand-switch {grid-column:1/-1;grid-row:2;justify-content:center;width:100%;}
  html[data-theme] body .rsa-marketing-navigation > :last-child {justify-self:end;}
+}
+
+/* Keep testimonial content on its own semantic surface, independent of photo captions. */
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-testimonial-card {
+  background:var(--rsa-surface)!important;
+  color:var(--rsa-text)!important;
+  border-color:var(--rsa-line)!important;
+}
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-testimonial-card :is(.rsa-testimonial-name,.rsa-testimonial-quote) {
+  color:var(--rsa-text)!important;
+}
+html[data-theme] body :is(main,.rsa-marketing-page) .rsa-testimonial-card .rsa-testimonial-meta {
+  color:var(--rsa-muted)!important;
+}
+/* Floating WhatsApp control has no opaque wrapper in either theme. */
+html[data-theme] body .rsa-wa-float {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html[data-theme] body .rsa-wa-float .rsa-wa-button {
+  width:56px;
+  height:56px;
+  padding:0;
+  border:0!important;
+  border-radius:50%!important;
+  background:#12814b!important;
+  color:#fff!important;
+}
+html[data-theme] body .rsa-wa-float .rsa-wa-button:hover {
+  background:#106b40!important;
 }

@@ -347,7 +347,7 @@ html[data-theme="light"] {
   --rsa-shadow: 0 12px 30px rgba(42,55,49,.07);
 }
 html[data-theme="light"], html[data-theme="light"] body,
-html[data-theme="light"] body > *, html[data-theme="light"] main,
+html[data-theme="light"] body > :not(.rsa-wa-float), html[data-theme="light"] main,
 html[data-theme="light"] main.min-h-screen,
 html[data-theme="light"] .rsa-platform-shell,
 html[data-theme="light"] .rsa-sidebar-main {
