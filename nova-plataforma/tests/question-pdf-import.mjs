@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {mapPdfRows} from '../src/lib/question-bank/pdf-import.ts';
+const base={subject_id:"m",source_kind:"authorized",source_reference:"Prova",rights_note:"Autorização"};
+const catalog={subjects:[{id:"m",name:"Matemática"},{id:"b",name:"Biologia"}],topics:[{id:"t",subject_id:"b",name:"Genética",subtopic:"Mendel"}],staff:true,admin:true};
+const meta={board:"INEP",exam_name:"ENEM",exam_year:2026,autoSubject:true};
+const q=(n,overrides={})=>({source_number:n,source_page:2,stem:"Enunciado da questão "+n,kind:"multiple",options:["A","B","C","D","E"],correct_index:0,subject_suggestion:"Biologia",topic_suggestion:"Genetica",subtopic_suggestion:"Mendel",difficulty:"medium",...overrides});
+const rows=mapPdfRows({questions:[q("02"),q("1"),q("3"),q("4"),q("4"),q("5"),q("6",{kind:"true_false"}),q("7",{requires_image:true})],answers:[{source_number:"1",answer:"B"},{source_number:"2",answer:"E"},{source_number:"3",answer:"Anulada"},{source_number:"4",answer:"D"},{source_number:"5",answer:"A"},{source_number:"5",answer:"C"},{source_number:"6",answer:"Errado"}],warning:""},base,catalog,meta,true);
+assert.deepEqual(rows.map(r=>r.correct_index),[4,1,null,null,null,null,1,null]);
+assert.equal(rows[2].annulled,true);assert.equal(rows[0].subject_id,"b");assert.equal(rows[0].topic_id,"t");assert.equal(rows[0].source_page,2);assert.equal(rows[7].requires_image,true);
+assert.equal(rows[7].media_path,null);assert.ok(rows[7].answer_warning);assert.equal(rows[0].exam_year,2026);
+const noKey=mapPdfRows({questions:[q("8",{correct_index:2}),q("9",{correct_index:99}),q("",{correct_index:1})],answers:[],warning:""},base,catalog,meta,false);
+assert.deepEqual(noKey.map(r=>r.correct_index),[2,null,null]);assert.throws(()=>mapPdfRows({questions:[],answers:[],warning:""},base,catalog,meta,false));
+console.log("PASS: official answer mapping by number, ambiguity, missing answers, annulment, classification, metadata, images");
