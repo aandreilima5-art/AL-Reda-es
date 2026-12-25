@@ -147,6 +147,11 @@ const manualAudiences=new Set(["students","accounts","team","all","me"]);
 const MANUAL_LIMIT=1000;
 const NOTICE_PATH="/admin/notificacoes";
 const noticeError=(error:string)=>({ok:false as const,error});
+function logManualError(operation:string,error:unknown) {
+  const info=error&&typeof error==="object"?error as {code?:unknown;message?:unknown;status?:unknown}:null;
+  const message=String(info?.message??"Unknown failure").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,"[e-mail]").replace(/re_[A-Za-z0-9_-]{10,}/g,"[chave]").slice(0,250);
+  console.error("[notifications] "+operation,String(info?.code??info?.status??""),message);
+}
 
 function normalizeManualNotice(input:ManualNoticeInput):ManualNoticeInput {
   if(!input||typeof input.subject!=="string"||typeof input.message!=="string"||!manualAudiences.has(input.audience)) {
@@ -220,7 +225,7 @@ export async function prepareManualAnnouncement(raw:ManualNoticeInput):Promise<M
     const signature=manualSignature(user.id,input,nonce,expiry,digest);
     return {ok:true,count:ids.length,token:[nonce,expiry,digest,signature].join(".")};
   }catch(error) {
-    console.error("[notifications] Manual preview",error instanceof Error?error.message:"database error");
+    logManualError("Manual preview",error);
     return noticeError(error instanceof Error?error.message:"Não foi possível consultar os destinatários. Tente novamente.");
   }
 }
@@ -236,26 +241,59 @@ export async function sendManualAnnouncement(raw:ManualNoticeInput,token:string,
     if(!timingSafeEqual(Buffer.from(signature,"hex"),Buffer.from(expected,"hex"))) return noticeError("O aviso mudou. Revise e confirme novamente.");
     const db=createSupabaseAdminClient();
     const eventKey="manual:"+nonce;
-    const {count:existing,error:existingError}=await db.from("user_notifications").select("id",{count:"exact",head:true}).eq("event_key",eventKey);
+    const {data:existingRows,error:existingError}=await db.from("user_notifications").select("user_id").eq("event_key",eventKey).limit(MANUAL_LIMIT);
     if(existingError) throw existingError;
-    if(existing) return {ok:true,count:existing};
-    const ids=await getManualRecipients(input.audience,user.id);
-    if(ids.length!==confirmedCount||recipientDigest(ids)!==digest) return noticeError("Os destinatários mudaram. Revise o público novamente.");
-    // One atomic insert through the existing queue; the event/user unique
-    // index also makes double clicks or request retries idempotent.
-    const rows=ids.map(user_id=>({user_id,event_key:eventKey,notification_type:"admin_announcement",
-      title:input.subject,body:input.message,href:"/",in_app_visible:false,email_status:"pending",
-      email_expires_at:new Date(Date.now()+7*24*60*60*1000).toISOString()}));
-    const {error}=await db.from("user_notifications").upsert(rows,{onConflict:"user_id,event_key",ignoreDuplicates:true});
-    if(error) throw error;
-    // The insert is already durable, even if scheduling or cache invalidation fails.
-    try {
+    const existing=new Set<string>((existingRows||[]).map(row=>String(row.user_id)));
+    if(existing.size===confirmedCount) {
+      // A previous confirmation may have registered all rows but lost its response.
+      // The queue claims rows atomically, so scheduling again cannot duplicate email.
       after(async()=>{try{await processNotificationQueue(eventKey,60);}catch(error){console.error("[notifications] Manual delivery",error);}});
-      revalidatePath(NOTICE_PATH);
-    }catch(error){console.error("[notifications] Manual post-queue scheduling",error);}
-    return {ok:true,count:ids.length};
+      return {ok:true,count:existing.size};
+    }
+    const ids=await getManualRecipients(input.audience,user.id);
+    if(ids.length!==confirmedCount||recipientDigest(ids)!==digest||[...existing].some(id=>!ids.includes(id))) {
+      return noticeError("Os destinatários mudaram. Revise o público novamente e, se houver registros, confira o histórico antes de reenviar.");
+    }
+    // The service role has SELECT/limited UPDATE, but deliberately lacks INSERT.
+    // Register through the existing SECURITY DEFINER RPC, which owns the insert
+    // and handles duplicate event/user pairs safely. Respect channel preferences.
+    const remaining=ids.filter(id=>!existing.has(id));
+    const expires_at=new Date(Date.now()+7*24*60*60*1000).toISOString();
+    const stop=Date.now()+30_000;
+    let registered=existing.size;
+    let registrationError=false;
+    for(let offset=0;offset<remaining.length;offset+=12){
+      if(Date.now()>=stop) break;
+      const results=await Promise.allSettled(remaining.slice(offset,offset+12).map(async target_user=>{
+        const {data,error}=await db.rpc("enqueue_notification",{target_user,target_event:eventKey,kind:"admin_announcement",notice_title:input.subject,notice_body:input.message,notice_href:"/",expires_at});
+        if(error) throw error;
+        if(!data) throw new Error("A fila não retornou um registro.");
+        return data;
+      }));
+      for(const result of results){
+        if(result.status==="fulfilled") registered++;
+        else{
+          registrationError=true;
+          logManualError("Manual queue registration",result.reason);
+        }
+      }
+      // Stop on a database rejection rather than issuing hundreds of failing requests.
+      if(registrationError) break;
+    }
+    if(registered===ids.length){
+      try {
+        after(async()=>{try{await processNotificationQueue(eventKey,60);}catch(error){console.error("[notifications] Manual delivery",error);}});
+        revalidatePath(NOTICE_PATH);
+      }catch(error){logManualError("Manual post-queue scheduling",error);}
+      return {ok:true,count:registered};
+    }
+    revalidatePath(NOTICE_PATH);
+    if(registered>0){
+      return noticeError(registered+" de "+ids.length+" destinatários foram registrados. Use Confirmar e enviar novamente nesta mesma revisão para continuar sem duplicar os envios.");
+    }
+    return noticeError("A fila não registrou o aviso. Confira o histórico e tente novamente nesta mesma revisão.");
   }catch(error){
-    console.error("[notifications] Manual announcement",error instanceof Error?error.message:"database error");
+    logManualError("Manual announcement",error);
     return noticeError(error instanceof Error?error.message:"Não foi possível registrar o aviso. Confira o histórico antes de tentar novamente.");
   }
 }
