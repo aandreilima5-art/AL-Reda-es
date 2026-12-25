@@ -4,7 +4,8 @@ import Link from "next/link";
 import {conclusionLabels} from "@/lib/pedagogy/labels";
 import StartSession from "@/components/pedagogy/start-session";
 import {redirect,notFound} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
+import { getWorkspaceContext } from "@/lib/workspace-context";
 import {ProfessionalAreaSwitcher} from "@/components/professional-area-switcher";
 import WeeklyStudyCalendar from "./weekly-study-calendar";
 import {saveMentorshipStudyPlan,createMentorshipGoal,updateMentorshipGoalStatus,updateMentorshipSession,cancelMentorshipSession,completeMentorshipSession} from "./actions";
@@ -22,25 +23,20 @@ function toRecifeInput(value:string){
 
 export default async function MentorDashboard({searchParams}:{searchParams:Promise<{aluno?:string}>}){
  const s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
- const [{data:p},{data:mentorAccess}]=await Promise.all([
-  s.from("profiles").select("role,full_name").eq("id",user.id).maybeSingle(),
-  s.from("mentor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()
- ]);
- if(!p) redirect("/");
+ const access=await getWorkspaceContext(user.id);
+ if(!access.hasProfile)redirect("/");
+ const p={role:access.role,full_name:access.name};
  const isAdmin=p.role==="admin";
- if(!isAdmin && p.role!=="mentor" && mentorAccess?.is_enabled!==true) redirect("/");
- const [{data:accompanimentAccess},{data:correctorAccess}]=await Promise.all([
-  s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle(),
-  s.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id",user.id).maybeSingle()
- ]);
- await s.rpc("expire_overdue_mentorship_goals");
+ if(!isAdmin&&p.role!=="mentor"&&!access.mentor)redirect("/");
+ const accompanimentAccess={is_enabled:access.monitor};
+ const correctorAccess=access.corrector?{profile_id:user.id,is_enabled:true}:null;
+ const expiry=Promise.resolve(s.rpc("expire_overdue_mentorship_goals"));
  let enrollmentsQuery=s.from("mentorship_enrollments").select("id,student_id,mentor_id,status,created_at,students:student_id(full_name),mentorship_plans(title)").order("created_at",{ascending:false});
  if(!isAdmin) enrollmentsQuery=enrollmentsQuery.eq("mentor_id",user.id);
- const {data:enrollments,error}=await enrollmentsQuery;
+ const [{data:enrollments,error},{data:room}]=await Promise.all([enrollmentsQuery,s.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","mentorship").maybeSingle(),expiry]);
  const rows=enrollments||[];
- const {data:room}=await s.from("professional_meeting_rooms").select("meeting_url").eq("professional_id",user.id).eq("service","mentorship").maybeSingle();
  const studentIds=[...new Set(rows.map((r:any)=>r.student_id).filter(Boolean))];
  const {data:studentProfiles}=studentIds.length
   ? await s.from("profiles").select("id,full_name").in("id",studentIds)
@@ -54,19 +50,19 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
  const assessments=new Map<string,string>();
  let study:any=null,goals:any[]=[],sessions:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],missedTasks:any[]=[],checklistError=false,performance:any={essays:[],simulados:[],alerts:[]};
  if(selected){
-  const rollover=await s.rpc("rollover_mentorship_commitments",{target_enrollment_id:selected.id});
-  const [a,b,c,d,e,f,h]=await Promise.all([
+  const rolloverPromise=Promise.resolve(s.rpc("rollover_mentorship_commitments",{target_enrollment_id:selected.id}));
+  const [a,b,c,d,e,f,h,{data:reports},{data:qualitative},rollover]=await Promise.all([
    s.from("mentorship_study_plans").select("*").eq("enrollment_id",selected.id).maybeSingle(),
    s.from("mentorship_goals").select("*").eq("enrollment_id",selected.id).order("due_date"),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",selected.id).order("scheduled_at",{ascending:false}),
    s.from("mentorship_study_schedule_items").select("id,weekday,starts_at,ends_at,subject,activity,notes").eq("enrollment_id",selected.id).order("weekday").order("starts_at"),
    s.rpc("mentor_get_student_performance",{target_enrollment_id:selected.id}),
-   s.from("mentorship_daily_tasks").select("id,weekday,title,details,status,time_period").eq("enrollment_id",selected.id).order("weekday").order("created_at"),
-   s.from("mentorship_missed_commitments").select("id,due_day,title,details,time_period").eq("enrollment_id",selected.id).order("due_day",{ascending:false}).limit(100)
+   rolloverPromise.then(()=>s.from("mentorship_daily_tasks").select("id,weekday,title,details,status,time_period").eq("enrollment_id",selected.id).order("weekday").order("created_at")),
+   rolloverPromise.then(()=>s.from("mentorship_missed_commitments").select("id,due_day,title,details,time_period").eq("enrollment_id",selected.id).order("due_day",{ascending:false}).limit(100)),
+   s.from("simulado_diagnostics").select("*").eq("student_id",selected.student_id).order("updated_at",{ascending:false}),
+   s.from("simulado_pedagogical_assessments").select("booking_id,conclusion").eq("student_id",selected.student_id),rolloverPromise
   ]);
-  const {data:reports}=await s.from("simulado_diagnostics").select("*").eq("student_id",selected.student_id).order("updated_at",{ascending:false});
   diagnostics=(reports||[]) as SimuladoDiagnostic[];
-  const {data:qualitative}=await s.from("simulado_pedagogical_assessments").select("booking_id,conclusion").eq("student_id",selected.student_id);
   for(const a of qualitative||[])assessments.set(a.booking_id,a.conclusion);
   study=a.data;goals=b.data||[];sessions=c.data||[];schedule=d.data||[];performance=e.data||performance;checklistError=!!(rollover.error||f.error||h.error);dailyTasks=f.data||[];missedTasks=h.data||[];
  }

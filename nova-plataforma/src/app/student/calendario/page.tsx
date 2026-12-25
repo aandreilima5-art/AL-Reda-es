@@ -1,15 +1,16 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {ChevronLeft} from "lucide-react";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {dateKey,isDay,isMonth,shiftMonth} from "@/lib/student-calendar/dates";
 import {loadStudentCalendar} from "@/lib/student-calendar/load";
 import CalendarView from "./calendar-view";
 export const dynamic="force-dynamic";
 export default async function StudentCalendar({searchParams}:{searchParams:Promise<{month?:string;day?:string}>}) {
  const s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
- const {data:p}=await s.from("profiles").select("role").eq("id",user.id).single();if(p?.role!=="student")redirect("/");
+ const user=await getRequestUser();if(!user)redirect("/login");
+ const p=await getRequestRoleProfile(user.id);if(p?.role!=="student")redirect("/");
  const params=await searchParams,today=dateKey();
  const month=isMonth(params.month)?params.month:today.slice(0,7);
  const initialDay=isDay(params.day)&&params.day.startsWith(month)?params.day:today.startsWith(month)?today:month+"-01";

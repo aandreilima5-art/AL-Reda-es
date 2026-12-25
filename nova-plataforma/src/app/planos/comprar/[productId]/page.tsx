@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { submitPixProof, startAsaasCardCheckout } from "./actions";
 
 const money = (value: number) => Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -10,7 +10,7 @@ export default async function PixPurchasePage({ params, searchParams }: { params
   const { productId } = await params;
   const { optionId } = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   const { data: product } = await supabase.from("billing_products")
     .select("id,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,product_type,interval_unit,interval_count")
     .eq("id", productId).eq("is_active", true).single();

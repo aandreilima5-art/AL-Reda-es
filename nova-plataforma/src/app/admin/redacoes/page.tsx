@@ -1,3 +1,4 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {loadAuthorizedEssaySenderNames} from "@/lib/essay-sender-names";
 import {EssayCancellationControl, ResolveEssayCancellation, DuplicateEssayGroup, type DuplicateGroup} from "@/components/essay-cancellation-controls";
@@ -13,7 +14,7 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
   const supabase=await createSupabaseServerClient();
   const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:me}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+  const me=await getRequestRoleProfile(user.id);
   if(me?.role!=="admin") redirect("/");
   let essayQuery=supabase.from("essays").select("id,student_id,course_id,title,status,submitted_at,created_at,submission_text,storage_path").order("created_at",{ascending:false}).limit(150);
   if(selectedStatus==="all") essayQuery=essayQuery.neq("status","cancelled");

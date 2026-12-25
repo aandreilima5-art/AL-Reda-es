@@ -1,13 +1,14 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { setAccompanimentMonitor } from "./actions";
 
 export default async function AdminAccompanimentPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const me=await getRequestRoleProfile(user.id);
   if (me?.role !== "admin") redirect("/");
   const [{ data: people }, { data: monitors }, params] = await Promise.all([
     supabase.from("profiles").select("id,full_name,role").in("role", ["student","corrector","mentor"]).order("full_name"),

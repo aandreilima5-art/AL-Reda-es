@@ -1,7 +1,7 @@
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
 
 type InstructorCourse = {
@@ -12,7 +12,7 @@ type InstructorCourse = {
 
 export default async function InstructorDashboardPage() {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
 
   if (!user) redirect("/login");
 

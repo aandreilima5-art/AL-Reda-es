@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {sendConversationMessage} from "./actions";
 
 type Conversation={id:string;service:string;counterpart_name:string;updated_at:string;last_message:string|null;can_send:boolean};
@@ -9,7 +9,7 @@ const date=(d:string)=>new Date(d).toLocaleString("pt-BR",{timeZone:"America/Rec
 
 export default async function MessagesPage({searchParams}:{searchParams:Promise<{thread?:string;error?:string}>}){
  const params=await searchParams;
- const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login?next="+encodeURIComponent("/mensagens"+(params.thread?"?thread="+encodeURIComponent(params.thread):"")));
+ const s=await createSupabaseServerClient();const user=await getRequestUser();if(!user)redirect("/login?next="+encodeURIComponent("/mensagens"+(params.thread?"?thread="+encodeURIComponent(params.thread):"")));
  const {data,error}=await s.rpc("list_professional_conversations");
  const conversations=(data||[]) as Conversation[];
  const active=params.thread?conversations.find(c=>c.id===params.thread):conversations[0];

@@ -1,7 +1,8 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, BookOpen, Calculator, CalendarDays, Clock, FlaskConical, Globe2, MessageCircle, PlayCircle, Video, Wallet, FileText, ChevronLeft } from "lucide-react";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { MONITORIA_AREAS, isMonitoriaArea, monitoriaAreaLabel, safeHttps } from "@/lib/monitoria/areas";
 import { submitInteractiveQuestion } from "./actions";
 import QuestionForm from "../duvidas/question-form";
@@ -42,8 +43,8 @@ function SessionCard({session:s,balance,area,now}:{session:Session;balance:numbe
 
 export default async function StudentInteractiveMonitoringPage({searchParams}:{searchParams:Promise<{area?:string;sent?:string;error?:string;doubtSent?:string}>}) {
  const params=await searchParams,s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
- const {data:profile}=await s.from("profiles").select("role").eq("id",user.id).single();if(profile?.role!=="student")redirect("/");
+ const user=await getRequestUser();if(!user)redirect("/login");
+ const profile=await getRequestRoleProfile(user.id);if(profile?.role!=="student")redirect("/");
  const area=isMonitoriaArea(params.area)?params.area:null;
  const current=MONITORIA_AREAS.find(a=>a.id===area);
  const now=Date.now(),nowIso=new Date(now).toISOString();

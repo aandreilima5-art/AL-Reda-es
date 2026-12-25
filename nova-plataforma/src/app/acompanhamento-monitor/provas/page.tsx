@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { createExam } from "./actions";
 import ExamEditor from "./exam-editor";
 import type { SimuladoExam } from "@/components/simulado/types";
 
 export default async function SimuladoExamsPage({searchParams}:{searchParams:Promise<{prova?:string}>}) {
   const s=await createSupabaseServerClient();
-  const {data:{user}}=await s.auth.getUser();
+  const user=await getRequestUser();
   if(!user)redirect("/login");
   const [{data:profile},{data:monitor}]=await Promise.all([s.from("profiles").select("role").eq("id",user.id).maybeSingle(),s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()]);
   if(profile?.role!=="admin"&&monitor?.is_enabled!==true)redirect("/");

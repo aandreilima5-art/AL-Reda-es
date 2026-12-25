@@ -1,19 +1,20 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import DiagnosticReport from "@/components/simulado/diagnostic-report";
 import type { SimuladoDiagnostic } from "@/components/simulado/types";
 import Link from "next/link";
 import MeetingButton from "@/components/pedagogy/meeting-button";
 import BookingControls from "@/components/pedagogy/booking-controls";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { bookAccompanimentSlot } from "./actions";
 
 function formatDate(value:string){return new Date(value).toLocaleString("pt-BR",{timeZone:"America/Recife",weekday:"long",day:"2-digit",month:"long",hour:"2-digit",minute:"2-digit"});}
 
 export default async function StudentAccompanimentPage({searchParams}:{searchParams:Promise<{booked?:string}>}) {
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student") redirect("/");
   const params=await searchParams, now=new Date().toISOString();
   const [{data:slots,error:slotsError},{data:wallet,error:walletError},{data:bookings,error:bookingsError}] = await Promise.all([

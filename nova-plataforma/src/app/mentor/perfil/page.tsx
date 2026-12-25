@@ -1,11 +1,11 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {saveMentorPublicProfile} from "../actions";
 
 export default async function MentorPublicProfilePage(){
  const supabase=await createSupabaseServerClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
  const [{data:profile},{data:access},{data:publicProfile}]=await Promise.all([
   supabase.from("profiles").select("role,full_name").eq("id",user.id).maybeSingle(),

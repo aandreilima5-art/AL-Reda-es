@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { instructorSaveLesson, instructorSaveModule } from "./actions";
 import { InstructorMaterialsSection } from "./materials-section";
 import { InstructorLiveClassesSection } from "./live-classes-section";
@@ -16,9 +17,9 @@ const kindLabel = { video: "Vídeo", text: "Texto", live: "Aula ao vivo", extern
 export default async function InstructorCoursePage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "instructor") redirect("/");
 
   const { data: assignment } = await supabase.from("course_instructors").select("course_id")

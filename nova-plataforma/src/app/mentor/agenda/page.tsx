@@ -1,13 +1,13 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {respondMentorshipSessionRequest} from "../actions";
 import MentorAvailabilityManager from "./availability-manager";
 
 
 export default async function MentorAgendaPage(){
  const s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
  const [{data:p},{data:mentorAccess}]=await Promise.all([
   s.from("profiles").select("role,full_name").eq("id",user.id).maybeSingle(),

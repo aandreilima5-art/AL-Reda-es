@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { createDiscountCoupon, updateDiscountCoupon } from "./actions";
 
 type Coupon = {
@@ -10,9 +11,9 @@ type Coupon = {
 
 export default async function AdminCouponsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
   const [{ data, error }, params] = await Promise.all([
     supabase.from("discount_coupons").select("id,code,discount_percent,max_redemptions,is_active,created_at").order("created_at", { ascending: false }),

@@ -1,9 +1,10 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import MonitoringIntakeSummary from "@/components/pedagogy/monitoring-intake-summary";
 import type {MonitoringIntake} from "@/lib/pedagogy/monitoring-intake";
 import StartSession from "@/components/pedagogy/start-session";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import MonitoringCalendar from "./calendar";
 import { cancelMonitoringBooking, confirmMonitoringBooking, sendMonitoringMessage } from "./actions";
 
@@ -44,9 +45,9 @@ export default async function CorrectorMonitoringPage({
   searchParams: Promise<{ updated?: string; historyPage?: string }>;
 }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   const { data: correctorAccess } = await supabase.from("corrector_profiles").select("profile_id,is_enabled").eq("profile_id", user.id).maybeSingle();
   if (!profile || !correctorAccess?.is_enabled) redirect("/");
 

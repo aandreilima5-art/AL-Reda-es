@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import QuestionForm from "./question-form";
 import QuestionAttachment from "@/components/question-attachment";
 import { signedQuestionAttachments } from "@/lib/supabase/question-attachments";
@@ -9,9 +10,9 @@ const dt=(v:string)=>new Date(v).toLocaleString("pt-BR",{timeZone:"America/Recif
 const perPage=20;
 export default async function StudentQuestions({searchParams}:{searchParams:Promise<{status?:string;page?:string;sent?:string;error?:string}>}) {
   const params=await searchParams,s=await createSupabaseServerClient();
-  const {data:{user}}=await s.auth.getUser();
+  const user=await getRequestUser();
   if(!user)redirect("/login");
-  const {data:profile}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student")redirect("/");
   const status=params.status==="pending"||params.status==="answered"?params.status:"all";
   const page=Math.max(1,Math.min(10000,Math.trunc(Number(params.page)||1)));

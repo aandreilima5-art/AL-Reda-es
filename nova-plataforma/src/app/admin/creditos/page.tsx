@@ -1,7 +1,8 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Clock3, FilePenLine, GraduationCap, Headphones, MessageCircleQuestion, Search, Users, Wallet, CalendarDays, ClipboardCheck, ArrowUpRight } from "lucide-react";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import CreditForm from "./credit-form";
 import { WALLETS, creditsHref, uuidPattern, type Transaction, type WalletSummary } from "./wallets";
 
@@ -80,7 +81,7 @@ function History({ rows, names, failed = false }: { rows: Transaction[]; names?:
             return <div key={item.wallet + ":" + item.id} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
               <div className="mt-0.5 shrink-0 rounded-lg bg-[var(--rsa-accent-soft)] p-2 text-[var(--rsa-text)]"><Icon size={17} aria-hidden="true"/></div>
               <div className="min-w-0 flex-1">
-                {names && <Link href={creditsHref({ student: item.student_id })} className="block break-words text-sm font-semibold hover:underline">{names.get(item.student_id) || "Aluno"} <ArrowUpRight className="inline" size={12}/></Link>}
+                {names && <Link href={creditsHref({ student: item.student_id })} prefetch={false} className="block break-words text-sm font-semibold hover:underline">{names.get(item.student_id) || "Aluno"} <ArrowUpRight className="inline" size={12}/></Link>}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">{wallet.label}<span className="rounded-full bg-[var(--rsa-accent-soft)] px-2 py-0.5 text-[11px] font-medium">{transactionLabels[item.transaction_type] || item.transaction_type}</span></div>
                 <div className="mt-1 break-words text-xs text-[var(--rsa-muted)]">{item.description || "Movimentação de créditos"}</div>
                 <div className="mt-1 text-xs text-[var(--rsa-muted)]">{new Date(item.created_at).toLocaleString("pt-BR", { timeZone: "America/Recife", dateStyle: "short", timeStyle: "short" })}</div>
@@ -131,9 +132,9 @@ function WalletDetails({ student, summaries, rows }: { student: Student; summari
 
 export default async function AdminCreditsPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; student?: string; view?: string; wallet?: string }> }) {
   const db = await createSupabaseServerClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: me } = await db.from("profiles").select("role").eq("id", user.id).single();
+  const me=await getRequestRoleProfile(user.id);
   if (me?.role !== "admin") redirect("/");
 
   const params = await searchParams;

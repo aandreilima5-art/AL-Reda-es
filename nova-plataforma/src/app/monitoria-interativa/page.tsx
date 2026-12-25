@@ -1,7 +1,7 @@
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import AccountMenu from "@/components/account-menu";
 import QuestionAttachment from "@/components/question-attachment";
 import { signedQuestionAttachments } from "@/lib/supabase/question-attachments";
@@ -24,7 +24,7 @@ function SessionLinks({session,subjects}:{session:{id:string;subject_id:string|n
 export default async function MonitorWorkspace({searchParams}:{searchParams:Promise<{saved?:string;answered?:string;error?:string;general?:string;generalPage?:string}>}) {
   const params = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const {data:{user}} = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
   const [{data:profile},{data:legacy},{data:monitor}] = await Promise.all([
     supabase.from("profiles").select("full_name,role").eq("id",user.id).maybeSingle(),

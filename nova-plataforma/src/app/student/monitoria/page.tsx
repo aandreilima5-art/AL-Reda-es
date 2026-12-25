@@ -1,8 +1,9 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import MeetingButton from "@/components/pedagogy/meeting-button";
 import BookingControls from "@/components/pedagogy/booking-controls";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import MonitoringBookingForm,{MonitoringPdfForm} from "./booking-form";
 import MonitoringIntakeSummary from "@/components/pedagogy/monitoring-intake-summary";
 import type {MonitoringIntake} from "@/lib/pedagogy/monitoring-intake";
@@ -17,9 +18,9 @@ function formatDate(value: string) {
 export default async function StudentMonitoringPage({searchParams}:{searchParams:Promise<{booked?:string}>}) {
   const params=await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role,full_name").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "student") redirect("/");
   const [slotsResult, creditsResult, limitResult, walletResult,modelsResult] = await Promise.all([
     supabase.rpc("list_student_monitoring_slots"),

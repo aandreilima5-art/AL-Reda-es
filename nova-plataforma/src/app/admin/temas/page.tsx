@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { saveAxis,archiveAxis } from "./actions";
 
 import ThemePdfForm from "./theme-pdf-form";
@@ -8,9 +9,9 @@ import ThemeRow from "./theme-row";
 
 export default async function AdminThemesPage() {
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="admin") redirect("/");
   const now=new Date().toISOString();
   const [{data:axes},{data:themes,error:themesError},{data:courses},{data:weeklyPosts,error:weeklyError}]=await Promise.all([

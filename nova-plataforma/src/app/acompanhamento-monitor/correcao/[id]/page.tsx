@@ -1,13 +1,13 @@
 import Link from "next/link";
 import {redirect,notFound} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import DiagnosticEditor from "./diagnostic-editor";
 import DiagnosticReport from "@/components/simulado/diagnostic-report";
 import type {SimuladoExam,SimuladoDiagnostic} from "@/components/simulado/types";
 
 export default async function CorrectionPage({params}:{params:Promise<{id:string}>}) {
  const s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const user=await getRequestUser();if(!user)redirect("/login");
  const {data:access}=await s.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
  if(!access?.is_enabled)redirect("/");
  const {id}=await params;

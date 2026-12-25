@@ -1,8 +1,9 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import MeetingButton from "@/components/pedagogy/meeting-button";
 import BookingControls from "@/components/pedagogy/booking-controls";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import StudentWeeklyStudyCalendar from "./weekly-study-calendar";
 import {requestMentorshipSession,selectMentorshipMentor} from "./actions";
 
@@ -36,11 +37,11 @@ function buildAvailableSlots(windows:any[],now:Date){
 
 export default async function StudentMentorshipPage(){
  const s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
- const {data:p}=await s.from("profiles").select("role,full_name").eq("id",user.id).single();
+ const p=await getRequestRoleProfile(user.id);
  if(p?.role!=="student") redirect("/");
- await s.rpc("expire_overdue_mentorship_goals");
+ const expiry=Promise.resolve(s.rpc("expire_overdue_mentorship_goals"));
  const [{data:rows,error},{data:balanceRows,error:creditError}]=await Promise.all([s.from("mentorship_enrollments")
   .select("id,mentor_id,status,starts_at,ends_at,billing_payment_id,billing_product_id,mentors:mentor_id(full_name)")
   .eq("student_id",user.id).order("created_at",{ascending:false}),s.rpc("student_credit_balances")]);
@@ -52,18 +53,19 @@ export default async function StudentMentorshipPage(){
  if(!error && !creditError && (rows||[]).length===0 && mentorshipBalance<=0) redirect("/student");
  let study:any=null,goals:any[]=[],sessions:any[]=[],requests:any[]=[],windows:any[]=[],schedule:any[]=[],dailyTasks:any[]=[],checklistError=false;
  if(active){
-  const rollover=await s.rpc("rollover_mentorship_commitments",{target_enrollment_id:active.id});
-  const [a,b,c,d,e,f,g]=await Promise.all([
+  const rolloverPromise=Promise.resolve(s.rpc("rollover_mentorship_commitments",{target_enrollment_id:active.id}));
+  const [a,b,c,d,e,f,g,rollover]=await Promise.all([
    s.from("mentorship_study_plans").select("*").eq("enrollment_id",active.id).maybeSingle(),
-   s.from("mentorship_goals").select("*").eq("enrollment_id",active.id).order("due_date"),
+   expiry.then(()=>s.from("mentorship_goals").select("*").eq("enrollment_id",active.id).order("due_date")),
    s.from("mentorship_sessions").select("*").eq("enrollment_id",active.id).order("scheduled_at"),
    s.from("mentorship_session_requests").select("*").eq("enrollment_id",active.id).order("created_at",{ascending:false}),
    active.mentor_id?s.from("mentorship_weekly_availability").select("*").eq("mentor_id",active.mentor_id).eq("active",true).order("weekday").order("starts_at"):Promise.resolve({data:[],error:null}),
    s.from("mentorship_study_schedule_items").select("weekday,starts_at,ends_at,subject,activity,notes").eq("enrollment_id",active.id).order("weekday").order("starts_at"),
-   s.from("mentorship_daily_tasks").select("id,weekday,title,details,status,time_period").eq("enrollment_id",active.id).order("weekday").order("created_at")
+   rolloverPromise.then(()=>s.from("mentorship_daily_tasks").select("id,weekday,title,details,status,time_period").eq("enrollment_id",active.id).order("weekday").order("created_at")),rolloverPromise
   ]);
   study=a.data;goals=b.data||[];sessions=c.data||[];requests=d.data||[];windows=e.data||[];schedule=f.data||[];checklistError=!!(rollover.error||g.error);dailyTasks=checklistError?[]:g.data||[];
  }
+ await expiry;
  const slots=active?.mentor_id?buildAvailableSlots(windows,new Date()):[];
  const requestStatus:any={pending:"Aguardando confirmação",approved:"Confirmada",rejected:"Recusada",cancelled:"Cancelada"};
  return <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-5xl">

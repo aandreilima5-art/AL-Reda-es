@@ -1,13 +1,14 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {createMentorshipEnrollment,promoteMentor,assignMentorshipMentor} from "./actions";
 
 export default async function AdminMentorshipPage({searchParams}:{searchParams:Promise<{enrolled?:string;mentor?:string}>}){
  const supabase=await createSupabaseServerClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+ const profile=await getRequestRoleProfile(user.id);
  if(profile?.role!=="admin") redirect("/");
  const [{data:products,error:productsError},{data:allProfiles},{data:mentorAccessRows},{data:enrollments},{data:agreements},params]=await Promise.all([
   supabase.from("billing_products").select("id,title,description,price,original_price,is_on_sale,mentorship_credits,display_location,is_active").eq("is_active",true).gt("mentorship_credits",0).in("display_location",["mentoria","both"]).order("created_at",{ascending:false}),

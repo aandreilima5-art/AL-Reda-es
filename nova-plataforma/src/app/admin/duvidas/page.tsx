@@ -1,14 +1,15 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import QuestionAttachment from "@/components/question-attachment";
 import { signedQuestionAttachments } from "@/lib/supabase/question-attachments";
 const dt=(v:string)=>new Date(v).toLocaleString("pt-BR",{timeZone:"America/Recife",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 export default async function AdminQuestions({searchParams}:{searchParams:Promise<{status?:string;subject?:string;page?:string}>}) {
   const params=await searchParams,s=await createSupabaseServerClient();
-  const {data:{user}}=await s.auth.getUser();
+  const user=await getRequestUser();
   if(!user)redirect("/login");
-  const {data:profile}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="admin")redirect("/");
   const status=params.status==="answered"||params.status==="pending"?params.status:"all";
   const subject=params.subject&&/^[0-9a-f-]{36}$/i.test(params.subject)?params.subject:"";

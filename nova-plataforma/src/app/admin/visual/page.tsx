@@ -1,10 +1,11 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { removeGlobalBackground, saveGlobalBackground } from "./actions";
 export default async function AdminVisualPage({searchParams}:{searchParams:Promise<{saved?:string;removed?:string}>}) {
- const supabase=await createSupabaseServerClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single(); if(profile?.role!=="admin") redirect("/");
+ const supabase=await createSupabaseServerClient(); const user=await getRequestUser(); if(!user) redirect("/login");
+ const profile=await getRequestRoleProfile(user.id); if(profile?.role!=="admin") redirect("/");
  const {data}=await supabase.from("platform_visual_settings").select("background_path").eq("id",true).maybeSingle();
  const imageUrl=data?.background_path?supabase.storage.from("platform-visuals").getPublicUrl(data.background_path).data.publicUrl:null;
  const params=await searchParams;

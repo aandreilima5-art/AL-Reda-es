@@ -1,10 +1,10 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {saveRoom} from "./actions";
 const labels:Record<string,string>={essay:"Monitoria de redação",mentorship:"Encontros de mentoria",simulado:"Correção de simulados",lesson:"Aulas particulares"};
 export default async function ProfessionalRooms({searchParams}:{searchParams:Promise<{saved?:string}>}){
- const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const s=await createSupabaseServerClient();const user=await getRequestUser();if(!user)redirect("/login");
  const [{data:services,error},{data:rooms}]=await Promise.all([s.rpc("professional_room_services"),s.from("professional_meeting_rooms").select("service,meeting_url").eq("professional_id",user.id)]);
  if(error||!services?.length)redirect("/profissional");
  const byService=new Map((rooms||[]).map(r=>[r.service,r.meeting_url]));

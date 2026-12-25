@@ -1,11 +1,12 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {createPrivateLessonSubject,linkTeacherSubject,unlinkTeacherSubject} from "./actions";
 
 export default async function PrivateLessonSubjectsPage({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
- const params=await searchParams; const s=await createSupabaseServerClient(); const {data:{user}}=await s.auth.getUser(); if(!user)redirect("/login");
- const {data:admin}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle(); if(admin?.role!=="admin")redirect("/");
+ const params=await searchParams; const s=await createSupabaseServerClient(); const user=await getRequestUser(); if(!user)redirect("/login");
+ const admin=await getRequestRoleProfile(user.id); if(admin?.role!=="admin")redirect("/");
  const [{data:subjects,error:subjectError},{data:teachers,error:teacherError},{data:links}]=await Promise.all([
   s.from("private_lesson_subjects").select("id,name,is_active,display_order").order("display_order").order("name"),
   s.from("private_teacher_profiles").select("profile_id").eq("is_enabled",true),

@@ -1,15 +1,16 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { randomUUID } from "crypto";
 import EssaySubmitForm from "./essay-submit-form";
 import EssayThemeFields,{type WeeklyEssayTopic,type EssayCourse,type WeeklyTopicMaterials} from "./essay-theme-fields";
 
 export default async function StudentEssaysPage({searchParams}:{searchParams:Promise<{submitted?:string}>}) {
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student") redirect("/");
   const now=new Date().toISOString();
   const [{data:enrollmentRows},{data:topicRows,error:topicsError},{data:creditRows},{data:materialRows,error:materialError},{data:rubrics}] = await Promise.all([

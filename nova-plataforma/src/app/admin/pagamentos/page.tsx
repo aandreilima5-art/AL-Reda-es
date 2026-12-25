@@ -1,13 +1,14 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { approvePixPayment, rejectPixPayment } from "./actions";
 
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<{ updated?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const me=await getRequestRoleProfile(user.id);
   if (me?.role !== "admin") redirect("/");
   const [{ data: payments, error }, params] = await Promise.all([
     supabase.from("billing_payments").select("id,student_id,product_title_snapshot,amount,essay_credits_snapshot,monitoring_credits_snapshot,mentorship_credits_snapshot,status,receipt_path,coupon_code_snapshot,discount_percent_snapshot,discount_amount_snapshot,created_at")

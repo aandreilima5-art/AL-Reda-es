@@ -1,8 +1,9 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {QuestionStatsTable} from "@/components/question-bank/stats";
 import type {Group} from "@/lib/question-bank/types";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 
 type Snapshot={id:string;student_id:string;course_id:string|null;group_id:string|null;group_name:string|null;axis_id:string|null;axis_name:string|null;theme_title:string|null;total_score:number|null;c1_score:number|null;c2_score:number|null;c3_score:number|null;c4_score:number|null;c5_score:number|null;completed_at:string};
 const competencies=[["C1","c1_score"],["C2","c2_score"],["C3","c3_score"],["C4","c4_score"],["C5","c5_score"]] as const;
@@ -13,9 +14,9 @@ const bar=(n:number|null,max:number)=>n===null?0:Math.max(0,Math.min(100,n/max*1
 export default async function PedagogicalIntelligencePage({searchParams}:{searchParams:Promise<{course?:string;group?:string;axis?:string;period?:string}>}) {
   const params=await searchParams;
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="admin") redirect("/");
   const [{data:courseRows},{data:axisRows},{data:groupRows}]=await Promise.all([
     supabase.from("courses").select("id,title").order("title"),

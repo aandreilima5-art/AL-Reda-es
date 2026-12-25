@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { createBillingProduct, updateBillingProduct } from "./actions";
 import DeleteInactiveProductButton from "./delete-inactive-product-button";
 import ArchiveProductButton from "./archive-product-button";
@@ -34,9 +35,9 @@ function ProductFields({ product, prefix, courses }: { product?: Product; prefix
 
 export default async function AdminPlansPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; delete_error?: string; archived?: string; archive_error?: string; payment_option_saved?: string; featured_saved?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
   const [{ data, error }, { data: coursesData }, { count: archivedCount }, { data: paymentOptionsData }, params] = await Promise.all([
     supabase.from("billing_products").select("id,product_type,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,is_active,display_location,course_id,featured_payment_option_code").eq("is_active", true).order("created_at", { ascending: false }),

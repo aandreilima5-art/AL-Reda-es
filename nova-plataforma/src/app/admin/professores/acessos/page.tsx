@@ -1,14 +1,15 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { setTeacherAccess } from "./actions";
 
 export default async function TeacherAccessAdminPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const params = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: admin } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const admin=await getRequestRoleProfile(user.id);
   if (admin?.role !== "admin") redirect("/");
 
   const [{ data: profiles, error }, { data: teachers, error: teachersError }, { data: subjects, error: subjectsError }, { data: links, error: linksError }] = await Promise.all([

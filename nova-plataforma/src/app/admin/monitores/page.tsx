@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import WeeklySchedules, { MONITORIA_DAYS, type Subject, type WeeklySchedule } from "@/components/monitoria/weekly-schedules";
 import { MONITORIA_AREAS, monitoriaAreaLabel } from "@/lib/monitoria/areas";
 import { setMonitorAccess, adminSaveSchedule, setSubjectArea } from "./actions";
@@ -11,9 +12,9 @@ const button="rounded-xl bg-[#20d6a0] px-4 py-3 text-sm font-bold text-[#08283a]
 
 export default async function AdminMonitors({searchParams}:{searchParams:Promise<{profile?:string;saved?:string;error?:string}>}) {
   const params=await searchParams,s=await createSupabaseServerClient();
-  const {data:{user}}=await s.auth.getUser();
+  const user=await getRequestUser();
   if(!user)redirect("/login");
-  const {data:admin}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  const admin=await getRequestRoleProfile(user.id);
   if(admin?.role!=="admin")redirect("/");
   const [{data:profiles,error:pError},{data:monitors,error:mError},{data:subjects,error:dError},{data:links,error:lError},{data:schedules,error:sError}]=await Promise.all([
     s.from("profiles").select("id,full_name,role").order("full_name"),

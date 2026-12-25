@@ -1,14 +1,15 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { savePixSettings } from "./actions";
 import { approvePixPayment, rejectPixPayment } from "../pagamentos/actions";
 
 export default async function AdminPixPage({ searchParams }: { searchParams: Promise<{ saved?: string; updated?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
 
   const [{ data: settings }, { data: payments, error }, params] = await Promise.all([

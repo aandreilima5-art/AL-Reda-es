@@ -1,8 +1,9 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import MeetingButton from "@/components/pedagogy/meeting-button";
 import BookingControls from "@/components/pedagogy/booking-controls";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {requestPrivateLesson} from "./actions";
 
 type Subject = { id: string; name: string };
@@ -20,9 +21,9 @@ type PrivateLessonRequest = {
 export default async function StudentPrivateLessonsPage({searchParams}:{searchParams:Promise<{subject?:string;saved?:string;error?:string}>}) {
   const params = await searchParams;
   const s = await createSupabaseServerClient();
-  const {data:{user}} = await s.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const {data:p} = await s.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const p=await getRequestRoleProfile(user.id);
   if (p?.role !== "student") redirect("/");
 
   const {data:subjectData} = await s.from("private_lesson_subjects").select("id,name").eq("is_active", true).order("display_order").order("name");

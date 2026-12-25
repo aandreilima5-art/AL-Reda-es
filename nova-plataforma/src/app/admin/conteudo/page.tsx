@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { deleteDashboardContent, saveDashboardContent } from "./actions";
 
 type Course = { id: string; title: string };
@@ -36,9 +37,9 @@ function ContentForm({ post, courses }: { post?: Post; courses: Course[] }) {
 
 export default async function AdminContentPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
   const [{ data, error }, { data: courseRows }, params] = await Promise.all([
     supabase.from("dashboard_content").select("*").order("created_at", { ascending: false }),

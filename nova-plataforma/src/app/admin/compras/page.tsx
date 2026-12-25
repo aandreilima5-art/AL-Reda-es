@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 
 const money = (value: number) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const date = (value: string) => new Date(value).toLocaleString("pt-BR", { timeZone: "America/Recife" });
@@ -11,9 +12,9 @@ const statusLabel: Record<string, string> = {
 
 export default async function AdminComprasPage() {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const me=await getRequestRoleProfile(user.id);
   if (me?.role !== "admin") redirect("/");
 
   const { data: payments, error } = await supabase.from("billing_payments")

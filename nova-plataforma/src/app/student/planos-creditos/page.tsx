@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import PrintContractButton from "../mentoria/print-contract-button";
 import {cancelMonthlyMentorshipSubscription} from "../mentoria/actions";
 const names:Record<string,string>={essay:"Correção de redação",monitoring:"Monitoria de redação",mentorship:"Mentoria",simulado:"Correção de simulado",lesson:"Aula particular",interactive:"Monitoria interativa"};
@@ -8,8 +9,8 @@ const format=(d:string)=>new Date(d).toLocaleString("pt-BR",{timeZone:"America/R
 export default async function PlansAndCredits({searchParams}:{searchParams:Promise<{pagina?:string}>}){
  const query=await searchParams;
  const page=Math.max(1,Math.min(10000,Math.floor(Number(query.pagina)||1)));
- const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
- const {data:profile}=await s.from("profiles").select("role").eq("id",user.id).single();if(profile?.role!=="student")redirect("/");
+ const s=await createSupabaseServerClient();const user=await getRequestUser();if(!user)redirect("/login");
+ const profile=await getRequestRoleProfile(user.id);if(profile?.role!=="student")redirect("/");
  const [balances,ledger,subs,agreements,purchases]=await Promise.all([
   s.rpc("student_credit_balances"),
   s.rpc("student_credit_ledger",{target_offset:(page-1)*50}),

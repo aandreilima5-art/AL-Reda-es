@@ -1,13 +1,14 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import PromoteAdminForm from "../contas/PromoteAdminForm";
 
 export default async function AdminAdministratorsPage() {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const me=await getRequestRoleProfile(user.id);
   if (me?.role !== "admin") redirect("/");
 
   const [{ data: candidates }, { data: admins }] = await Promise.all([

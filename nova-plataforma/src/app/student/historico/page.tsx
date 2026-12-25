@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 
 const statusLabels:Record<string,string>={
   draft:"Rascunho",submitted:"Na fila de correção",assigned:"Aguardando correção",
@@ -10,9 +11,9 @@ const statusLabels:Record<string,string>={
 
 export default async function StudentHistoryPage(){
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student") redirect("/");
   const [{data:essays},{data:monitoringFeedback,error:monitoringError},{data:corrections}]=await Promise.all([
     supabase.from("essays").select("id,title,status,created_at,submitted_at").eq("student_id",user.id).neq("status","cancelled").order("created_at",{ascending:false}).limit(100),
@@ -34,7 +35,7 @@ export default async function StudentHistoryPage(){
       <section id="redacoes" className="mt-7 scroll-mt-6 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold text-[#174638]">Histórico de redações</h2><p className="mt-1 text-sm text-[#68756d]">Correções e devolutivas de monitoria em um só lugar.</p></div><span className="rounded-full bg-[#edf2ec] px-3 py-1 text-xs font-semibold text-[#477763]">{history.length} registro(s)</span></div>
         {monitoringError&&<p role="alert" className="mt-3 text-sm text-red-700">Não foi possível carregar as devolutivas de monitoria.</p>}
-        {!history.length?<p className="mt-5 rounded-xl border border-dashed border-[#cbd8cd] p-6 text-sm text-[#68756d]">Você ainda não possui redações ou devolutivas de monitoria.</p>:<div className="mt-4 space-y-2">{history.map(item=><article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e1e7df] p-4"><div className="min-w-0"><p className="mb-1 text-xs font-semibold text-[#477763]">{item.kind}</p><Link href={item.href} className="text-sm font-semibold text-[#174638] underline decoration-[#cbd8cd] underline-offset-4">{item.title}</Link><p className="mt-1 text-xs text-[#7b887f]">{new Date(item.at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})} · {item.status}</p></div>{item.score!=null?<p className="text-lg font-bold text-[#174638]">{Number(item.score).toLocaleString("pt-BR")}{item.max!=null&&<span className="text-xs font-medium text-[#68756d]"> / {Number(item.max).toLocaleString("pt-BR")}</span>}</p>:<span className="rounded-full bg-[#edf2ec] px-3 py-1 text-xs font-semibold text-[#477763]">{item.status}</span>}</article>)}</div>}
+        {!history.length?<p className="mt-5 rounded-xl border border-dashed border-[#cbd8cd] p-6 text-sm text-[#68756d]">Você ainda não possui redações ou devolutivas de monitoria.</p>:<div className="mt-4 space-y-2">{history.map(item=><article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e1e7df] p-4"><div className="min-w-0"><p className="mb-1 text-xs font-semibold text-[#477763]">{item.kind}</p><Link href={item.href} prefetch={false} className="text-sm font-semibold text-[#174638] underline decoration-[#cbd8cd] underline-offset-4">{item.title}</Link><p className="mt-1 text-xs text-[#7b887f]">{new Date(item.at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})} · {item.status}</p></div>{item.score!=null?<p className="text-lg font-bold text-[#174638]">{Number(item.score).toLocaleString("pt-BR")}{item.max!=null&&<span className="text-xs font-medium text-[#68756d]"> / {Number(item.max).toLocaleString("pt-BR")}</span>}</p>:<span className="rounded-full bg-[#edf2ec] px-3 py-1 text-xs font-semibold text-[#477763]">{item.status}</span>}</article>)}</div>}
 
       </section>
     </div>

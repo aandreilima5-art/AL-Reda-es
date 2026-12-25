@@ -41,6 +41,11 @@ function AccountMenu({name,role,collapsed,accountOpen,onOpen,theme,onTheme,onNav
 }
 export default function PlatformSidebarClient({children,name,role,groups,homeAreas,accountKey}:{children:React.ReactNode;name:string;role:string;groups:NavGroup[];homeAreas:string[];accountKey?:string}){
  const pathname=usePathname();
+ const [prefetchHref,setPrefetchHref]=useState<string|null>(null);
+ const prefetchTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const stopPrefetch=()=>{if(prefetchTimer.current){clearTimeout(prefetchTimer.current);prefetchTimer.current=null;}};
+ const intentPrefetch=(href:string)=>{stopPrefetch();if(href!==pathname)prefetchTimer.current=setTimeout(()=>setPrefetchHref(href),160);};
+ useEffect(()=>()=>{if(prefetchTimer.current)clearTimeout(prefetchTimer.current);},[]);
  const activeHref=activeNavHref(groups,pathname);
  const [remembered,setRemembered]=useState<{key:string;home:string}|null>(null);
  const memoryKey=accountKey?"rsa-workspace-home:"+accountKey:null;
@@ -97,7 +102,7 @@ export default function PlatformSidebarClient({children,name,role,groups,homeAre
  const show=!publicRoute&&(homeRoute||["/admin","/student","/corrector","/instructor","/mentor","/professor","/profissional","/acompanhamento-monitor","/conta","/atendimento","/mensagens","/notificacoes","/monitoria-interativa"].some(v=>pathname===v||pathname.startsWith(v+"/")));
  if(!show)return <>{children}</>;
  const navLink=(it:NavItem,rail:boolean,nested=false)=>(
-  <Link key={it.href} href={it.href} prefetch={false} onClick={closeMenu} aria-current={activeHref===it.href?"page":undefined} title={rail?it.label:undefined} aria-label={rail?it.label:undefined}
+  <Link key={it.href} href={it.href} prefetch={prefetchHref===it.href?null:false} onMouseEnter={()=>intentPrefetch(it.href)} onMouseLeave={stopPrefetch} onFocus={()=>intentPrefetch(it.href)} onBlur={stopPrefetch} onClick={closeMenu} aria-current={activeHref===it.href?"page":undefined} title={rail?it.label:undefined} aria-label={rail?it.label:undefined}
    className={"rsa-nav-row"+(nested?" rsa-nav-child":"")}>
    {nested?<span className="rsa-nav-child-dot" aria-hidden/>:it.icon?<Icon name={it.icon}/>:null}
    {!rail&&<span className="rsa-nav-label">{it.label}</span>}

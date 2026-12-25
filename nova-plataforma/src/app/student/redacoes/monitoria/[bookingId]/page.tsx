@@ -1,13 +1,13 @@
 import Link from "next/link";
 import MonitoringCriterionResults from "@/components/pedagogy/monitoring-criterion-results";
 import {notFound,redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 
 export default async function MonitoringFeedbackPage({params}:{params:Promise<{bookingId:string}>}){
  const {bookingId}=await params;
  if(!/^[0-9a-f-]{36}$/i.test(bookingId))notFound();
  const s=await createSupabaseServerClient();
- const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const user=await getRequestUser();if(!user)redirect("/login");
  const {data:result,error}=await s.from("essay_monitoring_feedback")
   .select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at,rubric_snapshot,criterion_scores,corrected_pdf_path")
   .eq("student_id",user.id).eq("booking_id",bookingId).eq("published",true).maybeSingle();

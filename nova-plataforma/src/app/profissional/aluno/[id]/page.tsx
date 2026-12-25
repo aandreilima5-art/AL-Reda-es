@@ -10,7 +10,7 @@ import MonitoringCriterionResults from "@/components/pedagogy/monitoring-criteri
 import DisclosureSection from "@/components/pedagogy/disclosure-section";
 import ProntuarioHistory from "@/components/pedagogy/prontuario-history";
 import {notFound,redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {addPedagogicalNote,saveEssayMonitoringReport} from "./actions";
 import {conclusionLabels,difficultyLabels,coverageLabels,causeLabels} from "@/lib/pedagogy/labels";
 
@@ -25,7 +25,7 @@ const pct=(r:any)=>r.question_count>r.annulled_count?Math.round(1000*r.correct_c
 export default async function PedagogicalProfile({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{tab?:string;saved?:string;service?:string;booking?:string;reportError?:string;editar?:string}>}){
  const {id}=await params;const query=await searchParams;
  if(!/^[0-9a-f-]{36}$/i.test(id))notFound();
- const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const s=await createSupabaseServerClient();const user=await getRequestUser();if(!user)redirect("/login");
  const {data,error}=await s.rpc("get_pedagogical_profile",{target_student:id});if(error||!data)notFound();
  const {student,scopes,notes,credits,essays,exams,encounters,goals,assessments}=data as {student:any;scopes:string[];notes:any[];credits:Record<string,number>;essays:any[];exams:any[];encounters:any[];goals:any[];assessments:any[]};
  const full=scopes.includes("admin")||scopes.includes("mentorship");

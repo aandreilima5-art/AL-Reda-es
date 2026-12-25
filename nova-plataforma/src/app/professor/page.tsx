@@ -1,11 +1,11 @@
 import Link from "next/link";
 import StartSession from "@/components/pedagogy/start-session";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {ProfessionalAreaSwitcher} from "@/components/professional-area-switcher";
 import {respondPrivateLesson} from "./actions";
 export default async function PrivateTeacherHome({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
- const params=await searchParams;const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
+ const params=await searchParams;const s=await createSupabaseServerClient();const user=await getRequestUser();if(!user)redirect("/login");
  const [{data:profile},{data:access},{data:requests},{data:subjects}]=await Promise.all([
  s.from("profiles").select("full_name").eq("id",user.id).maybeSingle(),
  s.from("private_teacher_profiles").select("is_enabled,bio,specialties,modalities").eq("profile_id",user.id).maybeSingle(),

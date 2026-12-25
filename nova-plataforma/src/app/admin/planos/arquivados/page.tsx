@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { reactivateBillingProduct } from "../actions";
 import DeleteInactiveProductButton from "../delete-inactive-product-button";
 
@@ -9,9 +10,9 @@ const money=(v:number)=>Number(v).toLocaleString("pt-BR",{style:"currency",curre
 
 export default async function ArchivedPlansPage({searchParams}:{searchParams:Promise<{deleted?:string;delete_error?:string;restored?:string}>}) {
  const supabase=await createSupabaseServerClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+ const profile=await getRequestRoleProfile(user.id);
  if(profile?.role!=="admin") redirect("/");
  const [{data,error},params]=await Promise.all([
   supabase.from("billing_products").select("id,title,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits").eq("is_active",false).order("created_at",{ascending:false}),

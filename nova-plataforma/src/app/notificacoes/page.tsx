@@ -1,13 +1,14 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { markNotificationRead, markAllNotificationsRead } from "./actions";
 
 export default async function NotificationsPage() {
  const supabase=await createSupabaseServerClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await getRequestUser();
  if(!user) redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+ const profile=await getRequestRoleProfile(user.id);
  const back=profile?.role==="student"?"/student":profile?.role==="admin"?"/admin":"/profissional";
  const {data:items,error}=await supabase.from("user_notifications").select("id,title,body,href,created_at,read_at").eq("user_id",user.id).eq("in_app_visible",true).order("created_at",{ascending:false}).limit(100);
  const unread=(items||[]).filter(x=>!x.read_at).length;

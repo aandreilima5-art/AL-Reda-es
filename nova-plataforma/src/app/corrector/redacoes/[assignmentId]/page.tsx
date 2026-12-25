@@ -3,7 +3,7 @@ import {loadAuthorizedEssaySenderNames} from "@/lib/essay-sender-names";
 import {EssayCancellationControl} from "@/components/essay-cancellation-controls";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import {notFound,redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {readDigitalFeedback,type Rubric,type DocumentSource} from "@/lib/digital-essay";
 import CorrectionWorkspace from "./correction-workspace";
 import EssayDigitalResult from "@/components/essay-correction/digital-result";
@@ -13,7 +13,7 @@ type Essay = {id:string;title:string;submission_text:string|null;storage_path:st
 export default async function CorrectorEssayPage({params}:{params:Promise<{assignmentId:string}>}){
  const {assignmentId}=await params;
  const supabase=await createSupabaseServerClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await getRequestUser();
  if(!user)redirect("/login");
  const [{data:profile},{data:access}]=await Promise.all([
   supabase.from("profiles").select("role").eq("id",user.id).single(),
@@ -29,16 +29,16 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
  if(correctionError)throw new Error("Não foi possível carregar a correção.");
  const essay=(assignment.essays as unknown as Essay|null)||{id:assignment.essay_id,title:"Correção concluída",submission_text:null,storage_path:null,submitted_at:null,status:"returned",preferred_rubric_id:null,essay_prompts:null};
  if(assignment.status==="active"&&!assignment.essays)notFound();
- const senderNames=await loadAuthorizedEssaySenderNames([assignment.essay_id]);
+ const senderPromise=loadAuthorizedEssaySenderNames([assignment.essay_id]);
  const prompt=Array.isArray(essay.essay_prompts)?essay.essay_prompts[0]:essay.essay_prompts;
  const digital=readDigitalFeedback(correction?.digital_feedback);
  const completed=correction?.status==="completed"||assignment.status==="completed";
- const {data:pending}=!completed?await supabase.from("essay_cancellation_requests").select("id").eq("essay_id",essay.id).eq("status","pending").maybeSingle():{data:null};
+ const pendingPromise=!completed?supabase.from("essay_cancellation_requests").select("id").eq("essay_id",essay.id).eq("status","pending").maybeSingle():Promise.resolve({data:null});
  const sourcePath=completed&&digital?.source.kind==="file"?digital.source.path:essay.storage_path;
- const [{data:original},{data:legacy},{data:audio}]=await Promise.all([
+ const [{data:original},{data:legacy},{data:audio},senderNames,{data:pending}]=await Promise.all([
   sourcePath?supabase.storage.from("essay-submissions").createSignedUrl(sourcePath,3600):Promise.resolve({data:null}),
   correction?.correction_storage_path?supabase.storage.from("essay-corrections").createSignedUrl(correction.correction_storage_path,3600):Promise.resolve({data:null}),
-  correction?.audio_storage_path?supabase.storage.from("essay-correction-audio").createSignedUrl(correction.audio_storage_path,3600):Promise.resolve({data:null})
+  correction?.audio_storage_path?supabase.storage.from("essay-correction-audio").createSignedUrl(correction.audio_storage_path,3600):Promise.resolve({data:null}),senderPromise,pendingPromise
  ]);
  const source:DocumentSource|null=digital?.source.kind==="text"?{kind:"text",text:digital.source.text}:digital?.source.kind==="file"&&original?.signedUrl?{kind:"file",url:original.signedUrl}:null;
  const scores=(Array.isArray(correction?.criterion_scores)?correction.criterion_scores:[]) as {criterion_id:string;title:string;score:number|null;max_score:number}[];

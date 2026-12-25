@@ -1,13 +1,14 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { deleteTeamMember, moveTeamMember, saveTeamMember } from "./actions";
 
 export default async function AdminTeamPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
   const { data: members, error } = await supabase.from("team_profiles").select("*").order("sort_order").order("created_at");
   if (error) throw new Error(error.message);

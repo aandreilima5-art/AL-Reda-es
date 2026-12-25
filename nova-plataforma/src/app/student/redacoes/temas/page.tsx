@@ -1,14 +1,15 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 
 const pageSize=12;
 export default async function StudentEssayThemes({searchParams}:{searchParams:Promise<{page?:string}>}){
  const supabase=await createSupabaseServerClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await getRequestUser();
  if(!user)redirect("/login");
- const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
+ const profile=await getRequestRoleProfile(user.id);
  if(profile?.role!=="student")redirect("/");
  const now=new Date().toISOString();
  const {data:enrollments,error:enrollmentError}=await supabase.from("course_enrollments").select("course_id,courses(title)").eq("student_id",user.id).eq("status","active").lte("starts_at",now).or(`ends_at.is.null,ends_at.gt.${now}`);

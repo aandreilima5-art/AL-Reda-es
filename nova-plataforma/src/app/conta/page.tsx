@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import MarketingNav from "@/components/marketing-nav";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { updateAccount } from "./actions";
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ salvo?: string; erro?: string }> }) {
   const supabase = await createSupabaseServerClient();
-  const [{ data: { user } }, params] = await Promise.all([supabase.auth.getUser(), searchParams]);
+  const [user, params] = await Promise.all([getRequestUser(), searchParams]);
   if (!user) redirect("/login");
   const metadata = user.user_metadata || {};
   const fullName = typeof metadata.full_name === "string" ? metadata.full_name : "";

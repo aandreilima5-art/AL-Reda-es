@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { saveLesson, saveModule } from "./actions";
 import { MaterialsSection } from "./materials-section";
 import { LiveClassesSection } from "./live-classes-section";
@@ -33,10 +34,10 @@ const kindLabels = { video: "Vídeo", text: "Texto", live: "Aula ao vivo", exter
 export default async function CourseContentPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
 
   const { data: course, error: courseError } = await supabase

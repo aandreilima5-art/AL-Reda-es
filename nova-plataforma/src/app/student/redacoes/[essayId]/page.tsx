@@ -1,8 +1,9 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import type {CSSProperties} from "react";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import { notFound, redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { resubmitReturnedEssay } from "../actions";
 import EssayDigitalResult from "@/components/essay-correction/digital-result";
 import {readDigitalFeedback,type DocumentSource} from "@/lib/digital-essay";
@@ -10,9 +11,9 @@ import {readDigitalFeedback,type DocumentSource} from "@/lib/digital-essay";
 export default async function StudentEssayResultPage({params,searchParams}:{params:Promise<{essayId:string}>;searchParams:Promise<{resent?:string}>}) {
   const {essayId}=await params;
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("full_name,role").eq("id",user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student") redirect("/");
   const {data:essay,error}=await supabase.from("essays")
     .select("id,title,status,submission_text,storage_path,submitted_at,created_at,course_id,essay_prompts(id,title,statement,support_pdf_name,answer_sheet_pdf_name)")

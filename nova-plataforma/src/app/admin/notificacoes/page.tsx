@@ -1,6 +1,7 @@
+import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { updateNotificationPreference, testNotificationEmail, processPendingNotifications, sendExistingPublication } from "./actions";
 import NotificationHistory from "./notification-history";
 import { loadNotificationGroups } from "@/lib/notifications/history";
@@ -9,9 +10,9 @@ import { notificationFrom } from "@/lib/notifications/delivery";
 export default async function NotificationsAdminPage({searchParams}:{searchParams:Promise<{result?:string}>}) {
   const {result}=await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  const profile=await getRequestRoleProfile(user.id);
   if (profile?.role !== "admin") redirect("/");
   const now=new Date().toISOString();
   const [{ data: preferences, error }, { groups, historyError }, {data: currentPosts}] = await Promise.all([

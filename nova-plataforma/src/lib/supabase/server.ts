@@ -33,6 +33,8 @@ export const createSupabaseServerClient = cache(async function createSupabaseSer
 // Share the verified identity between server components during one render.
 // Do not use a cross-request cache for authentication or user-specific data.
 export const getRequestUser = cache(async function getRequestUser() {
+  const cookieStore=await cookies();
+  if(!cookieStore.getAll().some(({name})=>/^sb-.*-auth-token(?:\.\d+)?$/.test(name)))return null;
   const supabase=await createSupabaseServerClient();
   const {data:{user}}=await supabase.auth.getUser();
   return user;

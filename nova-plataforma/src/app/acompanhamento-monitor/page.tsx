@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, FileTe
 import StartSession from "@/components/pedagogy/start-session";
 import DisclosureSection from "@/components/pedagogy/disclosure-section";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { bookingDate, bookingGroup, matchesStudent, organizeBookings, studentName, type MonitorBooking } from "@/lib/simulado-monitor-dashboard";
 import AccompanimentCalendar from "./calendar";
 import { FeedbackForm, MeetingForm } from "./booking-forms";
@@ -57,7 +57,7 @@ function BookingContent({booking: b, files, meeting, room, canConfigure, hasDiag
 
 export default async function AccompanimentMonitorPage({searchParams}: {searchParams: Promise<Params>}) {
   const supabase = await createSupabaseServerClient();
-  const { data: {user} } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
   const [{data: profile}, {data: access}] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
