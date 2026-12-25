@@ -1,5 +1,6 @@
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
+import {loadAuthorizedEssaySenderNames} from "@/lib/essay-sender-names";
 import {EssayCancellationControl} from "@/components/essay-cancellation-controls";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -116,10 +117,11 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
   const assignments = ((rows || []) as unknown as Assignment[])
     .filter(assignment => assignment.essays)
     .sort((a, b) => new Date(a.essays!.submitted_at || a.assigned_at).getTime() - new Date(b.essays!.submitted_at || b.assigned_at).getTime());
-  const {data:requests}=await supabase.from("essay_cancellation_requests").select("id,essay_id,essay_title,status,reason,decision_reason,requested_at,requested_by").or(`requested_by.eq.${user.id},status.eq.pending`).order("requested_at",{ascending:false}).limit(100);
+  const {data:requests}=await supabase.from("essay_cancellation_requests").select("id,essay_id,essay_title,status,reason,decision_reason,requested_at,requested_by,decided_by,decided_at").or(`requested_by.eq.${user.id},decided_by.eq.${user.id},status.eq.pending`).order("requested_at",{ascending:false}).limit(100);
   const pendingIds=new Set((requests||[]).filter(r=>r.status==="pending").map(r=>r.essay_id));
-  const myRequests=(requests||[]).filter(r=>r.requested_by===user.id).slice(0,15);
+  const myRequests=(requests||[]).filter(r=>r.requested_by===user.id||r.decided_by===user.id);
   const queue=(queueRows||[]) as QueueEssay[];
+  const senderNames = await loadAuthorizedEssaySenderNames([...queue.map(item=>item.essay_id), ...assignments.map(item=>item.essays!.id), ...myRequests.map(item=>item.essay_id)]);
   const queueTotal=Number(queue[0]?.total_count||0);
   const slots = (rawSlots || []) as ManagedSlot[];
   const booked = slots.filter(slot => slot.status === "booked" && new Date(slot.starts_at) >= now);
@@ -195,7 +197,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
             const deadline=deadlineInfo(item.submitted_at,now);
             const tone=deadline.tone==="red"?"bg-red-50 text-red-800":deadline.tone==="yellow"?"bg-amber-50 text-amber-800":"bg-emerald-50 text-emerald-800";
             return <article key={item.essay_id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold text-[#174638]">{item.title}</h3><p className="mt-1 text-xs text-[#68756d]">{item.course_title||"Redação avulsa"} · {dateLabel(item.submitted_at)}</p></div>
+              <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold text-[#174638]">{item.title}</h3><p className="mt-1 text-sm font-medium text-[#315e49]">Aluno: {senderNames.get(item.essay_id)||"Nome indisponível"}</p><p className="mt-1 text-xs text-[#68756d]">{item.course_title||"Redação avulsa"} · {dateLabel(item.submitted_at)}</p></div>
               <span className={`rounded-lg px-3 py-2 text-xs font-semibold ${tone}`}>{deadline.label}</span>
               <form action={claimEssay}><input type="hidden" name="essay_id" value={item.essay_id}/><ClaimButton disabled={!correctorAccess.is_available}/></form><EssayCancellationControl essayId={item.essay_id} admin={profile.role==="admin"}/>
             </article>;
@@ -204,7 +206,16 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
           <p className="mt-3 text-xs text-[#879187]">Ao assumir uma redação, ela sai da fila geral e fica na sua fila de correções.</p>
         </section>
 
-        {myRequests.length>0&&<details className="rsa-work-panel mt-5 rounded-xl border p-4 text-[var(--rsa-text)]"><summary className="cursor-pointer font-semibold">Minhas solicitações de cancelamento ({myRequests.filter(r=>r.status==="pending").length} pendentes)</summary><div className="mt-3 space-y-2">{myRequests.map(r=><div key={r.id} className="rounded-lg border border-[var(--rsa-line)] p-3 text-sm"><p className="font-medium">{r.essay_title} · {r.status==="approved"?"Aprovada · crédito devolvido":r.status==="rejected"?"Recusada":"Em análise"}</p><p className="text-xs text-[var(--rsa-muted)]">{dateLabel(r.requested_at)} · {r.reason}</p>{r.decision_reason&&<p className="mt-1 text-xs">{r.decision_reason}</p>}</div>)}</div></details>}
+        {profile.role==="admin"&&<div className="rsa-work-panel mt-5 rounded-xl border p-4"><Link href="/admin/redacoes#cancelamentos" className="text-sm font-semibold text-[var(--rsa-link)] underline">Histórico geral de cancelamentos →</Link></div>}
+        <details open={myRequests.some(r=>r.status==="pending")} className="rsa-work-panel mt-5 rounded-xl border p-4 text-[var(--rsa-text)]">
+          <summary className="cursor-pointer font-semibold">Meu histórico de cancelamentos ({myRequests.length})</summary>
+          <div className="mt-3 space-y-2">{!myRequests.length&&<p className="text-sm text-[var(--rsa-muted)]">Nenhum cancelamento registrado.</p>}{myRequests.map(r=><div key={r.id} className="rounded-lg border border-[var(--rsa-line)] p-3 text-sm">
+            <p className="font-medium">{r.essay_title} · {r.status==="approved"?"Cancelada · crédito devolvido":r.status==="rejected"?"Recusada":"Solicitação anterior pendente"}</p>
+            <p className="text-xs text-[var(--rsa-muted)]">Aluno: {senderNames.get(r.essay_id)||"Nome indisponível"} · {dateLabel(r.decided_at||r.requested_at)}</p>
+            <p className="mt-1 text-xs">Justificativa: {r.decision_reason||r.reason}</p>
+            {r.status==="pending"&&<div className="mt-2"><EssayCancellationControl essayId={r.essay_id} pending/></div>}
+          </div>)}</div>
+        </details>
         <section className="mt-6 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <article className="rounded-2xl border border-[#dce5dc] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -264,6 +275,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
               return <article key={assignment.id} className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${deadline.tone === "red" ? "border-red-200 bg-white" : deadline.tone === "yellow" ? "border-amber-200 bg-white" : "border-[#e1e7df] bg-white"}`}>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${dotClass}`}/><h3 className="font-semibold text-[#174638]">{assignment.essays!.title}</h3></div>
+                  <p className="mt-1 text-sm font-medium text-[#315e49]">Aluno: {senderNames.get(assignment.essays!.id)||"Nome indisponível"}</p>
                   <p className="mt-1 text-xs text-[#7b887f]">Enviada em {new Date(receivedAt).toLocaleString("pt-BR", { timeZone: "America/Recife" })}</p>
                   <p className="mt-2 text-xs text-[#68756d]">Aguardando há {deadline.elapsed} dia(s) útil(eis) · Ordem de prioridade {assignments.indexOf(assignment) + 1}</p>
                 </div>

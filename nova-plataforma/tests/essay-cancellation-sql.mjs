@@ -76,4 +76,32 @@ assert.equal(await cancel(resubmitted),1);assert.equal(await status(resubmitted)
 await login(student);assert.equal(await scalar("select count(*)::int from essay_cancellation_requests"),0);
 await login(otherCorrector);assert.equal(await scalar("select count(*)::int from essay_cancellation_requests"),0);
 console.log("Essay cancellation SQL: migration reapply, authorization, pending hold, reject, exact refund, repeated approval, bulk atomicity, completed protection and previous correction passed.");
+const directMigration=await fs.readFile(new URL("../supabase/migrations/202612240001_corrector_direct_essay_cancellation.sql",import.meta.url),"utf8");
+await db.exec("reset role");
+await db.exec(directMigration);await db.exec(directMigration);
+const direct=(e,reason="Imagem incorreta")=>scalar("select corrector_cancel_essay($1,$2)",[e,reason]);
+const newEssay=id(40), newAssign=id(41),newCorrection=id(42);
+await db.exec(`
+insert into essays(id,student_id,title,status,submission_count,submitted_at,submission_text) values
+ ('${newEssay}','${student}','Novo tema','assigned',1,now(),'original');
+insert into essay_credit_transactions(student_id,essay_id,transaction_type,amount_delta,description,idempotency_key)
+ values('${student}','${newEssay}','debit',-1,'envio','essay:${newEssay}:submission:1');
+insert into essay_assignments(id,essay_id,corrector_id,status) values ('${newAssign}','${newEssay}','${corrector}','active');
+insert into essay_corrections values ('${newCorrection}','${newEssay}','${newAssign}','${corrector}','in_progress',null);
+`);
+await login(student);await assert.rejects(()=>direct(keep),/exclusivo/);
+await login(otherCorrector);await assert.rejects(()=>direct(newEssay),/não pode/);
+await login(corrector);await assert.rejects(()=>direct(keep,""),/motivo/);
+assert.equal(await direct(keep),1);assert.equal(await direct(keep),0);
+assert.equal(await status(keep),"cancelled");
+assert.equal(await scalar("select count(*)::int from essay_cancellation_requests where essay_id=$1 and decided_by=$2 and status='approved' and decision_reason='Imagem incorreta'",[keep,corrector]),1);
+assert.equal(await direct(newEssay,"Envio duplicado"),1);
+assert.equal(await status(newEssay),"cancelled");
+await assert.rejects(()=>db.query("update essay_corrections set status='completed' where id=$1",[newCorrection]),/não está mais ativa/);
+await assert.rejects(()=>direct(unpaid),/débito/);
+await assert.rejects(()=>direct(returned),/não pode|em andamento/);
+assert.equal(await countRefund(),5);
+await login(otherCorrector);assert.equal(await scalar("select count(*)::int from essay_cancellation_requests where essay_id=$1",[keep]),0);
+await login(admin);assert.equal(await scalar("select count(*)::int from essay_cancellation_requests where status='approved'"),5);
+console.log("Direct cancellation: professional scope, justification, single refund, cancellation history, and stale correction rejection passed.");
 await db.close();

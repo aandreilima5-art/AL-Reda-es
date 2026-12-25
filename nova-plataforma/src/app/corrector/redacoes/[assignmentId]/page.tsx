@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {loadAuthorizedEssaySenderNames} from "@/lib/essay-sender-names";
 import {EssayCancellationControl} from "@/components/essay-cancellation-controls";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import {notFound,redirect} from "next/navigation";
@@ -28,6 +29,7 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
  if(correctionError)throw new Error("Não foi possível carregar a correção.");
  const essay=(assignment.essays as unknown as Essay|null)||{id:assignment.essay_id,title:"Correção concluída",submission_text:null,storage_path:null,submitted_at:null,status:"returned",preferred_rubric_id:null,essay_prompts:null};
  if(assignment.status==="active"&&!assignment.essays)notFound();
+ const senderNames=await loadAuthorizedEssaySenderNames([assignment.essay_id]);
  const prompt=Array.isArray(essay.essay_prompts)?essay.essay_prompts[0]:essay.essay_prompts;
  const digital=readDigitalFeedback(correction?.digital_feedback);
  const completed=correction?.status==="completed"||assignment.status==="completed";
@@ -42,8 +44,8 @@ export default async function CorrectorEssayPage({params}:{params:Promise<{assig
  const scores=(Array.isArray(correction?.criterion_scores)?correction.criterion_scores:[]) as {criterion_id:string;title:string;score:number|null;max_score:number}[];
  return <main className="min-h-screen bg-[var(--rsa-bg)] px-3 py-6 text-[var(--rsa-text)] sm:px-6">
   <div className="mx-auto max-w-[1500px] space-y-5">
-   <header><Link href="/corrector" className="text-sm font-semibold text-[var(--rsa-link)]">← Voltar à fila</Link><div className="mt-4 flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{essay.title}</h1><p className="mt-1 text-xs text-[var(--rsa-muted)]">{essay.submitted_at?new Date(essay.submitted_at).toLocaleString("pt-BR",{timeZone:"America/Recife"}):"Data não informada"}</p></div>{completed&&<span className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold">Correção concluída</span>}</div></header>
-   {!completed&&<div className="flex flex-wrap justify-end"><EssayCancellationControl essayId={essay.id} admin={profile.role==="admin"} pending={!!pending}/></div>}
+   <header><Link href="/corrector" className="text-sm font-semibold text-[var(--rsa-link)]">← Voltar à fila</Link><div className="mt-4 flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{essay.title}</h1><p className="mt-1 text-sm font-semibold">Aluno: {senderNames.get(essay.id)||"Nome indisponível"}</p><p className="mt-1 text-xs text-[var(--rsa-muted)]">{essay.submitted_at?new Date(essay.submitted_at).toLocaleString("pt-BR",{timeZone:"America/Recife"}):"Data não informada"}</p></div>{completed&&<span className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold">Correção concluída</span>}</div></header>
+   {!completed&&<div className="flex flex-wrap justify-end"><EssayCancellationControl essayId={essay.id} admin={profile.role==="admin"} pending={!!pending} returnToQueue/></div>}
    {prompt&&<details className="rsa-work-panel rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Tema proposto: {prompt.title}</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{prompt.statement}</p><EssayThemeDownloads themeId={prompt.id} supportName={prompt.support_pdf_name} sheetName={prompt.answer_sheet_pdf_name}/></details>}
    {completed?<section className="rsa-work-panel space-y-4 rounded-2xl border p-4">
     {correction?.score!==null&&correction?.score!==undefined&&<p className="text-2xl font-bold">Nota: {correction.score} / {correction.rubric_snapshot?.max_score??"—"}</p>}

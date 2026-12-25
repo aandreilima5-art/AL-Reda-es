@@ -10,18 +10,18 @@ const panel="rsa-work-panel space-y-3 rounded-xl border border-[var(--rsa-line)]
 function Status({message,error}:{message:string;error:boolean}){
   return message?<p role={error?"alert":"status"} className={`rounded-lg p-2 text-xs ${error?"bg-red-100 text-red-800":"bg-emerald-100 text-emerald-900"}`}>{message}</p>:null;
 }
-export function EssayCancellationControl({essayId,admin=false,pending=false}:{essayId:string;admin?:boolean;pending?:boolean}){
+export function EssayCancellationControl({essayId,pending=false,returnToQueue=false}:{essayId:string;admin?:boolean;pending?:boolean;returnToQueue?:boolean}){
   const router=useRouter();const [reason,setReason]=useState("");const [message,setMessage]=useState("");const [error,setError]=useState(false);const [busy,start]=useTransition();const [done,setDone]=useState(false);
-  if(pending)return <span className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900">Cancelamento em análise</span>;
   return <details className="max-w-full text-sm">
-    <summary className="cursor-pointer text-xs font-semibold text-[var(--rsa-link)]">{admin?"Cancelar e estornar":"Solicitar cancelamento"}</summary>
+    <summary className="cursor-pointer text-xs font-semibold text-red-600">{pending?"Concluir cancelamento":"Cancelar envio"}</summary>
     <div className={`mt-2 min-w-[220px] ${panel}`}>
-      <label className="block text-xs font-medium">Motivo<textarea className={`mt-1 ${field}`} rows={2} maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Ex.: envio duplicado"/></label>
-      <p className="text-xs text-[var(--rsa-muted)]">{admin?"O envio sairá da fila e o débito original será estornado.":"A redação aguardará a aprovação da administração antes do estorno."}</p>
-      <button type="button" className={admin?danger:outline} disabled={busy||done||reason.trim().length<5} onClick={()=>{
-        if(admin&&!window.confirm("Cancelar este envio e devolver o crédito debitado?"))return;
-        start(async()=>{try{const r=await changeEssayCancellation(admin?"cancel":"request",essayId,reason.trim());setMessage(r.message);setError(!r.ok);if(r.ok){setDone(true);router.refresh();}}catch{setMessage("Não foi possível confirmar o cancelamento. Atualize e tente novamente.");setError(true);}});
-      }}>{busy?"Processando…":admin?"Confirmar cancelamento":"Enviar solicitação"}</button>
+      <label className="block text-xs font-medium">Justificativa obrigatória<textarea className={`mt-1 ${field}`} rows={2} maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Descreva o motivo do cancelamento"/></label>
+      <div className="flex flex-wrap gap-1.5">{["Envio duplicado","Imagem ou arquivo incorreto","Imagem ilegível"].map(option=><button key={option} type="button" disabled={busy||done} className={outline} onClick={()=>setReason(option)}>{option}</button>)}</div>
+      <p className="text-xs text-[var(--rsa-muted)]">O envio sairá da fila e o crédito debitado será devolvido ao aluno. O motivo e o responsável ficarão registrados no histórico.</p>
+      <button type="button" className={danger} disabled={busy||done||reason.trim().length<5} onClick={()=>{
+        if(!window.confirm("Cancelar este envio e devolver o crédito debitado?"))return;
+        start(async()=>{try{const r=await changeEssayCancellation("cancel",essayId,reason.trim());setMessage(r.message);setError(!r.ok);if(r.ok){setDone(true);if(returnToQueue)router.push("/corrector");router.refresh();}}catch{setMessage("Não foi possível confirmar o cancelamento. Atualize e tente novamente.");setError(true);}});
+      }}>{busy?"Processando…":"Confirmar cancelamento e estorno"}</button>
       <Status message={message} error={error}/>
     </div>
   </details>;
