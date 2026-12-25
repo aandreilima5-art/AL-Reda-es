@@ -4,8 +4,11 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { updateNotificationPreference, testNotificationEmail, processPendingNotifications, sendExistingPublication } from "./actions";
 import NotificationHistory from "./notification-history";
+import ManualAnnouncement from "./manual-announcement";
 import { loadNotificationGroups } from "@/lib/notifications/history";
 import { notificationFrom } from "@/lib/notifications/delivery";
+
+export const maxDuration=60;
 
 export default async function NotificationsAdminPage({searchParams}:{searchParams:Promise<{result?:string}>}) {
   const {result}=await searchParams;
@@ -24,7 +27,8 @@ export default async function NotificationsAdminPage({searchParams}:{searchParam
     <div className="mx-auto max-w-6xl">
       <Link href="/admin" className="text-sm font-semibold text-[#477763]">← Voltar ao painel</Link>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Comunicação</p><h1 className="mt-2 text-3xl font-black text-[#174638]">Central de notificações</h1><p className="mt-2 text-sm text-[#68756d]">Controle os canais e acompanhe os registros de entrega.</p></div><span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#477763]">E-mail + plataforma</span></div>
-      {result&&<p role="status" className={`mt-5 rounded-xl p-4 text-sm font-semibold ${["failed","error"].includes(result)?"bg-red-50 text-red-700":"bg-emerald-50 text-emerald-800"}`}>{({accepted:"E-mail de teste aceito pelo Resend. Confira sua caixa de entrada e o spam.",failed:"O teste não foi aceito. Veja o motivo no histórico abaixo.",processed:"Fila processada. Confira os resultados no histórico.",already:"Este aviso não gerou novos registros (já processado ou sem destinatários).",error:"Não foi possível concluir a operação. Confira a migration e a configuração."} as Record<string,string>)[result]||"Operação concluída."}</p>}
+      {result&&<p role="status" className={`mt-5 rounded-xl p-4 text-sm font-semibold ${["failed","error"].includes(result)?"bg-red-50 text-red-700":"bg-emerald-50 text-emerald-800"}`}>{({accepted:"E-mail de teste aceito pelo Resend. Confira sua caixa de entrada e o spam.",failed:"O teste não foi aceito. Veja o motivo no histórico abaixo.",processed:"Fila processada. Confira os resultados no histórico.",queued:"Processamento solicitado. Atualize o histórico para acompanhar os resultados.",already:"Este aviso não gerou novos registros (já processado ou sem destinatários).",error:"Não foi possível concluir a operação. Confira a migration e a configuração."} as Record<string,string>)[result]||"Operação concluída."}</p>}
+      <ManualAnnouncement enabled={Boolean(process.env.RESEND_API_KEY&&preferences?.some(item=>item.notification_type==="admin_announcement"&&item.email_enabled))}/>
       <section className="mt-6 rounded-2xl border border-[#dce5dc] bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><h2 className="text-xl font-bold text-[#174638]">Diagnóstico de e-mail</h2><p className="mt-1 text-sm text-[#68756d]">Teste o envio antes de comunicar os alunos.</p></div>

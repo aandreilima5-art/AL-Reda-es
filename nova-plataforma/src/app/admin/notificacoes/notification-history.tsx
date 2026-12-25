@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Mail, Users } from "lucide-react";
 import type { NotificationGroup, RecipientPage } from "@/lib/notifications/history";
-import { loadNotificationRecipients, retryNotification } from "./actions";
+import { loadNotificationRecipients, retryNotification, processAnnouncementPending } from "./actions";
 
 const PAGE_SIZE=20;
 const formatDate=(value:string)=>new Date(value).toLocaleString("pt-BR",{timeZone:"America/Recife",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
@@ -45,6 +45,7 @@ function DispatchRow({group,now}:{group:NotificationGroup;now:string}) {
     </summary>
     <div className="border-t border-[#e7ece6] px-4 pb-4 pt-3">
       <p className="whitespace-pre-wrap break-words text-sm text-[#53675a]">{group.body}</p>
+      {group.manual&&group.pending>0&&<form action={processAnnouncementPending} className="mt-3"><input type="hidden" name="anchor_id" value={group.id}/><button className="rounded-lg border border-[#477763] px-3 py-2 text-xs font-semibold text-[#174638]">Processar pendentes deste aviso</button></form>}
       <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#68756d] sm:hidden">
         <span>{group.sent} aceito(s)</span><span>{group.pending} na fila</span><span>{group.failed} falha(s)</span><span>{group.other} não enviado(s)</span>
       </div>
@@ -67,7 +68,7 @@ function DispatchRow({group,now}:{group:NotificationGroup;now:string}) {
           </div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#68756d]">
             {item.email_sent_at&&<span>{formatDate(item.email_sent_at)}</span>}
-            <span>{item.read_at?"Notificação interna lida":"Notificação interna não lida"}</span>
+            <span>{item.in_app_visible===false?"Somente e-mail":item.read_at?"Notificação interna lida":"Notificação interna não lida"}</span>
             {item.email_attempt_count>0&&<span>{item.email_attempt_count} tentativa(s)</span>}
             {item.email_provider_id&&<span className="break-all">ID Resend: {item.email_provider_id}</span>}
           </div>

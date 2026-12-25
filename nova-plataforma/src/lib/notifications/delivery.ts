@@ -44,6 +44,7 @@ export async function processNotificationQueue(eventKey?:string, limit=15, notif
       if(userError){await fail("Não foi possível localizar o destinatário no Supabase.",true);continue;}
       const email=authData.user?.email;
       if(!email){await fail("Usuário não possui e-mail cadastrado.",true);continue;}
+      if(row.event_key?.startsWith("manual:")&&!authData.user?.email_confirmed_at){await finish("disabled",{email_error:"E-mail não confirmado."});stats.disabled++;continue;}
       const path=row.href?.startsWith("/")&&!row.href.startsWith("//")&&!row.href.includes("\\")?row.href:"/";
       const href="https://www.redacaosa.com.br"+(row.event_key?.startsWith("professional:")?"/notificacoes/abrir?to="+encodeURIComponent(path):path);
       const payload={

@@ -10,7 +10,7 @@ export type NoticeSeed={
 };
 export type NotificationGroup={
   id:string; title:string; body:string; type:string; createdAt:string;
-  total:number; sent:number; pending:number; failed:number; other:number;
+  total:number; sent:number; pending:number; failed:number; other:number; manual?:boolean;
 };
 
 export function noticeGroupKey(row:NoticeSeed) {
@@ -47,7 +47,7 @@ export async function loadNotificationGroups(db:SupabaseClient) {
   }
   const groups=new Map<string,NotificationGroup>();
   for(const [key,row] of seeds) groups.set(key,{id:row.id,title:row.title,body:row.body,type:row.notification_type,
-    createdAt:row.created_at,total:0,sent:0,pending:0,failed:0,other:0});
+    createdAt:row.created_at,manual:row.event_key?.startsWith("manual:")===true,total:0,sent:0,pending:0,failed:0,other:0});
   const eventKeys=[...seeds.values()].flatMap(r=>r.event_key?[r.event_key]:[]);
   const legacyTimes=[...new Set([...seeds.values()].filter(r=>!r.event_key).map(r=>r.created_at))];
 
@@ -76,7 +76,7 @@ export async function loadNotificationGroups(db:SupabaseClient) {
 
 export type RecipientRow={
   id:string; user_id:string; email_status:string; email_error:string|null; email_sent_at:string|null;
-  read_at:string|null; email_provider_id:string|null; email_attempt_count:number; email_retryable:boolean;
+  read_at:string|null; in_app_visible?:boolean; email_provider_id:string|null; email_attempt_count:number; email_retryable:boolean;
   email_expires_at:string|null; name:string|null; email:string|null;
 };
 export type RecipientPage={rows:RecipientRow[];total:number};
