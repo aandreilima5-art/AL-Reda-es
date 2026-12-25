@@ -2,7 +2,7 @@ import Link from "next/link";
 import {loadAuthorizedEssaySenderNames} from "@/lib/essay-sender-names";
 import {EssayCancellationControl, ResolveEssayCancellation, DuplicateEssayGroup, type DuplicateGroup} from "@/components/essay-cancellation-controls";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 
 const labels:Record<string,string>={draft:"Rascunho",submitted:"Na fila geral",assigned:"Atribuída",in_review:"Em correção",returned:"Devolvida",cancelled:"Cancelada"};
 const statusStyle:Record<string,string>={draft:"bg-[#f1f1ed] text-[#77786f]",submitted:"bg-blue-50 text-blue-800",assigned:"bg-indigo-50 text-indigo-800",in_review:"bg-amber-50 text-amber-800",returned:"bg-green-50 text-green-800",cancelled:"bg-red-50 text-red-800"};
@@ -11,29 +11,37 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
   const params=await searchParams;
   const selectedStatus=params.status||"all";
   const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user=await getRequestUser();
   if(!user) redirect("/login");
   const {data:me}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(me?.role!=="admin") redirect("/");
   let essayQuery=supabase.from("essays").select("id,student_id,course_id,title,status,submitted_at,created_at,submission_text,storage_path").order("created_at",{ascending:false}).limit(150);
   if(selectedStatus==="all") essayQuery=essayQuery.neq("status","cancelled");
   if(selectedStatus!=="all"&&Object.keys(labels).includes(selectedStatus)) essayQuery=essayQuery.eq("status",selectedStatus as any);
-  const {data:essays,error:essayError}=await essayQuery;
-  const essayRows=essays||[];
-  const [{data:pendingRows,error:pendingError},{data:duplicateRows,error:duplicateError},{data:decidedRows}]=await Promise.all([
+  const [{data:essays,error:essayError},{data:pendingRows,error:pendingError},{data:duplicateRows,error:duplicateError},{data:decidedRows}]=await Promise.all([
+    essayQuery,
     supabase.from("essay_cancellation_requests").select("id,essay_id,reason,requested_by,requested_at,essays!essay_cancellation_requests_essay_id_fkey(title,student_id,submitted_at,status,storage_path,submission_text)").eq("status","pending").order("requested_at"),
     supabase.rpc("admin_essay_duplicate_candidates"),
     supabase.from("essay_cancellation_requests").select("id,essay_id,essay_title,status,reason,decision_reason,requested_by,decided_by,decided_at,refund_transaction_id").in("status",["approved","rejected"]).order("decided_at",{ascending:false}).limit(100)
   ]);
+  const essayRows=essays||[];
   const pending=(pendingRows||[]) as unknown as {id:string;essay_id:string;reason:string;requested_by:string;requested_at:string;essays:{title:string;student_id:string;submitted_at:string;status:string;storage_path:string|null;submission_text:string|null}|null}[];
   const pendingIds=new Set(pending.map(r=>r.essay_id));
   const relatedIds=[...new Set([...pending.flatMap(r=>[r.requested_by,r.essays?.student_id]), ...(decidedRows||[]).flatMap(r=>[r.requested_by,r.decided_by])].filter(Boolean))] as string[];
-  const historyNames=await loadAuthorizedEssaySenderNames((decidedRows||[]).map(r=>r.essay_id));
-  const {data:requestProfiles}=relatedIds.length?await supabase.from("profiles").select("id,full_name").in("id",relatedIds):{data:[]};
-  const requestNames=new Map((requestProfiles||[]).map(p=>[p.id,p.full_name]));
   const groups=(duplicateRows||[]) as DuplicateGroup[];
-  const duplicateGroups=await Promise.all(groups.map(async g=>({...g,essays:await Promise.all(g.essays.map(async e=>({...e,fileUrl:e.storage_path?(await supabase.storage.from("essay-submissions").createSignedUrl(e.storage_path,900)).data?.signedUrl||null:null})))})));
-  const pendingFiles=new Map(await Promise.all(pending.map(async r=>[r.id,r.essays?.storage_path?(await supabase.storage.from("essay-submissions").createSignedUrl(r.essays.storage_path,900)).data?.signedUrl||null:null] as const)));
+  const paths=[...new Set([...groups.flatMap(g=>g.essays.map(e=>e.storage_path)),...pending.map(r=>r.essays?.storage_path)].filter((v):v is string=>!!v))];
+  const signedPromise=(async()=>{
+    const urls=new Map<string,string>();
+    const bucket=supabase.storage.from("essay-submissions");
+    for(let i=0;i<paths.length;i+=100){
+      const chunk=paths.slice(i,i+100);
+      const {data,error}=await bucket.createSignedUrls(chunk,900);
+      if(error){
+        await Promise.all(chunk.map(async path=>{const {data}=await bucket.createSignedUrl(path,900);if(data?.signedUrl)urls.set(path,data.signedUrl);}));
+      }else for(const row of data||[])if(row.path&&row.signedUrl)urls.set(row.path,row.signedUrl);
+    }
+    return urls;
+  })();
 
   const essayIds=essayRows.map(e=>e.id);
   const studentIds=[...new Set(essayRows.map(e=>e.student_id))];
@@ -43,14 +51,20 @@ export default async function AdminEssaysPage({searchParams}:{searchParams:Promi
     {data:courses},
     {data:assignments},
     {data:corrections},
-    {data:earnings}
+    {data:earnings}, historyNames, {data:requestProfiles}, signed
   ]=await Promise.all([
     studentIds.length?supabase.from("profiles").select("id,full_name,role").in("id",studentIds):Promise.resolve({data:[] as any[]}),
     courseIds.length?supabase.from("courses").select("id,title").in("id",courseIds):Promise.resolve({data:[] as any[]}),
     essayIds.length?supabase.from("essay_assignments").select("id,essay_id,corrector_id,status,assigned_at").in("essay_id",essayIds).order("assigned_at",{ascending:false}):Promise.resolve({data:[] as any[]}),
     essayIds.length?supabase.from("essay_corrections").select("id,essay_id,assignment_id,corrector_id,status,score,general_feedback,completed_at").in("essay_id",essayIds).order("created_at",{ascending:false}):Promise.resolve({data:[] as any[]}),
-    supabase.from("corrector_earnings").select("amount_snapshot")
+    supabase.from("corrector_earnings").select("amount_snapshot"),
+    loadAuthorizedEssaySenderNames((decidedRows||[]).map(r=>r.essay_id)),
+    relatedIds.length?supabase.from("profiles").select("id,full_name").in("id",relatedIds):Promise.resolve({data:[]}),
+    signedPromise
   ]);
+  const requestNames=new Map((requestProfiles||[]).map(p=>[p.id,p.full_name]));
+  const duplicateGroups=groups.map(g=>({...g,essays:g.essays.map(e=>({...e,fileUrl:e.storage_path?signed.get(e.storage_path)||null:null}))}));
+  const pendingFiles=new Map(pending.map(r=>[r.id,r.essays?.storage_path?signed.get(r.essays.storage_path)||null:null]));
   const studentProfiles=(students||[]).filter(p=>p.role==="student");
   const studentMap=new Map(studentProfiles.map(p=>[p.id,p.full_name||"Aluno sem nome"]));
   const courseMap=new Map((courses||[]).map(c=>[c.id,c.title]));

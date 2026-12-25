@@ -7,10 +7,12 @@ import {useFormStatus} from "react-dom";
 export function QueueRefresh(){
   const router=useRouter();
   useEffect(()=>{
-    const refresh=()=>{if(document.visibilityState==="visible")router.refresh();};
+    let lastRefresh=Date.now();
+    const refresh=()=>{if(document.visibilityState==="visible"&&Date.now()-lastRefresh>=25000){lastRefresh=Date.now();router.refresh();}};
     const interval=window.setInterval(refresh,30000);
     window.addEventListener("focus",refresh);
-    return ()=>{window.clearInterval(interval);window.removeEventListener("focus",refresh);};
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{window.clearInterval(interval);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);};
   },[router]);
   return null;
 }

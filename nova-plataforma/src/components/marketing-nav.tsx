@@ -1,11 +1,11 @@
 import Link from "next/link";
 import AccountMenu from "@/components/account-menu";
 import MarketingIdentity from "./marketing-identity";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getRequestUser } from "@/lib/supabase/server";
+import {getWorkspaceContext} from "@/lib/workspace-context";
 
 export default async function MarketingNav({ active }: { active: "redacao" | "mentoria" | "geral" }) {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   const fullName = typeof user?.user_metadata?.full_name === "string"
     ? user.user_metadata.full_name.trim()
     : "";
@@ -13,7 +13,7 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
 
   let platformHref = "/student";
   if (user) {
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    const access=await getWorkspaceContext(user.id);
     const destinations: Record<string, string> = {
       admin: "/admin",
       instructor: "/instructor",
@@ -22,8 +22,7 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
       mentor: "/mentor",
       account: "/planos",
     };
-    const { data: monitorAccess } = await supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle();
-    platformHref = monitorAccess?.is_enabled && profile?.role !== "admin" ? "/profissional" : destinations[profile?.role || ""] || "/student";
+    platformHref = access.interactive && access.role !== "admin" ? "/profissional" : destinations[access.role] || "/student";
   }
 
   return (

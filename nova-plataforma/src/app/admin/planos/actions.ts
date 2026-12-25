@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -91,6 +91,7 @@ export async function setFeaturedPublicPlan(formData: FormData) {
   const { error: saveError } = await supabase.from("billing_products")
     .update({ is_featured_public: true, featured_payment_option_code: optionCode || null }).eq("id", productId);
   if (saveError) throw new Error(saveError.message);
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/");
   revalidatePath("/planos");
@@ -102,6 +103,7 @@ export async function createBillingProduct(formData: FormData) {
   const payload = readProduct(formData);
   const { error } = await supabase.from("billing_products").insert(payload);
   if (error) throw new Error(error.message);
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/planos");
   redirect("/admin/planos?saved=1");
@@ -126,6 +128,7 @@ export async function deleteBillingProduct(formData: FormData) {
   }
   if (!data) redirect("/admin/planos?delete_error=not_found");
 
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/planos");
   redirect("/admin/planos?deleted=1");
@@ -144,6 +147,7 @@ export async function archiveBillingProduct(formData: FormData) {
     .select("id")
     .maybeSingle();
   if (error || !data) redirect("/admin/planos?archive_error=failed");
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/admin/planos/arquivados");
   revalidatePath("/planos");
@@ -156,6 +160,7 @@ export async function reactivateBillingProduct(formData: FormData) {
   if (!id) redirect("/admin/planos/arquivados?delete_error=not_found");
   const { data, error } = await supabase.from("billing_products").update({ is_active: true }).eq("id", id).eq("is_active", false).select("id").maybeSingle();
   if (error || !data) redirect("/admin/planos/arquivados?delete_error=failed");
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/admin/planos/arquivados");
   revalidatePath("/planos");
@@ -169,6 +174,7 @@ export async function updateBillingProduct(formData: FormData) {
   const payload = readProduct(formData);
   const { error } = await supabase.from("billing_products").update(payload).eq("id", id);
   if (error) throw new Error(error.message);
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/planos");
   redirect("/admin/planos?saved=1");

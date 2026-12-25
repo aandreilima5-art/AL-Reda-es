@@ -1,6 +1,6 @@
 import Link from "next/link";
 import MarketingNav from "@/components/marketing-nav";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {getPublicCatalog} from "@/lib/public-content";
 
 type Product = { id: string; title: string; description: string | null; price: number | string; original_price: number | string | null; is_on_sale: boolean; mentorship_credits: number };
 type PaymentOption = { id: string; product_id: string; code: string; title: string; price: number | string; original_price: number | string; is_on_sale: boolean; sale_price: number | string | null; monthly_mentorship_credits: number; installment_count: number | null };
@@ -13,17 +13,8 @@ const optionDescriptions: Record<string, string> = {
 };
 
 export default async function MentorshipPlansPage() {
-  const supabase = await createSupabaseServerClient();
-  const [{ data: productsData }, { data: optionsData }] = await Promise.all([
-    supabase.from("billing_products")
-      .select("id,title,description,price,original_price,is_on_sale,mentorship_credits")
-      .eq("is_active", true).in("display_location", ["mentoria", "both"])
-      .gt("mentorship_credits", 0).order("price", { ascending: true }),
-    supabase.from("billing_product_payment_options")
-      .select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count")
-      .eq("is_active", true).order("display_order").order("created_at")
-  ]);
-  const products = (productsData || []) as Product[];
+  const {products:{data:productsData},options:{data:optionsData}}=await getPublicCatalog();
+  const products=((productsData||[]).filter(p=>["mentoria","both"].includes(p.display_location)&&Number(p.mentorship_credits)>0).sort((a,b)=>Number(a.price)-Number(b.price))) as Product[];
   const options = (optionsData || []) as PaymentOption[];
 
   return <main className="min-h-screen bg-[#F7F4FB] text-[#302744]">

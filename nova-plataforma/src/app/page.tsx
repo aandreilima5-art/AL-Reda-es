@@ -1,6 +1,6 @@
 import Link from "next/link";
 import MarketingNav from "@/components/marketing-nav";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {getPublicTestimonials} from "@/lib/public-content";
 
 const features = [
   ["Temas para praticar", "Propostas direcionadas aos principais concursos e bancas."],
@@ -9,9 +9,7 @@ const features = [
 ];
 
 export default async function HomePage() {
-  const supabase = await createSupabaseServerClient();
-  const { data: testimonials } = await supabase.from("student_testimonials").select("id, student_name, course_name, feedback, score_label, photo_path").eq("is_published", true).eq("show_home", true).order("sort_order").order("created_at", { ascending: false }).limit(6);
-  const reviews = (testimonials || []).map((item) => ({ ...item, photo_url: item.photo_path ? supabase.storage.from("student-testimonials").getPublicUrl(item.photo_path).data.publicUrl : null }));
+  const reviews=await getPublicTestimonials();
   return (
     <main className="rsa-marketing-page min-h-screen overflow-hidden bg-[#0b2238] text-white">
       <MarketingNav active="redacao" />

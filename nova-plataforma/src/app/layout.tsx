@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "../styles/theme-contrast.css";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Suspense } from "react";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import PlatformSidebar from "@/components/platform-sidebar";
 
@@ -21,7 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("rsa-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})()` }} /></head>
       <body>
         <PlatformSidebar>{children}</PlatformSidebar>
-        <WhatsAppFloat />
+        <Suspense fallback={null}><WhatsAppFloat /></Suspense>
       </body>
     </html>
   );

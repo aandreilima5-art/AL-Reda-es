@@ -29,3 +29,11 @@ export const createSupabaseServerClient = cache(async function createSupabaseSer
     }
   });
 });
+
+// Share the verified identity between server components during one render.
+// Do not use a cross-request cache for authentication or user-specific data.
+export const getRequestUser = cache(async function getRequestUser() {
+  const supabase=await createSupabaseServerClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  return user;
+});

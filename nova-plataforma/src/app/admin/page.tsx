@@ -1,24 +1,18 @@
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getRequestUser } from "@/lib/supabase/server";
+import {getWorkspaceContext} from "@/lib/workspace-context";
 import AccountMenu from "@/components/account-menu";
 
 export default async function AdminDashboardPage() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
 
   if (!user) redirect("/login");
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("full_name, role")
-    .eq("id", user.id)
-    .single();
-
-  if (error || profile?.role !== "admin") redirect("/");
-
-  const displayName = profile.full_name?.trim() || "Administrador";
+  const access=await getWorkspaceContext(user.id);
+  if(!access.hasProfile||access.role!=="admin")redirect("/");
+  const displayName=access.name?.trim()||"Administrador";
 
   const groups = [
     {
@@ -125,7 +119,7 @@ export default async function AdminDashboardPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {group.items.map((item) => (
-                  <Link key={item.title} href={item.href} className="rsa-admin-card group flex min-h-[130px] flex-col rounded-xl border p-4 transition hover:border-[var(--rsa-action)]">
+                  <Link key={item.title} href={item.href} prefetch={false} className="rsa-admin-card group flex min-h-[130px] flex-col rounded-xl border p-4 transition hover:border-[var(--rsa-action)]">
                     <div className="rsa-admin-icon mb-3 flex size-9 items-center justify-center rounded-lg text-lg font-semibold">{item.icon}</div>
                     <h3 className="text-sm font-bold rsa-brand">{item.title}</h3>
                     <p className="mt-2 flex-1 text-xs leading-5 text-slate-400">{item.description}</p>

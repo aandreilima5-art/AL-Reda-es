@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -41,6 +41,7 @@ export async function createTestimonial(formData: FormData) {
     await supabase.storage.from("student-testimonials").remove([path]);
     throw new Error(error.message);
   }
+  revalidateTag("public-testimonials");
   revalidatePath("/");
   revalidatePath("/login");
   revalidatePath("/admin/depoimentos");
@@ -54,6 +55,7 @@ export async function deleteTestimonial(formData: FormData) {
   const { error } = await supabase.from("student_testimonials").delete().eq("id", id);
   if (error) throw new Error(error.message);
   if (data?.photo_path) await supabase.storage.from("student-testimonials").remove([data.photo_path]);
+  revalidateTag("public-testimonials");
   revalidatePath("/");
   revalidatePath("/login");
   revalidatePath("/admin/depoimentos");
@@ -66,6 +68,7 @@ export async function toggleTestimonial(formData: FormData) {
   const published = String(formData.get("published")) === "true";
   const { error } = await supabase.from("student_testimonials").update({ is_published: !published, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw new Error(error.message);
+  revalidateTag("public-testimonials");
   revalidatePath("/");
   revalidatePath("/login");
   revalidatePath("/admin/depoimentos");

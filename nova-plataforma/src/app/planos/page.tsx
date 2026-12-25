@@ -3,7 +3,7 @@ import MarketingNav from "@/components/marketing-nav";
 import PlansCatalog from "./plans-catalog";
 import { PlansBrandProvider } from "@/components/plans-brand-context";
 import { PlansBrandName } from "@/components/marketing-identity";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {getPublicCatalog} from "@/lib/public-content";
 
 type Course = { id: string; title: string; slug: string; description: string | null };
 type PaymentOption = { id: string; product_id: string; code: string; title: string; price: number | string; original_price: number | string; is_on_sale: boolean; sale_price: number | string | null; monthly_mentorship_credits: number; installment_count: number | null };
@@ -15,16 +15,8 @@ type Product = {
 };
 
 export default async function PublicPlansPage({ searchParams }: { searchParams: Promise<{ submitted?: string; scholarship?: string }> }) {
-  const supabase = await createSupabaseServerClient();
-  const [params, { data: coursesData }, { data: productsData }, { data: associationsData }, { data: paymentOptionsData }] = await Promise.all([
-    searchParams,
-    supabase.from("courses").select("id,title,slug,description").eq("status", "published").eq("is_listed", true).order("title"),
-    supabase.from("billing_products")
-      .select("id,course_id,title,description,product_type,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,private_lesson_credits,interactive_monitoring_credits,interval_unit,interval_count,display_location,featured_payment_option_code")
-      .eq("is_active", true).order("created_at", { ascending: false }),
-    supabase.from("billing_product_courses").select("product_id,course_id"),
-    supabase.from("billing_product_payment_options").select("id,product_id,code,title,price,original_price,is_on_sale,sale_price,monthly_mentorship_credits,installment_count").eq("is_active", true).order("display_order").order("created_at")
-  ]);
+  const [params,catalog]=await Promise.all([searchParams,getPublicCatalog()]);
+  const {courses:{data:coursesData},products:{data:productsData},associations:{data:associationsData},options:{data:paymentOptionsData}}=catalog;
 
   const publishedCourses = (coursesData || []) as Course[];
   const courseByProduct = new Map((associationsData || []).map((item: {product_id:string;course_id:string}) => [item.product_id, item.course_id]));

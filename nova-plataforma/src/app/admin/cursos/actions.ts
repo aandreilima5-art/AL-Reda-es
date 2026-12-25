@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -88,6 +88,7 @@ export async function saveCourse(formData: FormData) {
   }
 
   revalidatePath("/admin");
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/cursos");
 }
 
@@ -108,6 +109,7 @@ export async function saveCourseCover(formData: FormData) {
   const { error } = await supabase.from("courses").update({ cover_path: path }).eq("id", courseId);
   if (error) { await supabase.storage.from("platform-visuals").remove([path]); throw new Error(error.message); }
   if (course.cover_path) await supabase.storage.from("platform-visuals").remove([course.cover_path]);
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/cursos");
   revalidatePath("/student");
   revalidatePath(`/student/cursos/${courseId}`);

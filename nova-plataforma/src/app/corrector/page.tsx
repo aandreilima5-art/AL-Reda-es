@@ -1,9 +1,10 @@
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
+import {getWorkspaceContext} from "@/lib/workspace-context";
 import {loadAuthorizedEssaySenderNames} from "@/lib/essay-sender-names";
 import {EssayCancellationControl} from "@/components/essay-cancellation-controls";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { ProfessionalAreaSwitcher } from "@/components/professional-area-switcher";
 import { claimEssay } from "./actions";
 import { QueueRefresh, ClaimButton } from "./queue-controls";
@@ -80,20 +81,14 @@ function deadlineInfo(receivedAt: string, now: Date) {
 export default async function CorrectorDashboardPage({searchParams}:{searchParams:Promise<{queue?:string}>}) {
   const params=await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
 
-  const [
-    { data: profile, error: profileError },
-    { data: accompanimentAccess },
-    { data: correctorAccess }
-  ] = await Promise.all([
-    supabase.from("profiles").select("full_name,role").eq("id", user.id).single(),
-    supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
-    supabase.from("corrector_profiles").select("profile_id,is_available,is_enabled").eq("profile_id", user.id).maybeSingle()
-  ]);
-
-  if (profileError || !profile || !correctorAccess?.is_enabled) redirect("/");
+  const access=await getWorkspaceContext(user.id);
+  if(!access.hasProfile||!access.corrector)redirect("/");
+  const profile={role:access.role,full_name:access.name};
+  const correctorAccess={is_available:access.correctorAvailable};
+  const accompanimentAccess={is_enabled:access.monitor};
 
   const now = new Date();
   const rangeStart = new Date(now);
@@ -101,7 +96,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
   const rangeEnd = new Date(rangeStart);
   rangeEnd.setDate(rangeEnd.getDate() + 14);
 
-  const [{ data: rows, error: assignmentsError }, { count: completedCount, error: completedError }, { data: rawSlots, error: slotsError }, {data:queueRows,error:queueError}] = await Promise.all([
+  const [{ data: rows, error: assignmentsError }, { count: completedCount, error: completedError }, { data: rawSlots, error: slotsError }, {data:queueRows,error:queueError},{data:requests}] = await Promise.all([
     supabase.from("essay_assignments")
       .select("id,assigned_at,essays!inner(id,title,submitted_at)")
       .eq("corrector_id", user.id).eq("status", "active").order("assigned_at", { ascending: true }),
@@ -111,13 +106,13 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
       range_start: rangeStart.toISOString(),
       range_end: rangeEnd.toISOString()
     }),
-    supabase.rpc("list_shared_essay_queue")
+    supabase.rpc("list_shared_essay_queue"),
+    supabase.from("essay_cancellation_requests").select("id,essay_id,essay_title,status,reason,decision_reason,requested_at,requested_by,decided_by,decided_at").or(`requested_by.eq.${user.id},decided_by.eq.${user.id},status.eq.pending`).order("requested_at",{ascending:false}).limit(100)
   ]);
 
   const assignments = ((rows || []) as unknown as Assignment[])
     .filter(assignment => assignment.essays)
     .sort((a, b) => new Date(a.essays!.submitted_at || a.assigned_at).getTime() - new Date(b.essays!.submitted_at || b.assigned_at).getTime());
-  const {data:requests}=await supabase.from("essay_cancellation_requests").select("id,essay_id,essay_title,status,reason,decision_reason,requested_at,requested_by,decided_by,decided_at").or(`requested_by.eq.${user.id},decided_by.eq.${user.id},status.eq.pending`).order("requested_at",{ascending:false}).limit(100);
   const pendingIds=new Set((requests||[]).filter(r=>r.status==="pending").map(r=>r.essay_id));
   const myRequests=(requests||[]).filter(r=>r.requested_by===user.id||r.decided_by===user.id);
   const queue=(queueRows||[]) as QueueEssay[];

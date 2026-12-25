@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -91,6 +91,7 @@ export async function saveMentorshipPaymentOptions(formData: FormData) {
     if (deleteError) throw new Error(`Não foi possível excluir a modalidade ${code}: ${deleteError.message}`);
   }
 
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/planos/mentoria");
   redirect("/admin/planos?payment_option_saved=1");
@@ -103,6 +104,7 @@ export async function toggleMentorshipPaymentOption(formData: FormData) {
   if (!id) throw new Error("Modalidade não identificada.");
   const { error } = await supabase.from("billing_product_payment_options").update({ is_active: active }).eq("id", id);
   if (error) throw new Error(error.message);
+  revalidateTag("public-plan-catalog");
   revalidatePath("/admin/planos");
   revalidatePath("/planos/mentoria");
   redirect("/admin/planos?payment_option_saved=1");

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getRequestUser } from "@/lib/supabase/server";
 import { getProfessionalAreas, type ProfessionalArea } from "@/components/professional-area-switcher";
 
 const areas: Record<ProfessionalArea, { title: string; description: string; href: string; label: string }> = {
@@ -12,8 +12,7 @@ const areas: Record<ProfessionalArea, { title: string; description: string; href
 };
 
 export default async function ProfessionalHome() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user=await getRequestUser();
   if (!user) redirect("/login");
   const available = await getProfessionalAreas(user.id);
   if (available.length === 0) redirect("/");

@@ -1,15 +1,20 @@
 import "server-only";
+import {unstable_cache} from "next/cache";
+import {createClient} from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SUPPORT_DEFAULT_NUMBER,normalizeBrazilianPhone } from "./shared";
 import { redirect } from "next/navigation";
 
-export async function getSupportSettings() {
-  try {
-    const db=await createSupabaseServerClient();
-    const {data,error}=await db.from("support_settings").select("whatsapp_number,business_hours").eq("singleton",true).maybeSingle();
-    if(!error&&data)return {number:normalizeBrazilianPhone(String(data.whatsapp_number||""))||SUPPORT_DEFAULT_NUMBER,hours:String(data.business_hours||"")};
-  }catch{/* Existing number remains usable before the migration. */}
-  return {number:SUPPORT_DEFAULT_NUMBER,hours:""};
+const readPublicSupportSettings=unstable_cache(async()=>{
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if(!url||!key)throw new Error("Supabase não configurado.");
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const {data,error}=await db.from("support_settings").select("whatsapp_number,business_hours").eq("singleton",true).maybeSingle();
+  if(error)throw error;
+  return {number:normalizeBrazilianPhone(String(data?.whatsapp_number||""))||SUPPORT_DEFAULT_NUMBER,hours:String(data?.business_hours||"")};
+},["public-support-settings-v1"],{revalidate:300,tags:["public-support-settings"]});
+export async function getSupportSettings(){
+  try{return await readPublicSupportSettings();}catch{return {number:SUPPORT_DEFAULT_NUMBER,hours:""};}
 }
 export async function requireSupportActor() {
   const db=await createSupabaseServerClient();

@@ -8,14 +8,12 @@ export async function loadAuthorizedEssaySenderNames(authorizedEssayIds: string[
   if (!ids.length) return new Map();
   try {
     const db = createSupabaseAdminClient();
-    const { data: essays, error } = await db.from("essays").select("id,student_id").in("id", ids);
-    if (error) throw error;
-    const studentIds = [...new Set((essays || []).map(essay => essay.student_id))];
-    if (!studentIds.length) return new Map();
-    const { data: profiles, error: profilesError } = await db.from("profiles").select("id,full_name").in("id", studentIds);
-    if (profilesError) throw profilesError;
-    const names = new Map((profiles || []).map(profile => [profile.id, profile.full_name?.trim()]));
-    return new Map((essays || []).map(essay => [essay.id, names.get(essay.student_id) || "Aluno sem nome cadastrado"]));
+    const {data:essays,error}=await db.from("essays").select("id,student:profiles!essays_student_id_fkey(full_name)").in("id",ids);
+    if(error)throw error;
+    return new Map((essays||[]).map((essay)=>{
+      const profile=Array.isArray(essay.student)?essay.student[0]:essay.student;
+      return [essay.id,profile?.full_name?.trim()||"Aluno sem nome cadastrado"];
+    }));
   } catch {
     console.error("[essay-sender-names] Não foi possível consultar os nomes autorizados.");
     return new Map();
