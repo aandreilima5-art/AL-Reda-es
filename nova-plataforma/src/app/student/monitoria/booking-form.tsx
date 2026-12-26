@@ -20,6 +20,7 @@ export default function MonitoringBookingForm({slots,models,canBook,modelsError}
   <label className="block text-sm font-semibold">O que deseja trabalhar? (opcional)<textarea name="goal" maxLength={2000} rows={3} className={input} placeholder="Informe dúvidas, dificuldades ou quais pontos quer revisar."/></label>
   <label className="block text-sm font-semibold">Anexar redação em PDF (opcional)<input name="essay_pdf" type="file" accept="application/pdf,.pdf" className={input}/><span className="mt-1 block text-xs font-normal text-[#68756d]">Até 4 MB. Se preferir, envie ou substitua depois, antes do início do atendimento.</span></label>
   {state.error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
+  <div className="rounded-xl border border-[#dce4dc] p-3 text-sm"><strong>Créditos utilizados nesta reserva</strong><p className="mt-1">1 correção de redação + 1 monitoria de redação</p><p className="text-xs mt-1">O débito ocorre ao confirmar o horário, mesmo sem anexar uma redação.</p></div>
   <button disabled={!canBook||pending||!slots.length} className={button}>{pending?"Reservando…":"Reservar monitoria"}</button>
  </form>;
 }
@@ -34,3 +35,4 @@ export function MonitoringPdfForm({slotId,hasPdf}:{slotId:string;hasPdf:boolean}
   {state.success&&<p role="status" className="text-sm text-emerald-700">PDF atualizado com sucesso.</p>}
  </form>;
 }
+

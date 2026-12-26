@@ -49,6 +49,9 @@ export async function bookMonitoringSlot(_previous:{error?:string},formData:Form
  scheduleProfessionalNotificationDelivery();
  revalidatePath("/student/monitoria");
  revalidatePath("/student");
+ revalidatePath("/student/planos-creditos");
+ revalidatePath("/student/historico");
+ revalidatePath("/student/calendario");
  revalidatePath("/corrector/monitoria");
  redirect("/student/monitoria?booked=1#minhas-monitorias");
 }
@@ -71,3 +74,4 @@ export async function updateMonitoringPdf(_previous:{error?:string;success?:bool
  revalidatePath("/corrector/monitoria");
  return {success:true};
 }
+

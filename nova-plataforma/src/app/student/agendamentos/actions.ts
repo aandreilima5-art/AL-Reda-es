@@ -19,5 +19,6 @@ export async function changeStudentBooking(fd:FormData){
  }
  if(result.error)throw new Error(result.error.message);
  scheduleProfessionalNotificationDelivery();
- for(const path of ["/student","/student/calendario",pages[service],"/corrector/monitoria","/mentor","/mentor/agenda","/acompanhamento-monitor","/professor"])revalidatePath(path);
+ for(const path of ["/student","/student/calendario","/student/planos-creditos","/student/historico",pages[service],"/corrector/monitoria","/mentor","/mentor/agenda","/acompanhamento-monitor","/professor"])revalidatePath(path);
 }
+

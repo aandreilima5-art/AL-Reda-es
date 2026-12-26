@@ -70,6 +70,10 @@ export async function cancelMonitoringBooking(formData: FormData) {
   scheduleProfessionalNotificationDelivery();
   revalidatePath("/corrector/monitoria");
   revalidatePath("/student/monitoria");
+  revalidatePath("/student");
+  revalidatePath("/student/planos-creditos");
+  revalidatePath("/student/historico");
+  revalidatePath("/student/calendario");
   redirect("/corrector/monitoria?updated=cancelled");
 }
 
@@ -111,3 +115,4 @@ export async function saveWeeklyMonitoringSlots(slots:{day:number;minute:number}
  revalidatePath("/corrector/monitoria");revalidatePath("/student/monitoria");
  return {conflicts:Number(data||0)};
 }
+
