@@ -8,6 +8,14 @@ const text=(v:unknown,max:number,label:string)=>{
  if(typeof v!=="string"||!v.trim()||v.length>max)throw Error("Campo inválido: "+label+".");
  return v.trim();
 };
+// Known school disciplines can be initialized safely by an administrator.
+const standardSubjects=[
+ {name:"Geografia",area:"humanas"},{name:"História",area:"humanas"},{name:"Filosofia",area:"humanas"},{name:"Sociologia",area:"humanas"},
+ {name:"Química",area:"natureza"},{name:"Biologia",area:"natureza"},{name:"Física",area:"natureza"},
+ {name:"Matemática",area:"matematica"},{name:"Português",area:"portugues"}
+] as const;
+export function standardZipSubject(name:string){return standardSubjects.find(s=>key(s.name)===key(name));}
+export function zipSubjectKey(name:string){return key(name);}
 const utf8=new TextDecoder("utf-8",{fatal:true});
 function crc32(b:Uint8Array){let c=0xffffffff;for(const v of b){c^=v;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
 // Read only the central directory and the explicitly requested entries. No disk extraction.

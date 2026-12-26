@@ -4,6 +4,7 @@ import {revalidatePath} from "next/cache";
 import {questionClient} from "@/lib/question-bank/server";
 import {csvDrafts} from "@/lib/question-bank/csv";
 import {extractPdf} from "@/lib/question-bank/extract";
+import {standardZipSubject,zipSubjectKey} from "@/lib/question-bank/zip-import";
 import type {Draft} from "@/lib/question-bank/types";
 import type {PdfDraft,ImportHistory} from "@/lib/question-bank/pdf-import";
 function fail(e:unknown){return {error:e instanceof Error?e.message:"Não foi possível concluir a operação."};}
@@ -140,5 +141,38 @@ export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean)
   const {data,error}=await s.rpc("qb_upsert_questions",{p_rows:clean});
   if(error)throw new Error(error.message);refresh();
   return {saved:Number(data.saved),duplicates:Number(data.duplicates)};
+ }catch(e){return fail(e);}
+}
+
+
+// Register only recognized disciplines in the shared catalog; no arbitrary
+// package-provided name or monitoring area is trusted.
+export async function ensureZipSubjects(names:string[]){
+ try{
+  const {s,catalog}=await questionClient(true);
+  if(!catalog.admin)throw new Error("Acesso administrativo necessário.");
+  if(!Array.isArray(names)||names.length<1||names.length>20||names.some(n=>typeof n!=="string"||!standardZipSubject(n)))throw new Error("Disciplina fora do catálogo escolar padrão.");
+  const wanted=[...new Map(names.map(n=>{const x=standardZipSubject(n)!;return [zipSubjectKey(x.name),x] as const;})).values()];
+  const {data:existing,error:listError}=await s.from("private_lesson_subjects").select("id,name,is_active,monitoring_area");
+  if(listError)throw new Error(listError.message);
+  for(const item of wanted){
+   const matches=(existing||[]).filter(x=>zipSubjectKey(x.name)===zipSubjectKey(item.name));
+   if(matches.some(x=>x.is_active))continue;
+   const disabled=matches[0];
+   const {error}=disabled
+    ?await s.from("private_lesson_subjects").update({is_active:true,...(!disabled.monitoring_area?{monitoring_area:item.area}:{})}).eq("id",disabled.id)
+    :await s.from("private_lesson_subjects").insert({name:item.name,is_active:true,monitoring_area:item.area,display_order:0});
+   if(error){
+    // Another administrator may have registered the same discipline meanwhile.
+    const check=await s.rpc("qb_catalog");
+    if(check.error||!(check.data as typeof catalog)?.subjects?.some(x=>zipSubjectKey(x.name)===zipSubjectKey(item.name)))throw new Error("Não foi possível cadastrar "+item.name+": "+error.message);
+   }
+  }
+  const {data,error}=await s.rpc("qb_catalog");
+  if(error||!data)throw new Error("Não foi possível atualizar o catálogo.");
+  const updated=data as typeof catalog;
+  if(wanted.some(item=>!updated.subjects.some(x=>zipSubjectKey(x.name)===zipSubjectKey(item.name))))throw new Error("O cadastro não ficou disponível no banco. Confira as permissões do catálogo.");
+  refresh();revalidatePath("/admin/professores/disciplinas");revalidatePath("/admin/monitores");revalidatePath("/student/aulas");revalidatePath("/monitoria-interativa");
+  return {catalog:updated};
  }catch(e){return fail(e);}
 }

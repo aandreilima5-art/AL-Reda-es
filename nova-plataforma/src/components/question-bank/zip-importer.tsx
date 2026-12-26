@@ -1,8 +1,8 @@
 "use client";
 import {useRef,useState} from "react";
 import {useRouter} from "next/navigation";
-import {uploadImportImage,saveZipQuestionChunk} from "@/app/profissional/questoes/actions";
-import {openQuestionZip,zipDraft,type ZipQuestion} from "@/lib/question-bank/zip-import";
+import {uploadImportImage,saveZipQuestionChunk,ensureZipSubjects} from "@/app/profissional/questoes/actions";
+import {openQuestionZip,zipDraft,standardZipSubject,type ZipQuestion} from "@/lib/question-bank/zip-import";
 import {type Catalog,type Draft,action,field,panel,secondary} from "@/lib/question-bank/types";
 type Package=Awaited<ReturnType<typeof openQuestionZip>>;
 type Progress={processed:number;saved:number;duplicates:number};
@@ -10,9 +10,18 @@ const zero:Progress={processed:0,saved:0,duplicates:0};
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Não foi possível concluir. Tente novamente.";
 export default function ZipImporter({catalog}:{catalog:Catalog}){
  const router=useRouter();
+ const [localCatalog,setLocalCatalog]=useState<Catalog>(catalog);
  const [pack,setPack]=useState<Package|null>(null),[fileName,setFileName]=useState(""),[rights,setRights]=useState(""),[kind,setKind]=useState<"authorized"|"licensed">("authorized"),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[progress,setProgress]=useState<Progress>(zero),[preview,setPreview]=useState<{id:string;url:string}|null>(null);
  const uploaded=useRef(new Map<string,string>()),current=useRef<Progress>(zero),lock=useRef(false),previewUrl=useRef<string|null>(null);
- const missing=pack?[...new Set(pack.records.filter(q=>{try{zipDraft(q,catalog,"Prévia","authorized");return false;}catch{return true;}}).map(q=>q.disciplina))]:[];
+ const missing=pack?[...new Set(pack.records.filter(q=>{try{zipDraft(q,localCatalog,"Prévia","authorized");return false;}catch{return true;}}).map(q=>q.disciplina))]:[];
+ const knownMissing=missing.filter(n=>!!standardZipSubject(n));
+ const unknownMissing=missing.filter(n=>!standardZipSubject(n));
+ const registerMissing=async()=>{
+  if(lock.current||!knownMissing.length)return;
+  lock.current=true;setBusy(true);setMessage("");
+  try{const result=await ensureZipSubjects(knownMissing);if("error" in result)throw Error(result.error);setLocalCatalog(result.catalog);setMessage("Disciplinas cadastradas. Agora você pode enviar o lote para revisão.");}
+  catch(e){setMessage(errorText(e));}finally{lock.current=false;setBusy(false);}
+ };
  const choose=async(file?:File)=>{
   if(!file||lock.current)return;
   lock.current=true;setBusy(true);setMessage("");setPack(null);setFileName(file.name);setProgress(zero);current.current=zero;uploaded.current.clear();setConfirmed(false);
@@ -24,10 +33,12 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
   if(!pack||lock.current)return;try{const data=await pack.image(q);const url=URL.createObjectURL(new Blob([new Uint8Array(data)],{type:"image/png"}));if(previewUrl.current)URL.revokeObjectURL(previewUrl.current);previewUrl.current=url;setPreview({id:q.id,url});}catch(e){setMessage(errorText(e));}
  };
  const run=async()=>{
-  if(!pack||lock.current||!confirmed||!rights.trim()||missing.length)return;
+  if(!pack||lock.current||!confirmed||!rights.trim()||unknownMissing.length)return;
   lock.current=true;setBusy(true);setMessage("");
   try{
-   const all=pack.records.map(q=>zipDraft(q,catalog,rights.trim(),kind));
+   let effectiveCatalog=localCatalog;
+   if(knownMissing.length){const result=await ensureZipSubjects(knownMissing);if("error" in result)throw Error(result.error);effectiveCatalog=result.catalog;setLocalCatalog(effectiveCatalog);}
+   const all=pack.records.map(q=>zipDraft(q,effectiveCatalog,rights.trim(),kind));
    for(let i=current.current.processed;i<all.length;i+=10){
     const rows:Draft[]=[];
     for(let j=i;j<Math.min(i+10,all.length);j++){
@@ -54,7 +65,8 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
   {fileName&&<p className="text-xs text-[var(--rsa-muted)]">{fileName}</p>}
   {pack&&<>
    <p className="font-medium">{pack.records.length} questões validadas · {new Set(pack.records.map(q=>q.disciplina)).size} disciplinas · {pack.records.length} imagens completas</p>
-   {missing.length>0&&<p role="alert" className="text-sm text-[var(--rsa-danger)]">Cadastre estas disciplinas no catálogo antes de importar: {missing.join(", ")}.</p>}
+   {knownMissing.length>0&&<div className="rounded-lg border border-[var(--rsa-line)] p-3 text-sm space-y-2"><p>Disciplinas ainda não disponíveis: {knownMissing.join(", ")}. Serão cadastradas ou reativadas na área correta ao enviar o lote.</p><button type="button" className={secondary} disabled={busy} onClick={()=>void registerMissing()}>Cadastrar disciplinas agora</button></div>}
+   {unknownMissing.length>0&&<p role="alert" className="text-sm text-[var(--rsa-danger)]">Cadastre estas disciplinas personalizadas no catálogo: {unknownMissing.join(", ")}.</p>}
    <p className="text-xs text-[var(--rsa-muted)]">Assuntos e subassuntos inexistentes serão cadastrados automaticamente. A imagem integral garante que fórmulas e alternativas gráficas permaneçam visíveis. O texto extraído também fica registrado para pesquisa.</p>
    <div className="max-h-96 overflow-auto divide-y divide-[var(--rsa-line)] rounded-lg border border-[var(--rsa-line)]">
     {pack.records.map(q=><details key={q.id} className="p-3 text-sm"><summary className="cursor-pointer">{q.numero}. {q.disciplina} · {q.subassunto} · Gabarito {q.gabarito}</summary><div className="mt-2 space-y-2"><p>{q.assunto} — {q.dificuldade}</p><p className="whitespace-pre-wrap">{q.enunciado}</p><ol className="space-y-1">{Object.entries(q.alternativas).map(([letter,value])=><li key={letter}>{letter}) {value}</li>)}</ol><p>{q.resolucao}</p><button type="button" className={secondary} disabled={busy} onClick={()=>void view(q)}>Ver imagem original</button>{preview?.id===q.id&&<img src={preview.url} alt={"Questão "+q.numero+" completa"} className="max-w-full rounded-lg"/>}</div></details>)}
@@ -62,7 +74,7 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
    <label className="block space-y-1 text-sm font-medium">Tipo de autorização<select value={kind} onChange={e=>setKind(e.target.value as typeof kind)} disabled={busy||progress.processed>0} className={field}><option value="authorized">Reprodução autorizada</option><option value="licensed">Licença de uso</option></select></label>
    <label className="block space-y-1 text-sm font-medium">Referência da autorização ou licença<textarea value={rights} onChange={e=>setRights(e.target.value)} maxLength={2000} rows={2} disabled={busy||progress.processed>0} className={field} placeholder="Informe a autorização de uso do material."/></label>
    <label className="flex gap-2 text-sm items-start"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy||progress.processed>0}/><span>Confirmo que a reprodução do material foi autorizada.</span></label>
-   <button type="button" className={action} disabled={busy||complete||!!missing.length||!confirmed||!rights.trim()} onClick={()=>void run()}>{busy?"Processando…":complete?"Lote enviado":progress.processed?"Retomar envio para revisão":"Enviar lote para revisão"}</button>
+   <button type="button" className={action} disabled={busy||complete||!!unknownMissing.length||!confirmed||!rights.trim()} onClick={()=>void run()}>{busy?"Processando…":complete?"Lote enviado":progress.processed?"Retomar envio para revisão":"Enviar lote para revisão"}</button>
    {(busy||progress.processed>0)&&<div role="status" className="space-y-1"><progress value={progress.processed} max={pack.records.length} className="w-full"/><p className="text-sm">{progress.processed}/{pack.records.length} processadas · {progress.saved} cadastradas · {progress.duplicates} duplicadas</p></div>}
   </>}
   {message&&<p role="status" className="text-sm">{message}</p>}
