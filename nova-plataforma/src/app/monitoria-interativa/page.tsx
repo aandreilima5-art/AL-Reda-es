@@ -84,6 +84,7 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
         <div className="mt-4 flex flex-wrap gap-2">{subjects.length ? subjects.map(d=><span key={d.id} className="rounded-full bg-[#20d6a0]/15 px-4 py-2 text-sm font-bold text-[#8af5d2]">{d.name}</span>):<span className="text-sm text-slate-300">Monitoria interativa{independent?" · Nenhuma disciplina ativa":""}</span>}</div>
       </section>
       <nav className="mt-5 flex flex-wrap gap-2 text-sm font-semibold" aria-label="Seções do painel">
+        {independent&&<Link href="/monitoria-interativa/inteligencia-pedagogica" className="rounded-full border border-[#69f0c4]/40 px-4 py-2 text-[#69f0c4] hover:bg-white/10">Inteligência pedagógica</Link>}
         {[["agenda","Agenda semanal"],["sessoes","Próximas sessões"],["duvidas","Perguntas das sessões"],["minhas-duvidas","Minhas Dúvidas"],["historico","Histórico"]].map(([id,label])=><a key={id} href={"#"+id} className="rounded-full border border-white/10 px-4 py-2 hover:bg-white/10">{label}</a>)}
       </nav>
       {params.saved||params.answered?<p role="status" className="mt-4 rounded-xl bg-emerald-500/15 p-4 text-sm text-emerald-200">Alterações registradas com sucesso.</p>:null}

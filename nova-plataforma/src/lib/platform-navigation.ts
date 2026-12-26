@@ -57,7 +57,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ...(questionStaff?[item("Gerenciar questões","/profissional/questoes")]:[]),
    ...(a.corrector?[item("Correção de redações","/corrector")]:[]),
    ...(a.monitor?[item("Monitoria de simulados","/acompanhamento-monitor")]:[]),
-   ...(a.interactive?[item("Área do monitor","/monitoria-interativa")]:[]),
+   ...(a.interactive?[item("Área do monitor","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica")]:[]),
    ...(a.instructor?[item("Meus cursos como instrutor","/instructor")]:[]),
    ...(a.teacher?[item("Aulas particulares como professor","/professor")]:[]),
    ...(a.mentor?[item("Ambiente de mentoria","/mentor")]:[])
@@ -70,7 +70,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
   const services=[
    ...(a.corrector?[item("Correção de redações","/corrector")]:[]),
    ...(a.monitor?[item("Monitoria de simulados","/acompanhamento-monitor")]:[]),
-   ...(a.interactive?[item("Monitoria interativa","/monitoria-interativa")]:[]),
+   ...(a.interactive?[item("Monitoria interativa","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica","chart")]:[]),
    ...(a.instructor?[item("Meus cursos","/instructor")]:[]),
    ...(a.teacher?[item("Aulas particulares","/professor")]:[]),
    ...(a.mentor||role==="mentor"?[item("Mentoria","/mentor"),item("Agenda da mentoria","/mentor/agenda")]:[])

@@ -3,8 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import WeeklySchedules, { MONITORIA_DAYS, type Subject, type WeeklySchedule } from "@/components/monitoria/weekly-schedules";
-import { MONITORIA_AREAS, monitoriaAreaLabel } from "@/lib/monitoria/areas";
+import { MONITORIA_AREAS } from "@/lib/monitoria/areas";
 import { setMonitorAccess, adminSaveSchedule, setSubjectArea } from "./actions";
+import SubjectAssignment from "./subject-assignment";
 
 const days=MONITORIA_DAYS;
 const field="mt-1 w-full rounded-xl border border-white/10 bg-[#0a2032] px-3 py-3 text-sm text-white";
@@ -37,7 +38,7 @@ export default async function AdminMonitors({searchParams}:{searchParams:Promise
     <section className="mt-6 rounded-2xl border border-white/10 bg-[#10283d] p-5"><h2 className="text-lg font-bold">Selecionar conta</h2>
       <form method="get" className="mt-3 flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 text-xs text-slate-400">Conta<select name="profile" required defaultValue={selected?.id||""} className={field}><option value="">Escolha uma pessoa</option>{(profiles||[]).map(p=><option key={p.id} value={p.id}>{p.full_name||"Conta sem nome"} · {p.role} · {p.id.slice(0,8)}</option>)}</select></label><button className={button}>Editar acesso</button></form>
       {selected?<form action={setMonitorAccess} className="mt-6 border-t border-white/10 pt-5"><input type="hidden" name="profile_id" value={selected.id}/><h3 className="font-bold">{selected.full_name||"Conta sem nome"}</h3><label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" name="enabled" defaultChecked={access?.is_enabled??true}/> Habilitar área do monitor</label>
-      <p className="mt-4 text-sm font-bold">Disciplinas atribuídas</p><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{(subjects||[]).map(d=><label key={d.id} className="flex gap-2 rounded-xl border border-white/10 p-3 text-sm"><input type="checkbox" name="subject_ids" value={d.id} defaultChecked={selectedSubjects.some(a=>a.id===d.id)}/><span>{d.name}<span className="block text-xs text-slate-400">{monitoriaAreaLabel(d.monitoring_area)}</span></span></label>)}</div>
+      <p className="mt-4 text-sm font-bold">Disciplinas atribuídas</p><SubjectAssignment key={selected.id+":"+selectedSubjects.map(d=>d.id).join(",")} subjects={subjects||[]} initial={selectedSubjects.map(d=>d.id)}/>
       <Link href="/admin/professores/disciplinas" className="mt-3 block text-xs font-semibold text-[#69f0c4]">Gerenciar catálogo compartilhado de disciplinas</Link><button className={"mt-4 "+button}>Salvar acesso e disciplinas</button></form>:null}
     </section>
     {selected&&access?.is_enabled&&selectedSubjects.length?<section className="mt-5 rounded-2xl border border-white/10 bg-[#10283d] p-5"><h2 className="text-lg font-bold">Cronograma semanal de {selected.full_name||"monitor"}</h2><WeeklySchedules subjects={selectedSubjects as Subject[]} schedules={selectedSchedules} action={adminSaveSchedule} profileId={selected.id}/><p className="mt-3 text-xs text-slate-400">Os horários são independentes e sessões com perguntas enviadas preservam o horário original.</p></section>:null}

@@ -91,7 +91,17 @@ export async function reviewQuestion(id:string,decision:string,note:string){
  try{const {s,catalog}=await questionClient(true);if(!catalog.admin)throw new Error("Acesso administrativo necessário.");const {error}=await s.rpc("qb_review",{p_id:id,p_decision:decision,p_note:note});if(error)throw new Error(error.message);refresh();return {ok:true};}catch(e){return fail(e);}
 }
 export async function addQuestionTopic(fd:FormData){
- try{const {s,catalog}=await questionClient(true);if(!catalog.admin)throw new Error("Acesso administrativo necessário.");const {error}=await s.rpc("qb_add_topic",{p_subject:String(fd.get("subject")),p_name:String(fd.get("name")),p_subtopic:String(fd.get("subtopic")||"")});if(error)throw new Error(error.message);refresh();return {ok:true};}catch(e){return fail(e);}
+ try{
+  const {s,catalog}=await questionClient(true);
+  const subject=String(fd.get("subject")||"");
+  if(!catalog.subjects.some(x=>x.id===subject)||!(catalog.admin||catalog.topic_write_subject_ids?.includes(subject)))throw new Error("Você não pode cadastrar assuntos nesta disciplina.");
+  const {data,error}=await s.rpc("qb_add_topic",{p_subject:subject,p_name:String(fd.get("name")||""),p_subtopic:String(fd.get("subtopic")||"")});
+  if(error)throw new Error(error.message);
+  const updated=await s.rpc("qb_catalog");
+  if(updated.error)throw new Error("Classificação registrada, mas não foi possível atualizar a lista. Recarregue a página.");
+  refresh();
+  return {ok:true,topicId:String(data),topics:(updated.data as typeof catalog).topics.filter(t=>t.subject_id===subject)};
+ }catch(e){return fail(e);}
 }
 export async function createQuestionExam(fd:FormData,ids:string[],studentId?:string){
  try{const {s}=await questionClient(true);const {error}=await s.rpc("qb_create_exam",{p_title:String(fd.get("title")||""),p_kind:studentId?"assignment":String(fd.get("kind")||"official"),p_ids:ids,p_board:String(fd.get("board")||""),p_year:fd.get("year")?Number(fd.get("year")):null,p_student:studentId||null,p_due:fd.get("due")||null});if(error)throw new Error(error.message);refresh();if(studentId){revalidatePath("/profissional/aluno/"+studentId);revalidatePath("/mentor");}return {ok:true};}catch(e){return fail(e);}

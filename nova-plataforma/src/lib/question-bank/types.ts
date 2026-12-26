@@ -1,6 +1,6 @@
-export type Subject={id:string;name:string};
+export type Subject={id:string;name:string;monitoring_area?:string|null};
 export type Topic={id:string;subject_id:string;name:string;subtopic:string};
-export type Catalog={subjects:Subject[];topics:Topic[];staff:boolean;admin:boolean};
+export type Catalog={subjects:Subject[];topics:Topic[];staff:boolean;admin:boolean;topic_write_subject_ids?:string[]};
 export type Kind="multiple"|"true_false"|"discursive";
 export type Difficulty="unknown"|"easy"|"medium"|"hard";
 export type Question={
