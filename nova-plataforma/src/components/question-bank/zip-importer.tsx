@@ -5,13 +5,14 @@ import {uploadImportImage,saveZipQuestionChunk,ensureZipSubjects} from "@/app/pr
 import {openQuestionZip,zipDraft,standardZipSubject,type ZipQuestion} from "@/lib/question-bank/zip-import";
 import {type Catalog,type Draft,action,field,panel,secondary} from "@/lib/question-bank/types";
 type Package=Awaited<ReturnType<typeof openQuestionZip>>;
-type Progress={processed:number;saved:number;duplicates:number};
-const zero:Progress={processed:0,saved:0,duplicates:0};
+type Progress={processed:number;saved:number;duplicates:number;updated:number};
+const zero:Progress={processed:0,saved:0,duplicates:0,updated:0};
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Não foi possível concluir. Tente novamente.";
 export default function ZipImporter({catalog}:{catalog:Catalog}){
  const router=useRouter();
  const [localCatalog,setLocalCatalog]=useState<Catalog>(catalog);
  const [pack,setPack]=useState<Package|null>(null),[fileName,setFileName]=useState(""),[rights,setRights]=useState(""),[kind,setKind]=useState<"authorized"|"licensed">("authorized"),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[progress,setProgress]=useState<Progress>(zero),[preview,setPreview]=useState<{id:string;url:string}|null>(null);
+ const [repair,setRepair]=useState(true);
  const uploaded=useRef(new Map<string,string>()),current=useRef<Progress>(zero),lock=useRef(false),previewUrl=useRef<string|null>(null);
  const missing=pack?[...new Set(pack.records.filter(q=>{try{zipDraft(q,localCatalog,"Prévia","authorized");return false;}catch{return true;}}).map(q=>q.disciplina))]:[];
  const knownMissing=missing.filter(n=>!!standardZipSubject(n));
@@ -30,7 +31,7 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
   catch(e){setMessage(errorText(e));}finally{lock.current=false;setBusy(false);}
  };
  const view=async(q:ZipQuestion)=>{
-  if(!pack||lock.current)return;try{const data=await pack.image(q);const url=URL.createObjectURL(new Blob([new Uint8Array(data)],{type:"image/png"}));if(previewUrl.current)URL.revokeObjectURL(previewUrl.current);previewUrl.current=url;setPreview({id:q.id,url});}catch(e){setMessage(errorText(e));}
+  if(!pack||lock.current||!q.imagem_apoio)return;try{const data=await pack.image(q);const url=URL.createObjectURL(new Blob([new Uint8Array(data)],{type:"image/png"}));if(previewUrl.current)URL.revokeObjectURL(previewUrl.current);previewUrl.current=url;setPreview({id:q.id,url});}catch(e){setMessage(errorText(e));}
  };
  const run=async()=>{
   if(!pack||lock.current||!confirmed||!rights.trim()||unknownMissing.length)return;
@@ -43,17 +44,17 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
     const rows:Draft[]=[];
     for(let j=i;j<Math.min(i+10,all.length);j++){
      const q=pack.records[j];let path=uploaded.current.get(q.id);
-     if(!path){
+     if(q.imagem_apoio&&!path){
       const img=await pack.image(q),fd=new FormData();fd.set("image",new File([new Uint8Array(img)],q.id+".png",{type:"image/png"}));
       const result=await uploadImportImage(fd);if("error" in result)throw Error(q.id+": "+result.error);
       path=result.path;uploaded.current.set(q.id,path);
      }
-     rows.push({...all[j],media_path:path});
+     rows.push({...all[j],media_path:path??null});
     }
-    const r=await saveZipQuestionChunk(rows,true);if("error" in r)throw Error(r.error);
-    current.current={processed:i+rows.length,saved:current.current.saved+r.saved,duplicates:current.current.duplicates+r.duplicates};setProgress(current.current);
+    const r=await saveZipQuestionChunk(rows,true,repair);if("error" in r)throw Error(r.error);
+    current.current={processed:i+rows.length,saved:current.current.saved+r.saved,duplicates:current.current.duplicates+r.duplicates,updated:current.current.updated+r.updated};setProgress(current.current);
    }
-   setMessage("Lote enviado à revisão administrativa. Nenhuma questão foi publicada automaticamente.");router.refresh();
+   setMessage("Lote concluído. Novas questões aguardam revisão; as corrigidas mantiveram o estado anterior.");router.refresh();
   }catch(e){setMessage(errorText(e)+" Você pode retomar a partir da última etapa concluída.");}
   finally{lock.current=false;setBusy(false);}
  };
@@ -64,18 +65,19 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
   <label className="block space-y-1 text-sm font-medium">Arquivo ZIP<input type="file" accept=".zip,application/zip" className={field} disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label>
   {fileName&&<p className="text-xs text-[var(--rsa-muted)]">{fileName}</p>}
   {pack&&<>
-   <p className="font-medium">{pack.records.length} questões validadas · {new Set(pack.records.map(q=>q.disciplina)).size} disciplinas · {pack.records.length} imagens completas</p>
+   <p className="font-medium">{pack.records.length} questões validadas · {new Set(pack.records.map(q=>q.disciplina)).size} disciplinas · {pack.records.filter(q=>q.imagem_apoio).length} imagens de apoio</p>
    {knownMissing.length>0&&<div className="rounded-lg border border-[var(--rsa-line)] p-3 text-sm space-y-2"><p>Disciplinas ainda não disponíveis: {knownMissing.join(", ")}. Serão cadastradas ou reativadas na área correta ao enviar o lote.</p><button type="button" className={secondary} disabled={busy} onClick={()=>void registerMissing()}>Cadastrar disciplinas agora</button></div>}
    {unknownMissing.length>0&&<p role="alert" className="text-sm text-[var(--rsa-danger)]">Cadastre estas disciplinas personalizadas no catálogo: {unknownMissing.join(", ")}.</p>}
-   <p className="text-xs text-[var(--rsa-muted)]">Assuntos e subassuntos inexistentes serão cadastrados automaticamente. A imagem integral garante que fórmulas e alternativas gráficas permaneçam visíveis. O texto extraído também fica registrado para pesquisa.</p>
+   <p className="text-xs text-[var(--rsa-muted)]">Assuntos e subassuntos inexistentes serão cadastrados automaticamente. O aluno verá o enunciado e as alternativas em texto, com imagem apenas quando necessária.</p>
    <div className="max-h-96 overflow-auto divide-y divide-[var(--rsa-line)] rounded-lg border border-[var(--rsa-line)]">
-    {pack.records.map(q=><details key={q.id} className="p-3 text-sm"><summary className="cursor-pointer">{q.numero}. {q.disciplina} · {q.subassunto} · Gabarito {q.gabarito}</summary><div className="mt-2 space-y-2"><p>{q.assunto} — {q.dificuldade}</p><p className="whitespace-pre-wrap">{q.enunciado}</p><ol className="space-y-1">{Object.entries(q.alternativas).map(([letter,value])=><li key={letter}>{letter}) {value}</li>)}</ol><p>{q.resolucao}</p><button type="button" className={secondary} disabled={busy} onClick={()=>void view(q)}>Ver imagem original</button>{preview?.id===q.id&&<img src={preview.url} alt={"Questão "+q.numero+" completa"} className="max-w-full rounded-lg"/>}</div></details>)}
+    {pack.records.map(q=><details key={q.id} className="p-3 text-sm"><summary className="cursor-pointer">{q.numero}. {q.disciplina} · {q.subassunto} · Gabarito {q.gabarito}</summary><div className="mt-2 space-y-2"><p>{q.assunto} — {q.dificuldade}</p><p className="whitespace-pre-wrap">{q.enunciado}</p><ol className="space-y-1">{Object.entries(q.alternativas).map(([letter,value])=><li key={letter}>{letter}) {value}</li>)}</ol><p>{q.resolucao}</p>{q.imagem_apoio&&<button type="button" className={secondary} disabled={busy} onClick={()=>void view(q)}>Ver figura de apoio</button>}{preview?.id===q.id&&<img src={preview.url} alt={"Figura de apoio da questão "+q.numero} className="max-w-full rounded-lg"/>}</div></details>)}
    </div>
    <label className="block space-y-1 text-sm font-medium">Tipo de autorização<select value={kind} onChange={e=>setKind(e.target.value as typeof kind)} disabled={busy||progress.processed>0} className={field}><option value="authorized">Reprodução autorizada</option><option value="licensed">Licença de uso</option></select></label>
    <label className="block space-y-1 text-sm font-medium">Referência da autorização ou licença<textarea value={rights} onChange={e=>setRights(e.target.value)} maxLength={2000} rows={2} disabled={busy||progress.processed>0} className={field} placeholder="Informe a autorização de uso do material."/></label>
    <label className="flex gap-2 text-sm items-start"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy||progress.processed>0}/><span>Confirmo que a reprodução do material foi autorizada.</span></label>
+   <label className="flex gap-2 text-sm items-start"><input type="checkbox" checked={repair} onChange={e=>setRepair(e.target.checked)} disabled={busy||progress.processed>0}/><span>Corrigir questões já cadastradas com a mesma referência, preservando aprovação, gabarito e histórico.</span></label>
    <button type="button" className={action} disabled={busy||complete||!!unknownMissing.length||!confirmed||!rights.trim()} onClick={()=>void run()}>{busy?"Processando…":complete?"Lote enviado":progress.processed?"Retomar envio para revisão":"Enviar lote para revisão"}</button>
-   {(busy||progress.processed>0)&&<div role="status" className="space-y-1"><progress value={progress.processed} max={pack.records.length} className="w-full"/><p className="text-sm">{progress.processed}/{pack.records.length} processadas · {progress.saved} cadastradas · {progress.duplicates} duplicadas</p></div>}
+   {(busy||progress.processed>0)&&<div role="status" className="space-y-1"><progress value={progress.processed} max={pack.records.length} className="w-full"/><p className="text-sm">{progress.processed}/{pack.records.length} processadas · {progress.saved} cadastradas · {progress.updated} corrigidas · {progress.duplicates} ignoradas</p></div>}
   </>}
   {message&&<p role="status" className="text-sm">{message}</p>}
  </section>;

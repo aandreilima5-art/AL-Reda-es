@@ -1,5 +1,6 @@
 "use server";
-import {randomUUID} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {revalidatePath} from "next/cache";
 import {questionClient} from "@/lib/question-bank/server";
 import {csvDrafts} from "@/lib/question-bank/csv";
@@ -117,7 +118,7 @@ export async function saveQuestionDiagnosticConfig(fd:FormData){
 
 // Already-classified packages are processed locally in the browser, not sent to AI.
 // Save small chunks using the existing authenticated question and taxonomy RPCs.
-export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean){
+export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean,repairExisting=false){
  try{
   const {s,user,catalog}=await questionClient(true);
   if(!catalog.admin)throw new Error("Acesso administrativo necessário.");
@@ -126,21 +127,53 @@ export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean)
   const normalized=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
   for(const r of rows){
    if(!r||!catalog.subjects.some(x=>x.id===r.subject_id)||r.kind!=="multiple"||!["easy","medium","hard"].includes(r.difficulty)||!valid(r.stem,16000)||!Array.isArray(r.options)||r.options.length!==5||r.options.some(x=>!valid(x,5000))||!Number.isInteger(r.correct_index)||r.correct_index===null||r.correct_index<0||r.correct_index>4||r.annulled||
-    !valid(r.explanation,16000)||!valid(r.board,140)||!valid(r.exam_name,180)||!Number.isInteger(r.exam_year)||r.exam_year===null||r.exam_year<1900||r.exam_year>2100||!["licensed","authorized"].includes(r.source_kind)||!valid(r.source_reference,600)||!valid(r.rights_note,2000)||!valid(r.topic_suggestion,140)||!valid(r.subtopic_suggestion,140)||!r.media_path||!r.media_path.startsWith(user.id+"/")||!/^[-a-z0-9]+\/[-a-z0-9]+\.png$/i.test(r.media_path))throw new Error("Questão incompleta ou imagem não autorizada. Confira o pacote.");
+    !valid(r.explanation,16000)||!valid(r.board,140)||!valid(r.exam_name,180)||!Number.isInteger(r.exam_year)||r.exam_year===null||r.exam_year<1900||r.exam_year>2100||!["licensed","authorized"].includes(r.source_kind)||!valid(r.source_reference,600)||!valid(r.rights_note,2000)||!valid(r.topic_suggestion,140)||!valid(r.subtopic_suggestion,140)||typeof r.requires_image!=="boolean"||r.requires_image!==!!r.media_path||(r.media_path!==null&&(typeof r.media_path!=="string"||!r.media_path.startsWith(user.id+"/")||!/^[-a-z0-9]+\/[-a-z0-9]+\.png$/i.test(r.media_path))))throw new Error("Questão incompleta ou imagem não autorizada. Confira o pacote.");
   }
-  const clean=[];
+  // Only administrators may use the service client. Match by exact stable source,
+  // never by a fuzzy title or question number. Preserve IDs, status and answers.
+  if(new Set(rows.map(r=>r.source_reference)).size!==rows.length)throw new Error("Referências duplicadas no lote.");
+  const admin=createSupabaseAdminClient();
+  const {data:existing,error:lookupError}=await admin.from("qb_questions").select("id,source_reference,subject_id,board,exam_name,exam_year,stem,options,correct_index,annulled,kind,status,media_path,requires_image,fingerprint,updated_at").in("source_reference",rows.map(r=>r.source_reference));
+  if(lookupError)throw new Error("Não foi possível identificar as questões existentes: "+lookupError.message);
+  const clean=[];let updated=0,skipped=0;
+  const updates:{row:Draft;prior:NonNullable<typeof existing>[number]}[]=[];
   for(const r of rows){
+   const matches=(existing||[]).filter(q=>q.source_reference===r.source_reference);
+   if(matches.length>1)throw new Error("Referência ambígua: "+r.source_reference);
+   const prior=matches[0];
+   if(prior){
+    if(!repairExisting||prior.status==="archived"){skipped++;continue;}
+    if(prior.subject_id!==r.subject_id||prior.board!==r.board||prior.exam_name!==r.exam_name||prior.exam_year!==r.exam_year||prior.kind!=="multiple"||prior.annulled||prior.correct_index!==r.correct_index||JSON.stringify(prior.options)!==JSON.stringify(r.options))throw new Error("O cadastro existente tem dados ou alternativas diferentes. Revise manualmente: "+r.source_reference);
+    if(prior.stem===r.stem&&prior.media_path===r.media_path&&prior.requires_image===r.requires_image){skipped++;continue;}
+    if(r.media_path){
+     const [folder,name]=r.media_path.split("/");
+     const {data:objects,error}=await admin.storage.from("question-bank-images").list(folder,{search:name,limit:10});
+     if(error||!objects?.some(o=>o.name===name))throw new Error("Imagem de apoio não encontrada: "+r.source_reference);
+    }
+    updates.push({row:r,prior});continue;
+   }
+
    let topicId=catalog.topics.find(t=>t.subject_id===r.subject_id&&normalized(t.name)===normalized(r.topic_suggestion)&&normalized(t.subtopic)===normalized(r.subtopic_suggestion))?.id;
    if(!topicId){
     const {data,error}=await s.rpc("qb_add_topic",{p_subject:r.subject_id,p_name:r.topic_suggestion,p_subtopic:r.subtopic_suggestion});
     if(error||!data)throw new Error(error?.message||"Não foi possível criar o assunto e subassunto.");
     topicId=String(data);
    }
-   clean.push({id:null,subject_id:r.subject_id,topic_id:topicId,kind:"multiple",difficulty:r.difficulty,stem:r.stem,options:r.options,correct_index:r.correct_index,explanation:r.explanation,annulled:false,board:r.board,exam_name:r.exam_name,exam_year:r.exam_year,source_kind:r.source_kind,source_reference:r.source_reference,rights_note:r.rights_note,media_path:r.media_path,requires_image:true,topic_suggestion:r.topic_suggestion,subtopic_suggestion:r.subtopic_suggestion});
+   clean.push({id:null,subject_id:r.subject_id,topic_id:topicId,kind:"multiple",difficulty:r.difficulty,stem:r.stem,options:r.options,correct_index:r.correct_index,explanation:r.explanation,annulled:false,board:r.board,exam_name:r.exam_name,exam_year:r.exam_year,source_kind:r.source_kind,source_reference:r.source_reference,rights_note:r.rights_note,media_path:r.media_path,requires_image:r.requires_image,topic_suggestion:r.topic_suggestion,subtopic_suggestion:r.subtopic_suggestion});
   }
-  const {data,error}=await s.rpc("qb_upsert_questions",{p_rows:clean});
-  if(error)throw new Error(error.message);refresh();
-  return {saved:Number(data.saved),duplicates:Number(data.duplicates)};
+  // PostgreSQL's fingerprint uses JSONB array text (comma-space separators).
+  // Maintain the same uniqueness key when removing transcribed diagram labels.
+  for(const {row:r,prior} of updates){
+   const norm=(v:string)=>v.replace(/\s+/g," ").toLowerCase();
+   const fp=prior.stem===r.stem?prior.fingerprint:createHash("md5").update(norm(r.stem.trim())+":"+norm("["+r.options.map(o=>JSON.stringify(o)).join(", ")+"]")).digest("hex");
+   const {data,error}=await admin.from("qb_questions").update({stem:r.stem.trim(),media_path:r.media_path,requires_image:r.requires_image,fingerprint:fp,updated_at:new Date().toISOString()}).eq("id",prior.id).eq("updated_at",prior.updated_at).select("id").maybeSingle();
+   if(error||!data)throw new Error("Não foi possível atualizar "+r.source_reference+": "+(error?.message||"cadastro alterado simultaneamente; tente novamente."));
+   updated++;
+  }
+  let saved=0,duplicates=skipped;
+  if(clean.length){const {data,error}=await s.rpc("qb_upsert_questions",{p_rows:clean});if(error)throw new Error(error.message);saved=Number(data.saved);duplicates+=Number(data.duplicates);}
+  refresh();
+  return {saved,duplicates,updated};
  }catch(e){return fail(e);}
 }
 
