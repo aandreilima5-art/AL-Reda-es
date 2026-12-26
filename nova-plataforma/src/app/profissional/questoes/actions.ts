@@ -19,6 +19,7 @@ function readBase(fd:FormData){
 export async function saveQuestion(fd:FormData){
  try{
   const {s,user,catalog}=await questionClient(true);let row=JSON.parse(String(fd.get("question")||"{}")) as Draft;
+  if(row.annulled)throw new Error("Questões anuladas não entram no banco.");
   if(fd.get("rights_confirm")!=="on")throw new Error("Confirme a autorização de reprodução.");
   if(!row.source_reference||!catalog.subjects.some(x=>x.id===row.subject_id))throw new Error("Confira a origem e a disciplina.");
   const file=fd.get("image");
@@ -41,7 +42,7 @@ export async function previewQuestionImport(fd:FormData){
   if(!(file instanceof File)||!file.size)throw new Error("Selecione um arquivo.");
   if(mode==="csv"){
    if(file.size>2097152||!file.name.toLowerCase().endsWith(".csv"))throw new Error("Envie uma planilha CSV UTF-8 de até 2 MB.");
-   const rows=csvDrafts(await file.text(),catalog,base);return {rows,warning:"Confira a classificação, as alternativas e o gabarito de cada questão."};
+   const extracted=csvDrafts(await file.text(),catalog,base);const rows=extracted.filter(r=>!r.annulled);return {rows,warning:"Confira a classificação, as alternativas e o gabarito de cada questão. "+(extracted.length-rows.length)+" anuladas excluídas."};
   }
   if(mode!=="pdf"||file.size>3500000||!file.name.toLowerCase().endsWith(".pdf"))throw new Error("Envie um PDF de até 3,5 MB.");
   const keyFile=fd.get("answer_file");const answerFile=keyFile instanceof File&&keyFile.size?keyFile:null;
@@ -54,7 +55,7 @@ export async function previewQuestionImport(fd:FormData){
   const {data:batchId,error:startError}=await s.rpc("qb_pdf_import_begin",{p_filename:file.name,p_answer_filename:answerFile?.name||"",p_reference:base.source_reference,p_range:range});
   if(startError)throw new Error(startError.message);
   try{
-   const result=await extractPdf(file,base,catalog,range,answerFile,meta);
+   const extracted=await extractPdf(file,base,catalog,range,answerFile,meta);const rows=extracted.rows.filter(r=>!r.annulled);const result={...extracted,rows,warning:extracted.warning+" · "+(extracted.rows.length-rows.length)+" anuladas excluídas."};
    const {error}=await s.rpc("qb_pdf_import_finish",{p_id:batchId,p_rows:result.rows,p_warning:result.warning,p_failed:false});
    if(error)throw new Error(error.message);
    return {...result,batchId:String(batchId)};
@@ -64,7 +65,8 @@ export async function previewQuestionImport(fd:FormData){
 }
 export async function saveImportedQuestions(rows:Draft[],batchId?:string){
  try{const {s}=await questionClient(true);if(!Array.isArray(rows)||rows.length<1||rows.length>100)throw new Error("Lote inválido.");
- const clean=rows.map(({id:_,image_url:__,status:___,...r})=>({...r,id:null,media_path:batchId?r.media_path:null}));
+ const clean=rows.filter(r=>!r.annulled).map(({id:_,image_url:__,status:___,...r})=>({...r,id:null,media_path:batchId?r.media_path:null}));
+ if(!clean.length)throw new Error("Nenhuma questão válida: questões anuladas não entram no banco.");
  const {data,error}=batchId?await s.rpc("qb_pdf_import_save",{p_id:batchId,p_rows:clean}):await s.rpc("qb_upsert_questions",{p_rows:clean});
  if(error)throw new Error(error.message);refresh();return {saved:Number(data.saved),duplicates:Number(data.duplicates)};}catch(e){return fail(e);}
 }
@@ -72,7 +74,7 @@ export async function getPdfImportHistory(){
  try{const {s}=await questionClient(true);const {data,error}=await s.rpc("qb_pdf_import_history");if(error)throw new Error(error.message);return {history:(data||[]) as ImportHistory[]};}catch(e){return fail(e);}
 }
 export async function resumePdfImport(id:string){
- try{const {s}=await questionClient(true);const {data,error}=await s.rpc("qb_pdf_import_resume",{p_id:id});if(error)throw new Error(error.message);return {rows:data.rows as PdfDraft[],warning:String(data.warning||"")};}catch(e){return fail(e);}
+ try{const {s}=await questionClient(true);const {data,error}=await s.rpc("qb_pdf_import_resume",{p_id:id});if(error)throw new Error(error.message);return {rows:(data.rows as PdfDraft[]).filter(r=>!r.annulled),warning:String(data.warning||"")};}catch(e){return fail(e);}
 }
 export async function uploadImportImage(fd:FormData){
  try{const {s,user}=await questionClient(true);const file=fd.get("image");

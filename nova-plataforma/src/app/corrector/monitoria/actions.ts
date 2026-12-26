@@ -95,3 +95,19 @@ export async function saveMonitoringSlotsBatch(changes:{startsAt:string;availabl
  if(error)throw new Error(error.message);
  revalidatePath("/corrector/monitoria");revalidatePath("/student/monitoria");
 }
+
+
+export async function getWeeklyMonitoringSlots(){
+ const {supabase}=await requireCorrector();
+ const {data,error}=await supabase.rpc("get_essay_monitor_weekly_slots");
+ if(error)throw new Error(error.message);
+ return (data||[]) as {day:number;minute:number}[];
+}
+export async function saveWeeklyMonitoringSlots(slots:{day:number;minute:number}[]){
+ const {supabase}=await requireCorrector();
+ if(!Array.isArray(slots)||slots.length>238||slots.some(s=>!Number.isInteger(s.day)||s.day<1||s.day>7||!Number.isInteger(s.minute)||s.minute<300||s.minute>1290||s.minute%30!==0))throw new Error("Horários inválidos.");
+ const {data,error}=await supabase.rpc("save_essay_monitor_weekly_slots",{p_slots:slots});
+ if(error)throw new Error(error.message);
+ revalidatePath("/corrector/monitoria");revalidatePath("/student/monitoria");
+ return {conflicts:Number(data||0)};
+}

@@ -65,7 +65,7 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
   <label className="block space-y-1 text-sm font-medium">Arquivo ZIP<input type="file" accept=".zip,application/zip" className={field} disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label>
   {fileName&&<p className="text-xs text-[var(--rsa-muted)]">{fileName}</p>}
   {pack&&<>
-   <p className="font-medium">{pack.records.length} questões validadas · {new Set(pack.records.map(q=>q.disciplina)).size} disciplinas · {pack.records.filter(q=>q.imagem_apoio).length} imagens de apoio</p>
+   <p className="font-medium">{pack.records.length} questões validadas · {new Set(pack.records.map(q=>q.disciplina)).size} disciplinas · {pack.records.filter(q=>q.imagem_apoio).length} imagens de apoio{pack.excludedAnnulled>0?" · "+pack.excludedAnnulled+" anuladas excluídas":""}</p>
    {knownMissing.length>0&&<div className="rounded-lg border border-[var(--rsa-line)] p-3 text-sm space-y-2"><p>Disciplinas ainda não disponíveis: {knownMissing.join(", ")}. Serão cadastradas ou reativadas na área correta ao enviar o lote.</p><button type="button" className={secondary} disabled={busy} onClick={()=>void registerMissing()}>Cadastrar disciplinas agora</button></div>}
    {unknownMissing.length>0&&<p role="alert" className="text-sm text-[var(--rsa-danger)]">Cadastre estas disciplinas personalizadas no catálogo: {unknownMissing.join(", ")}.</p>}
    <p className="text-xs text-[var(--rsa-muted)]">Assuntos e subassuntos inexistentes serão cadastrados automaticamente. O aluno verá o enunciado e as alternativas em texto, com imagem apenas quando necessária.</p>
