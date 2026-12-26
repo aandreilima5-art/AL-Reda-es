@@ -5,6 +5,7 @@ import {CircleAlert,FileUp,Plus,Save,Trash2,Check,Archive,Search,Image as ImageI
 import {saveQuestion,previewQuestionImport,saveImportedQuestions,reviewQuestion,addQuestionTopic,createQuestionExam,searchPublishedQuestions,getPdfImportHistory,resumePdfImport,uploadImportImage,bulkApproveQuestions} from "@/app/profissional/questoes/actions";
 import PdfImageCrop from "./pdf-image-crop";
 import ClassificationFields from "./classification-fields";
+import ZipImporter from "./zip-importer";
 import type {PdfDraft,ImportHistory} from "@/lib/question-bank/pdf-import";
 import {csvTemplate} from "@/lib/question-bank/csv";
 import {type Catalog,type Draft,type Question,type Kind,type Difficulty,field,action,secondary,panel,kinds,difficulties,letter} from "@/lib/question-bank/types";
@@ -68,6 +69,7 @@ export function ImportQuestions({catalog,aiEnabled}:{catalog:Catalog;aiEnabled:b
  const attach=(i:number,file:File)=>{setMsg("");setOk(false);start(async()=>{const fd=new FormData();fd.set("image",file);const r=await uploadImportImage(fd);if("error" in r){setMsg(r.error);return;}setRows(prev=>prev.map((row,j)=>j===i?{...row,media_path:r.path,image_url:r.image_url,requires_image:true}:row));setCropIndex(null);});};
  const download=()=>{const url=URL.createObjectURL(new Blob(["\uFEFF"+csvTemplate],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="modelo-banco-questoes.csv";a.click();URL.revokeObjectURL(url);};
  return <div className="space-y-5">
+  {catalog.admin&&<ZipImporter catalog={catalog}/>}
   <div className="flex flex-wrap gap-2"><button type="button" disabled={pending} className={mode==="csv"?action:secondary} onClick={()=>{setMode("csv");setRows([]);setBatchId(undefined);setCropIndex(null);setMsg("");}}>Planilha CSV</button><button type="button" disabled={pending} className={mode==="pdf"?action:secondary} onClick={()=>{setMode("pdf");setRows([]);setBatchId(undefined);setCropIndex(null);setMsg("");}}>PDF com IA</button></div>
   <form className={panel+" space-y-4"} onSubmit={e=>{e.preventDefault();const fd=new FormData(e.currentTarget);fd.set("mode",mode);setRows([]);setBatchId(undefined);setCropIndex(null);setMsg("");setOk(false);const f=fd.get("file");setPdfFile(mode==="pdf"&&f instanceof File?f:null);start(async()=>{const r=await previewQuestionImport(fd);await loadHistory();if("error" in r){setMsg(r.error);return;}setRows(r.rows||[]);setWarning(r.warning||"");if("batchId" in r&&typeof r.batchId==="string")setBatchId(r.batchId);});}}>
    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{mode==="csv"?"Importar planilha":"Extrair questões de PDF"}</h2>{mode==="csv"&&<button className={secondary} type="button" onClick={download}>Baixar modelo CSV</button>}</div>

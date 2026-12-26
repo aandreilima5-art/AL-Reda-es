@@ -113,3 +113,32 @@ export async function saveQuestionDiagnosticConfig(fd:FormData){
  try{const {s,catalog}=await questionClient(true);if(!catalog.admin)throw new Error("Acesso administrativo necessário.");const {error}=await s.rpc("qb_save_diagnostic_config",{p_students:Number(fd.get("students")),p_errors:Number(fd.get("errors")),p_accuracy:Number(fd.get("accuracy"))});if(error)throw new Error(error.message);refresh();return {ok:true};}catch(e){return fail(e);}
 }
 
+
+// Already-classified packages are processed locally in the browser, not sent to AI.
+// Save small chunks using the existing authenticated question and taxonomy RPCs.
+export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean){
+ try{
+  const {s,user,catalog}=await questionClient(true);
+  if(!catalog.admin)throw new Error("Acesso administrativo necessário.");
+  if(rightsConfirmed!==true||!Array.isArray(rows)||rows.length<1||rows.length>10)throw new Error("Confirme a autorização de uso e envie até 10 questões por etapa.");
+  const valid=(v:unknown,max:number)=>typeof v==="string"&&!!v.trim()&&v.length<=max;
+  const normalized=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+  for(const r of rows){
+   if(!r||!catalog.subjects.some(x=>x.id===r.subject_id)||r.kind!=="multiple"||!["easy","medium","hard"].includes(r.difficulty)||!valid(r.stem,16000)||!Array.isArray(r.options)||r.options.length!==5||r.options.some(x=>!valid(x,5000))||!Number.isInteger(r.correct_index)||r.correct_index===null||r.correct_index<0||r.correct_index>4||r.annulled||
+    !valid(r.explanation,16000)||!valid(r.board,140)||!valid(r.exam_name,180)||!Number.isInteger(r.exam_year)||r.exam_year===null||r.exam_year<1900||r.exam_year>2100||!["licensed","authorized"].includes(r.source_kind)||!valid(r.source_reference,600)||!valid(r.rights_note,2000)||!valid(r.topic_suggestion,140)||!valid(r.subtopic_suggestion,140)||!r.media_path||!r.media_path.startsWith(user.id+"/")||!/^[-a-z0-9]+\/[-a-z0-9]+\.png$/i.test(r.media_path))throw new Error("Questão incompleta ou imagem não autorizada. Confira o pacote.");
+  }
+  const clean=[];
+  for(const r of rows){
+   let topicId=catalog.topics.find(t=>t.subject_id===r.subject_id&&normalized(t.name)===normalized(r.topic_suggestion)&&normalized(t.subtopic)===normalized(r.subtopic_suggestion))?.id;
+   if(!topicId){
+    const {data,error}=await s.rpc("qb_add_topic",{p_subject:r.subject_id,p_name:r.topic_suggestion,p_subtopic:r.subtopic_suggestion});
+    if(error||!data)throw new Error(error?.message||"Não foi possível criar o assunto e subassunto.");
+    topicId=String(data);
+   }
+   clean.push({id:null,subject_id:r.subject_id,topic_id:topicId,kind:"multiple",difficulty:r.difficulty,stem:r.stem,options:r.options,correct_index:r.correct_index,explanation:r.explanation,annulled:false,board:r.board,exam_name:r.exam_name,exam_year:r.exam_year,source_kind:r.source_kind,source_reference:r.source_reference,rights_note:r.rights_note,media_path:r.media_path,requires_image:true,topic_suggestion:r.topic_suggestion,subtopic_suggestion:r.subtopic_suggestion});
+  }
+  const {data,error}=await s.rpc("qb_upsert_questions",{p_rows:clean});
+  if(error)throw new Error(error.message);refresh();
+  return {saved:Number(data.saved),duplicates:Number(data.duplicates)};
+ }catch(e){return fail(e);}
+}
