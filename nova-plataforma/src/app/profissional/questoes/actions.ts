@@ -135,22 +135,23 @@ export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean,
   const admin=createSupabaseAdminClient();
   const {data:existing,error:lookupError}=await admin.from("qb_questions").select("id,source_reference,subject_id,board,exam_name,exam_year,stem,options,correct_index,annulled,kind,status,media_path,requires_image,fingerprint,updated_at").in("source_reference",rows.map(r=>r.source_reference));
   if(lookupError)throw new Error("Não foi possível identificar as questões existentes: "+lookupError.message);
-  const clean=[];let updated=0,skipped=0;
+  const clean=[];const publish:Draft[]=[];let updated=0,skipped=0;
   const updates:{row:Draft;prior:NonNullable<typeof existing>[number]}[]=[];
   for(const r of rows){
    const matches=(existing||[]).filter(q=>q.source_reference===r.source_reference);
    if(matches.length>1)throw new Error("Referência ambígua: "+r.source_reference);
    const prior=matches[0];
    if(prior){
-    if(!repairExisting||prior.status==="archived"){skipped++;continue;}
+    if(prior.status==="archived"||prior.status==="suspended"||prior.status==="rejected"){skipped++;continue;}
     if(prior.subject_id!==r.subject_id||prior.board!==r.board||prior.exam_name!==r.exam_name||prior.exam_year!==r.exam_year||prior.kind!=="multiple"||prior.annulled||prior.correct_index!==r.correct_index||JSON.stringify(prior.options)!==JSON.stringify(r.options))throw new Error("O cadastro existente tem dados ou alternativas diferentes. Revise manualmente: "+r.source_reference);
-    if(prior.stem===r.stem&&prior.media_path===r.media_path&&prior.requires_image===r.requires_image){skipped++;continue;}
+    if(prior.stem===r.stem&&prior.media_path===r.media_path&&prior.requires_image===r.requires_image){if(prior.status==="pending")publish.push(r);skipped++;continue;}
+    if(!repairExisting){skipped++;continue;}
     if(r.media_path){
      const [folder,name]=r.media_path.split("/");
      const {data:objects,error}=await admin.storage.from("question-bank-images").list(folder,{search:name,limit:10});
      if(error||!objects?.some(o=>o.name===name))throw new Error("Imagem de apoio não encontrada: "+r.source_reference);
     }
-    updates.push({row:r,prior});continue;
+    updates.push({row:r,prior});if(prior.status==="pending")publish.push(r);continue;
    }
 
    let topicId=catalog.topics.find(t=>t.subject_id===r.subject_id&&normalized(t.name)===normalized(r.topic_suggestion)&&normalized(t.subtopic)===normalized(r.subtopic_suggestion))?.id;
@@ -172,8 +173,10 @@ export async function saveZipQuestionChunk(rows:Draft[],rightsConfirmed:boolean,
   }
   let saved=0,duplicates=skipped;
   if(clean.length){const {data,error}=await s.rpc("qb_upsert_questions",{p_rows:clean});if(error)throw new Error(error.message);saved=Number(data.saved);duplicates+=Number(data.duplicates);}
+  const candidates=[...publish,...clean];let published=0;
+  if(candidates.length){const {data,error}=await s.rpc("qb_publish_verified_zip",{p_rows:candidates});if(error)throw new Error(error.message);published=Number(data);}
   refresh();
-  return {saved,duplicates,updated};
+  return {saved,duplicates,updated,published};
  }catch(e){return fail(e);}
 }
 

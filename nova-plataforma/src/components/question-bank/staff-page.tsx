@@ -7,7 +7,7 @@ import {questionClient,attachImages} from "@/lib/question-bank/server";
 import {QuestionEditor,ImportQuestions,ReviewControls,TopicForm,ExamBuilder,BulkQuestionReview} from "./forms";
 import {type Draft,type Question,type Exam,action,secondary,panel,field,difficulties,kinds,answerLabel} from "@/lib/question-bank/types";
 type Params={tab?:string;status?:string;q?:string;page?:string;student?:string;mode?:string;question?:string;studentPage?:string};
-const statusLabels:Record<string,string>={pending:"Pendente",published:"Publicada",rejected:"Devolvida",archived:"Arquivada",all:"Todas"};
+const statusLabels:Record<string,string>={pending:"Pendente",published:"Publicada",rejected:"Devolvida",suspended:"Suspensa",archived:"Arquivada",all:"Todas"};
 export default async function StaffQuestionBank({searchParams,adminRoute=false}:{searchParams:Promise<Params>;adminRoute?:boolean}){
  const p=await searchParams;const {s,user,catalog}=await questionClient(true);if(adminRoute&&!catalog.admin)redirect("/profissional/questoes");
  const monitor=catalog.admin?true:(await s.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()).data?.is_enabled===true;

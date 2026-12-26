@@ -56,7 +56,7 @@ export function QuestionEditor({catalog,initial,onSaved}:{catalog:Catalog;initia
   <label className={labelClass}><span className="inline-flex items-center gap-2"><ImageIcon size={16}/> Imagem da questão (opcional, até 2 MB)</span><input name="image" type="file" accept="image/png,image/jpeg,image/webp" className={field}/></label>
   {row.image_url&&<img src={row.image_url} alt="Imagem anexada" className="max-h-48 rounded-lg object-contain"/>}
   <label className="flex items-start gap-2 text-sm"><input name="rights_confirm" type="checkbox" className="mt-1" required/>Confirmo que o material é próprio ou que sua reprodução foi autorizada.</label>
-  <button className={action+" inline-flex items-center gap-2"} disabled={pending||!catalog.subjects.length}><Save size={16}/>{pending?"Salvando…":initial?"Salvar e reenviar para revisão":"Enviar para revisão"}</button>
+  <button className={action+" inline-flex items-center gap-2"} disabled={pending||!catalog.subjects.length}><Save size={16}/>{pending?"Salvando…":initial?(initial.status==="suspended"?"Salvar correção (manter suspensa)":"Salvar e reenviar para revisão"):"Enviar para revisão"}</button>
   {msg&&(ok?<p role="status" className="text-sm text-[var(--rsa-success)]">{msg}</p>:formatError(msg))}
  </form>;
 }
@@ -94,12 +94,12 @@ export function ImportQuestions({catalog,aiEnabled}:{catalog:Catalog;aiEnabled:b
 }
 export function ReviewControls({q,admin,canEdit,catalog}:{q:Draft&{id:string};admin:boolean;canEdit:boolean;catalog:Catalog}){
  const [editing,setEditing]=useState(false),[note,setNote]=useState(""),[msg,setMsg]=useState("");const [pending,start]=useTransition();const router=useRouter();
- const review=(decision:string)=>{if(decision==="archived"&&!confirm("Arquivar esta questão? Ela deixará de aparecer em novas listas e simulados."))return;setMsg("");start(async()=>{const r=await reviewQuestion(q.id,decision,note);if("error" in r){setMsg(r.error);return;}router.refresh();});};
+ const review=(decision:string)=>{if(decision==="suspended"&&!confirm("Suspender esta questão? Ela deixará de aparecer em novas atividades até ser republicada."))return;if(decision==="archived"&&!confirm("Arquivar esta questão? Ela deixará de aparecer em novas listas e simulados."))return;setMsg("");start(async()=>{const r=await reviewQuestion(q.id,decision,note);if("error" in r){setMsg(r.error);return;}router.refresh();});};
  return <div className="mt-4 border-t border-[var(--rsa-line)] pt-3 space-y-3">
  {q.review_note&&<p className="text-sm">Motivo da revisão: {q.review_note}</p>}
- {canEdit&&["pending","rejected"].includes(q.status||"")&&<button type="button" className={secondary} onClick={()=>setEditing(v=>!v)}>{editing?"Fechar edição":"Editar questão"}</button>}
+ {canEdit&&(["pending","rejected"].includes(q.status||"")||(admin&&q.status==="suspended"))&&<button type="button" className={secondary} onClick={()=>setEditing(v=>!v)}>{editing?"Fechar edição":"Editar questão"}</button>}
  {editing&&<QuestionEditor catalog={catalog} initial={q} onSaved={()=>setEditing(false)}/>}
- {admin&&<div className="space-y-2">{q.status==="pending"&&<><label className={labelClass}>Observação da revisão<textarea className={field} rows={2} value={note} maxLength={1000} onChange={e=>setNote(e.target.value)} placeholder="Obrigatória ao devolver uma questão"/></label><div className="flex flex-wrap gap-2"><button type="button" className={action} disabled={pending||editing} onClick={()=>review("published")}><Check size={16} className="inline mr-1"/>Aprovar e publicar</button><button type="button" className={secondary} disabled={pending||note.trim().length<3} onClick={()=>review("rejected")}>Devolver para ajuste</button></div></>}
+ {admin&&<div className="space-y-2">{(q.status==="pending"||q.status==="suspended"||q.status==="published")&&<><label className={labelClass}>Observação da revisão<textarea className={field} rows={2} value={note} maxLength={1000} onChange={e=>setNote(e.target.value)} placeholder="Obrigatória ao devolver ou suspender uma questão"/></label><div className="flex flex-wrap gap-2">{q.status!=="published"&&<button type="button" className={action} disabled={pending||editing} onClick={()=>review("published")}><Check size={16} className="inline mr-1"/>{q.status==="suspended"?"Republicar":"Aprovar e publicar"}</button>}{q.status==="pending"&&<button type="button" className={secondary} disabled={pending||note.trim().length<3} onClick={()=>review("rejected")}>Devolver para ajuste</button>}{q.status==="published"&&<button type="button" className={secondary+" text-[var(--rsa-danger)]"} disabled={pending||note.trim().length<3} onClick={()=>review("suspended")}>Suspender questão</button>}</div></>}
  {q.status!=="archived"&&<button type="button" className={secondary+" text-[var(--rsa-danger)]"} disabled={pending} onClick={()=>review("archived")}><Archive size={16} className="inline mr-1"/>Arquivar</button>}</div>}
  {msg&&formatError(msg)}
  </div>;

@@ -66,6 +66,11 @@ export async function openQuestionZip(buffer:ArrayBuffer){
   const id=text(r.id,120,"identificador"),numero=Number(r.numero);
   if(ids.has(id)||!Number.isInteger(numero)||numero<=0)throw Error("Identificador duplicado ou número inválido: "+id);ids.add(id);
   const ano=Number(r.ano);if(!Number.isInteger(ano)||ano<1900||ano>2100)throw Error("Ano inválido: "+id);
+  if(key(text(r.prova,160,"prova"))==="enem"){
+   const m=/^ENEM-(\d{4})-D([12])-([A-Z]+)-(\d+)$/i.exec(id);
+   const origin=key(text(r.origem,420,"origem"));
+   if(!m||Number(m[1])!==ano||Number(m[4])!==numero||key(text(r.banca,140,"banca"))!=="inep"||!origin.includes(String(ano))||!new RegExp("\\b"+m[2]+"[oº°]?\\s*dia\\b").test(origin)||!origin.includes("caderno")||!origin.includes(key(m[3])))throw Error("Ano, dia, caderno, cor ou número divergente: "+id);
+  }
   const gabarito=text(r.gabarito,1,"gabarito").toUpperCase();if(!letters.includes(gabarito))throw Error("Gabarito inválido: "+id);
   if(!r.alternativas||typeof r.alternativas!=="object")throw Error("Alternativas ausentes: "+id);
   const alternativas=Object.fromEntries(letters.map(a=>[a,text(r.alternativas[a],5000,"alternativa "+a)]));

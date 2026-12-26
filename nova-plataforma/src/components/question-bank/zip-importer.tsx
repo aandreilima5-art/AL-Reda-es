@@ -5,8 +5,8 @@ import {uploadImportImage,saveZipQuestionChunk,ensureZipSubjects} from "@/app/pr
 import {openQuestionZip,zipDraft,standardZipSubject,type ZipQuestion} from "@/lib/question-bank/zip-import";
 import {type Catalog,type Draft,action,field,panel,secondary} from "@/lib/question-bank/types";
 type Package=Awaited<ReturnType<typeof openQuestionZip>>;
-type Progress={processed:number;saved:number;duplicates:number;updated:number};
-const zero:Progress={processed:0,saved:0,duplicates:0,updated:0};
+type Progress={processed:number;saved:number;duplicates:number;updated:number;published:number};
+const zero:Progress={processed:0,saved:0,duplicates:0,updated:0,published:0};
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Não foi possível concluir. Tente novamente.";
 export default function ZipImporter({catalog}:{catalog:Catalog}){
  const router=useRouter();
@@ -20,7 +20,7 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
  const registerMissing=async()=>{
   if(lock.current||!knownMissing.length)return;
   lock.current=true;setBusy(true);setMessage("");
-  try{const result=await ensureZipSubjects(knownMissing);if("error" in result)throw Error(result.error);setLocalCatalog(result.catalog);setMessage("Disciplinas cadastradas. Agora você pode enviar o lote para revisão.");}
+  try{const result=await ensureZipSubjects(knownMissing);if("error" in result)throw Error(result.error);setLocalCatalog(result.catalog);setMessage("Disciplinas cadastradas. Agora você pode importar e publicar o lote.");}
   catch(e){setMessage(errorText(e));}finally{lock.current=false;setBusy(false);}
  };
  const choose=async(file?:File)=>{
@@ -52,16 +52,16 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
      rows.push({...all[j],media_path:path??null});
     }
     const r=await saveZipQuestionChunk(rows,true,repair);if("error" in r)throw Error(r.error);
-    current.current={processed:i+rows.length,saved:current.current.saved+r.saved,duplicates:current.current.duplicates+r.duplicates,updated:current.current.updated+r.updated};setProgress(current.current);
+    current.current={processed:i+rows.length,saved:current.current.saved+r.saved,duplicates:current.current.duplicates+r.duplicates,updated:current.current.updated+r.updated,published:current.current.published+r.published};setProgress(current.current);
    }
-   setMessage("Lote concluído. Novas questões aguardam revisão; as corrigidas mantiveram o estado anterior.");router.refresh();
+   setMessage("Lote concluído. Questões novas ou pendentes conferidas foram publicadas diretamente; questões suspensas, arquivadas ou devolvidas não foram reativadas.");router.refresh();
   }catch(e){setMessage(errorText(e)+" Você pode retomar a partir da última etapa concluída.");}
   finally{lock.current=false;setBusy(false);}
  };
  if(!catalog.admin)return null;
  const complete=!!pack&&progress.processed===pack.records.length;
  return <section className={panel+" space-y-4"}>
-  <header><h2 className="font-semibold">Importar pacote de questões (ZIP)</h2><p className="text-sm text-[var(--rsa-muted)]">Envie o pacote preparado com questoes.json e imagens. Não usa IA nem exige chave de API. Até 100 questões por lote.</p></header>
+  <header><h2 className="font-semibold">Importar pacote de questões (ZIP)</h2><p className="text-sm text-[var(--rsa-muted)]">Envie o pacote preparado com questoes.json e imagens. Não usa IA nem exige chave de API. Até 100 questões por lote. Os registros válidos serão publicados diretamente.</p></header>
   <label className="block space-y-1 text-sm font-medium">Arquivo ZIP<input type="file" accept=".zip,application/zip" className={field} disabled={busy} onChange={e=>void choose(e.target.files?.[0])}/></label>
   {fileName&&<p className="text-xs text-[var(--rsa-muted)]">{fileName}</p>}
   {pack&&<>
@@ -74,10 +74,10 @@ export default function ZipImporter({catalog}:{catalog:Catalog}){
    </div>
    <label className="block space-y-1 text-sm font-medium">Tipo de autorização<select value={kind} onChange={e=>setKind(e.target.value as typeof kind)} disabled={busy||progress.processed>0} className={field}><option value="authorized">Reprodução autorizada</option><option value="licensed">Licença de uso</option></select></label>
    <label className="block space-y-1 text-sm font-medium">Referência da autorização ou licença<textarea value={rights} onChange={e=>setRights(e.target.value)} maxLength={2000} rows={2} disabled={busy||progress.processed>0} className={field} placeholder="Informe a autorização de uso do material."/></label>
-   <label className="flex gap-2 text-sm items-start"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy||progress.processed>0}/><span>Confirmo que a reprodução do material foi autorizada.</span></label>
+   <label className="flex gap-2 text-sm items-start"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy||progress.processed>0}/><span>Confirmo a autorização de reprodução e a conferência do gabarito, dia e caderno da prova.</span></label>
    <label className="flex gap-2 text-sm items-start"><input type="checkbox" checked={repair} onChange={e=>setRepair(e.target.checked)} disabled={busy||progress.processed>0}/><span>Corrigir questões já cadastradas com a mesma referência, preservando aprovação, gabarito e histórico.</span></label>
-   <button type="button" className={action} disabled={busy||complete||!!unknownMissing.length||!confirmed||!rights.trim()} onClick={()=>void run()}>{busy?"Processando…":complete?"Lote enviado":progress.processed?"Retomar envio para revisão":"Enviar lote para revisão"}</button>
-   {(busy||progress.processed>0)&&<div role="status" className="space-y-1"><progress value={progress.processed} max={pack.records.length} className="w-full"/><p className="text-sm">{progress.processed}/{pack.records.length} processadas · {progress.saved} cadastradas · {progress.updated} corrigidas · {progress.duplicates} ignoradas</p></div>}
+   <button type="button" className={action} disabled={busy||complete||!!unknownMissing.length||!confirmed||!rights.trim()} onClick={()=>void run()}>{busy?"Processando…":complete?"Lote concluído":progress.processed?"Retomar importação e publicação":"Importar e publicar"}</button>
+   {(busy||progress.processed>0)&&<div role="status" className="space-y-1"><progress value={progress.processed} max={pack.records.length} className="w-full"/><p className="text-sm">{progress.processed}/{pack.records.length} processadas · {progress.published} publicadas · {progress.saved} cadastradas · {progress.updated} corrigidas · {progress.duplicates} ignoradas</p></div>}
   </>}
   {message&&<p role="status" className="text-sm">{message}</p>}
  </section>;
