@@ -57,6 +57,8 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
       .eq("answered_by",user.id).eq("status","answered").order("answered_at",{ascending:false}).limit(30)
       : Promise.resolve({data:[],count:independent?0:null,error:null})
   ]);
+  const reportQueue=independent?await supabase.rpc("qb_report_inbox",{p_status:"open",p_offset:0}):{data:null,error:null};
+  const reportCount=reportQueue.error?null:Number(reportQueue.data?.open_count||0);
   const generalPending=generalQueue.count;
   const generalRows=(generalQueue.data||[]) as {id:string;student_name:string;subject_name:string;title:string;question:string;created_at:string;attachment_path:string|null;attachment_name:string|null}[];
   const generalAnswered=(generalHistory.data||[]) as {id:string;student_name:string;subject_name:string;title:string;question:string;answer:string|null;answered_at:string|null;attachment_path:string|null;attachment_name:string|null}[];
@@ -84,6 +86,7 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
         <div className="mt-4 flex flex-wrap gap-2">{subjects.length ? subjects.map(d=><span key={d.id} className="rounded-full bg-[#20d6a0]/15 px-4 py-2 text-sm font-bold text-[#8af5d2]">{d.name}</span>):<span className="text-sm text-slate-300">Monitoria interativa{independent?" · Nenhuma disciplina ativa":""}</span>}</div>
       </section>
       <nav className="mt-5 flex flex-wrap gap-2 text-sm font-semibold" aria-label="Seções do painel">
+        {independent&&<Link href="/profissional/questoes?tab=relatos" className="rounded-full border border-[#69f0c4]/40 px-4 py-2 text-[#69f0c4] hover:bg-white/10">Erros reportados{reportCount!==null?" ("+reportCount+")":""}</Link>}
         {independent&&<Link href="/monitoria-interativa/inteligencia-pedagogica" className="rounded-full border border-[#69f0c4]/40 px-4 py-2 text-[#69f0c4] hover:bg-white/10">Inteligência pedagógica</Link>}
         {[["agenda","Agenda semanal"],["sessoes","Próximas sessões"],["duvidas","Perguntas das sessões"],["minhas-duvidas","Minhas Dúvidas"],["historico","Histórico"]].map(([id,label])=><a key={id} href={"#"+id} className="rounded-full border border-white/10 px-4 py-2 hover:bg-white/10">{label}</a>)}
       </nav>
@@ -127,3 +130,4 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
     </div>
   </main>;
 }
+

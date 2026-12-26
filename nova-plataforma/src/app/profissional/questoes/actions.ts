@@ -209,3 +209,7 @@ export async function ensureZipSubjects(names:string[]){
   return {catalog:updated};
  }catch(e){return fail(e);}
 }
+
+export async function reviewQuestionReport(id:string,decision:string,note:string){
+ try{const {s}=await questionClient(true);const {error}=await s.rpc("qb_report_review",{p_report:id,p_action:decision,p_note:note});if(error)throw new Error(error.message);refresh();revalidatePath("/monitoria-interativa");revalidatePath("/monitoria-interativa/inteligencia-pedagogica");return {ok:true};}catch(e){return fail(e);}
+}

@@ -28,7 +28,7 @@ export default async function MonitorIntelligence({searchParams}:{searchParams:P
  const areas=MONITORIA_AREAS.filter(a=>stats?.subjects.some(d=>d.monitoring_area===a.id));
  return <main className="min-h-screen px-4 py-7 sm:px-8"><div className="mx-auto max-w-6xl space-y-5">
   <Link href="/monitoria-interativa" className="text-sm font-medium text-[var(--rsa-link)]">← Área do monitor</Link>
-  <header><h1 className="mt-2 text-3xl font-bold">Inteligência pedagógica</h1><p className="mt-2 text-sm text-[var(--rsa-muted)]">{areas.map(a=>a.label).join(" · ")||"Minhas disciplinas"}. Desempenho no banco e dúvidas dos alunos.</p></header>
+  <header><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="mt-2 text-3xl font-bold">Inteligência pedagógica</h1><Link href="/profissional/questoes?tab=relatos" className={secondary}>Erros reportados</Link></div><p className="mt-2 text-sm text-[var(--rsa-muted)]">{areas.map(a=>a.label).join(" · ")||"Minhas disciplinas"}. Desempenho no banco e dúvidas dos alunos.</p></header>
   {error||!stats?<section role="alert" className={panel}><h2 className="font-semibold">Não foi possível carregar os indicadores</h2><p className="mt-2 text-sm text-[var(--rsa-muted)]">{error?.message.includes("não autorizada")?"Disciplina não autorizada para seu perfil.":"Confira se a atualização do banco de dados foi aplicada ou tente novamente."}</p><Link className={secondary+" mt-3 inline-block"} href="/monitoria-interativa/inteligencia-pedagogica">Limpar filtros</Link></section>:!stats.subjects.length?<section className={panel}><h2 className="font-semibold">Nenhuma disciplina vinculada</h2><p className="mt-2 text-sm text-[var(--rsa-muted)]">A administração precisa atribuir suas disciplinas em Gestão de monitores.</p></section>:<>
    <form className={panel+" grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"} method="get"><label className="text-sm font-medium">Disciplina<select name="subject" className={field+" mt-1"} defaultValue={subject||""}><option value="">Todas as minhas disciplinas</option>{stats.subjects.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="text-sm font-medium">Período das dúvidas<select name="period" className={field+" mt-1"} defaultValue={days}>{[30,90,180,365].map(n=><option key={n} value={n}>Últimos {n} dias</option>)}</select></label><button className={action}>Filtrar</button></form>
    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -45,3 +45,4 @@ export default async function MonitorIntelligence({searchParams}:{searchParams:P
   </>}
  </div></main>;
 }
+

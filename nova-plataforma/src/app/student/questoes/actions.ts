@@ -15,3 +15,7 @@ export async function startQuestionExam(exam:string|null,filters:Filters,count:n
 export async function finishQuestionExam(id:string,answers:Record<string,string>){
  try{const {s}=await questionClient();const {data,error}=await s.rpc("qb_finish_run",{p_id:id,p_answers:answers});if(error)throw new Error(error.message);revalidatePath("/student/questoes");revalidatePath("/mentor");return {result:data as Result};}catch(e){return {error:message(e)};}
 }
+
+export async function reportQuestion(id:string,reason:string,description:string){
+ try{const {s}=await questionClient();const {data,error}=await s.rpc("qb_report_question",{p_question:id,p_reason:reason,p_description:description});if(error)throw new Error(error.message);revalidatePath("/admin/questoes");revalidatePath("/profissional/questoes");revalidatePath("/monitoria-interativa");return {ok:true,duplicate:!!data?.duplicate};}catch(e){return {error:message(e)};}
+}

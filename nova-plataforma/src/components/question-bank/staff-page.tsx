@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ReportInbox,{type ReportRow} from "./report-inbox";
 import QuestionDiagnostics from "./diagnostics";
 import type {Diagnostic,DiagnosticConfig,GuidanceStudent} from "@/lib/question-bank/types";
 import {redirect,notFound} from "next/navigation";
@@ -9,6 +10,7 @@ type Params={tab?:string;status?:string;q?:string;page?:string;student?:string;m
 const statusLabels:Record<string,string>={pending:"Pendente",published:"Publicada",rejected:"Devolvida",archived:"Arquivada",all:"Todas"};
 export default async function StaffQuestionBank({searchParams,adminRoute=false}:{searchParams:Promise<Params>;adminRoute?:boolean}){
  const p=await searchParams;const {s,user,catalog}=await questionClient(true);if(adminRoute&&!catalog.admin)redirect("/profissional/questoes");
+ const monitor=catalog.admin?true:(await s.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id",user.id).maybeSingle()).data?.is_enabled===true;
  const root=adminRoute?"/admin/questoes":"/profissional/questoes";
  const target=p.student&&/^[a-f0-9-]{36}$/i.test(p.student)?p.student:undefined;
  let studentName="";
@@ -17,7 +19,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   if(!catalog.admin&&!(Array.isArray(scopes)&&scopes.includes("mentorship")))notFound();
   const {data:profile}=await s.rpc("get_pedagogical_profile",{target_student:target});if(!profile?.student)notFound();studentName=profile.student.name||"Aluno";
  }
- const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],["diagnosticos","Alertas pedagógicos"],...(catalog.admin?[["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
+ const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],["diagnosticos","Alertas pedagógicos"],...(monitor?[["relatos","Erros reportados"]]:[]),...(catalog.admin?[["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
  const current=target?"provas":tabs.some(t=>t[0]===p.tab)?p.tab!:"questoes";
  const status=Object.hasOwn(statusLabels,p.status||"")?p.status!:"pending";
  const offset=Math.max(0,Math.min(100000,(Math.floor(Number(p.page)||1)-1)*30));
@@ -33,6 +35,9 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
  const roster=current==="diagnosticos"&&catalog.admin&&question?await s.rpc("qb_error_students",{p_question:question,p_offset:(studentPage-1)*50}):{data:[],error:null};
  const result=current==="questoes"?await s.rpc("qb_staff_questions",{p_status:status,p_search:search,p_offset:offset}):{data:[],error:null};
  const rows=await attachImages(s,(result.data||[]) as (Draft&{id:string})[]);
+ const reportStatus=["open","closed","all"].includes(p.status||"")?p.status!:"open";
+ const reports=current==="relatos"?await s.rpc("qb_report_inbox",{p_status:reportStatus,p_offset:offset}):{data:null,error:null};
+ const reportRows=await attachImages(s,(reports.data?.rows||[]) as ReportRow[]);
  const examRows=current==="provas"?await s.rpc("qb_list_exams",target?{p_student:target}:{}):{data:[],error:null};
  const published=current==="provas"?await s.rpc("qb_questions_page",{p_filters:{},p_offset:0}):{data:[],error:null};
  return <main className="min-h-screen px-4 py-8 sm:px-8"><div className="mx-auto max-w-6xl space-y-5">
@@ -43,6 +48,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   {catalog.admin&&status==="pending"&&<BulkQuestionReview questions={rows.slice(0,30)}/>}
   {result.error?<p role="alert" className="text-sm text-[var(--rsa-danger)]">Não foi possível consultar as questões.</p>:!rows.length?<section className={panel}><p>Nenhuma questão neste filtro.</p><p className="mt-2 text-sm text-[var(--rsa-muted)]">Cadastre uma questão ou importe um lote para começar.</p></section>:<div className="space-y-3">{rows.slice(0,30).map(q=><details key={q.id} className={panel}><summary className="cursor-pointer list-none"><div className="flex justify-between gap-3 items-start"><div className="min-w-0"><p className="text-xs text-[var(--rsa-muted)]">{q.subject_name} · {q.topic_name||"A classificar"}{q.subtopic?" · "+q.subtopic:""} · {difficulties[q.difficulty]}</p><h3 className="mt-1 text-sm sm:text-base font-semibold line-clamp-2">{q.stem}</h3></div><span className="shrink-0 rounded-full border border-[var(--rsa-line)] px-2 py-1 text-xs">{statusLabels[q.status||"pending"]}</span></div></summary><div className="mt-4 space-y-3"><p className="whitespace-pre-wrap text-sm">{q.stem}</p>{q.image_url&&<img alt="Ilustração da questão" src={q.image_url} className="max-h-80 max-w-full rounded-lg object-contain"/>}{q.options.map((o,i)=><div key={i} className="rounded-lg border border-[var(--rsa-line)] p-2 text-sm">{q.kind==="true_false"?"":String.fromCharCode(65+i)+") "}{o}{i===q.correct_index&&<strong className="ml-2 text-[var(--rsa-success)]">✓ Gabarito</strong>}</div>)}<p className="text-sm">Tipo: {kinds[q.kind]} · {q.annulled?"Questão anulada":"Gabarito: "+answerLabel(q as Question,q.correct_index)}</p>{q.explanation&&<p className="whitespace-pre-wrap text-sm">Resolução: {q.explanation}</p>}<p className="text-xs text-[var(--rsa-muted)]">{q.source_reference} · {q.board||"Sem banca"} {q.exam_name} {q.exam_year||""}</p>{q.requires_image&&!q.media_path&&<p className="text-sm text-[var(--rsa-warn)]">Anexe a imagem antes de publicar.</p>}<ReviewControls q={q} admin={catalog.admin} canEdit={catalog.admin||q.author_id===user.id} catalog={catalog}/></div></details>)}</div>}
   <div className="flex items-center justify-between">{offset>0?<Link href={pageLink(-1)} className={secondary}>← Anterior</Link>:<span/>}<span className="text-xs text-[var(--rsa-muted)]">Página {offset/30+1}</span>{rows.length>30?<Link href={pageLink(1)} className={secondary}>Próxima →</Link>:<span/>}</div></>}
+  {current==="relatos"&&<ReportInbox rows={reportRows} admin={catalog.admin} root={root} status={reportStatus} page={offset/30+1} total={Number(reports.data?.open_count||0)} error={!!reports.error}/>}
   {current==="diagnosticos"&&<QuestionDiagnostics rows={(diagnostic.data||[]) as Diagnostic[]} config={config.data as DiagnosticConfig|null} admin={catalog.admin} root={root} mode={mode} search={search} page={diagPage} question={question} error={!!(diagnostic.error||config.error)} students={(roster.data||[]) as GuidanceStudent[]} studentPage={studentPage} studentError={!!roster.error}/>}
   {current==="nova"&&<section className={panel}><h2 className="mb-4 font-semibold">Nova questão</h2><QuestionEditor catalog={catalog}/></section>}
   {current==="importar"&&<ImportQuestions catalog={catalog} aiEnabled={!!process.env.OPENAI_API_KEY}/>}
@@ -50,4 +56,5 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   {current==="provas"&&<><ExamBuilder studentId={target} initial={(published.data||[]) as Question[]}/><section className={panel}><h2 className="font-semibold mb-3">{target?"Listas atribuídas":"Provas publicadas"}</h2>{examRows.error?<p>Não foi possível carregar as provas.</p>:!(examRows.data||[]).length?<p className="text-sm">Nenhuma prova publicada.</p>:(examRows.data as Exam[]).map(e=><div key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rsa-line)] py-3 text-sm"><div><strong>{e.title}</strong><p className="text-xs">{e.question_count} questões{e.due_day?" · até "+e.due_day.split("-").reverse().join("/"):""}</p></div>{target&&<span className={e.completed_at?"text-[var(--rsa-success)]":"text-[var(--rsa-muted)]"}>{e.completed_at?"Concluída":"Pendente"}</span>}</div>)}</section></>}
  </div></main>
 }
+
 
