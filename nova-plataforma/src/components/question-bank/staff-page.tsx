@@ -1,12 +1,15 @@
 import Link from "next/link";
+import QuestionFilterForm from "./filter-form";
+import {parseQuestionFilters,validFilters} from "@/lib/question-bank/filter-options";
+import type {Filters,FilterOptionRow} from "@/lib/question-bank/types";
 import ReportInbox,{type ReportRow} from "./report-inbox";
 import QuestionDiagnostics from "./diagnostics";
 import type {Diagnostic,DiagnosticConfig,GuidanceStudent} from "@/lib/question-bank/types";
 import {redirect,notFound} from "next/navigation";
 import {questionClient,attachImages} from "@/lib/question-bank/server";
 import {QuestionEditor,ImportQuestions,ReviewControls,TopicForm,ExamBuilder,BulkQuestionReview} from "./forms";
-import {type Draft,type Question,type Exam,action,secondary,panel,field,difficulties,kinds,answerLabel} from "@/lib/question-bank/types";
-type Params={tab?:string;status?:string;q?:string;page?:string;student?:string;mode?:string;question?:string;studentPage?:string};
+import {type Draft,type Question,type Exam,action,secondary,panel,difficulties,kinds,answerLabel} from "@/lib/question-bank/types";
+type Params=Filters&{tab?:string;status?:string;q?:string;page?:string;student?:string;mode?:string;question?:string;studentPage?:string};
 const statusLabels:Record<string,string>={pending:"Pendente",published:"Publicada",rejected:"Devolvida",suspended:"Suspensa",archived:"Arquivada",all:"Todas"};
 export default async function StaffQuestionBank({searchParams,adminRoute=false}:{searchParams:Promise<Params>;adminRoute?:boolean}){
  const p=await searchParams;const {s,user,catalog}=await questionClient(true);if(adminRoute&&!catalog.admin)redirect("/profissional/questoes");
@@ -21,11 +24,14 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
  }
  const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],["diagnosticos","Alertas pedagógicos"],...(monitor?[["relatos","Erros reportados"]]:[]),...(catalog.admin?[["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
  const current=target?"provas":tabs.some(t=>t[0]===p.tab)?p.tab!:"questoes";
- const status=Object.hasOwn(statusLabels,p.status||"")?p.status!:"pending";
+ const status=Object.hasOwn(statusLabels,p.status||"")?p.status!:"all";
  const offset=Math.max(0,Math.min(100000,(Math.floor(Number(p.page)||1)-1)*30));
  const search=(p.q||"").slice(0,120);
  const link=(tab:string)=>root+"?tab="+tab+(target?"&student="+target:"");
- const pageLink=(d:number)=>root+"?tab=questoes&status="+status+"&q="+encodeURIComponent(search)+"&page="+(offset/30+1+d);
+ const facets=current==="questoes"?await s.rpc("qb_question_filter_options",{p_staff:true}):{data:[],error:null};
+ const filterRows=(facets.data||[]) as FilterOptionRow[];
+ const filters=facets.error?parseQuestionFilters(p):validFilters(filterRows,parseQuestionFilters(p),status);
+ const pageLink=(d:number)=>root+"?"+new URLSearchParams({...filters,tab:"questoes",status,page:String(offset/30+1+d)}).toString();
  const mode=["all","collective","individual","insufficient","good","unanswered"].includes(p.mode||"")?p.mode!:"all";
  const question=p.question&&/^[a-f0-9-]{36}$/i.test(p.question)?p.question:undefined;
  const diagPage=Math.min(3334,Math.max(1,Math.floor(Number(p.page)||1)));
@@ -33,7 +39,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
  const diagnostic=current==="diagnosticos"?await s.rpc("qb_question_diagnostics",{p_mode:mode,p_search:search,p_offset:(diagPage-1)*30,p_question:question||null}):{data:[],error:null};
  const config=current==="diagnosticos"?await s.rpc("qb_diagnostic_config"):{data:null,error:null};
  const roster=current==="diagnosticos"&&catalog.admin&&question?await s.rpc("qb_error_students",{p_question:question,p_offset:(studentPage-1)*50}):{data:[],error:null};
- const result=current==="questoes"?await s.rpc("qb_staff_questions",{p_status:status,p_search:search,p_offset:offset}):{data:[],error:null};
+ const result=current==="questoes"?await s.rpc("qb_staff_questions_filtered",{p_status:status,p_filters:filters,p_offset:offset}):{data:[],error:null};
  const rows=await attachImages(s,(result.data||[]) as (Draft&{id:string})[]);
  const reportStatus=["open","closed","all"].includes(p.status||"")?p.status!:"open";
  const reports=current==="relatos"?await s.rpc("qb_report_inbox",{p_status:reportStatus,p_offset:offset}):{data:null,error:null};
@@ -44,7 +50,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   <div className="flex flex-wrap items-start justify-between gap-3"><div>{target&&<Link href={"/profissional/aluno/"+target} className="text-sm text-[var(--rsa-link)]">← Prontuário do aluno</Link>}<h1 className="mt-1 text-3xl font-bold">{target?"Listas de questões · "+studentName:"Banco de questões"}</h1><p className="mt-2 text-sm text-[var(--rsa-muted)]">{target?"Crie uma lista direcionada e acompanhe a realização.":"Cadastre, importe e revise questões para todos os alunos da plataforma."}</p></div><Link href="/student/questoes" className={secondary}>Abrir experiência do aluno</Link></div>
   {!target&&<nav className="flex flex-wrap gap-2" aria-label="Seções do banco">{tabs.map(([id,label])=><Link key={id} href={link(id)} aria-current={current===id?"page":undefined} className={current===id?action:secondary}>{label}</Link>)}</nav>}
   {!catalog.subjects.length&&<section className={panel}><h2 className="font-semibold">Cadastre disciplinas primeiro</h2><p className="mt-2 text-sm">O banco usa o mesmo catálogo de disciplinas da plataforma.</p>{catalog.admin&&<Link href="/admin/professores/disciplinas" className={action+" mt-3 inline-block"}>Gerenciar disciplinas</Link>}</section>}
-  {current==="questoes"&&<><form className={panel+" flex flex-wrap items-end gap-3"} method="get"><input type="hidden" name="tab" value="questoes"/><label className="text-sm font-medium">Situação<select name="status" defaultValue={status} className={field}>{Object.entries(statusLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label className="text-sm font-medium flex-1 min-w-48">Buscar<input name="q" defaultValue={search} maxLength={120} placeholder="Enunciado ou prova" className={field}/></label><button className={action}>Filtrar</button><Link href={link("nova")} className={secondary}>+ Nova questão</Link></form>
+  {current==="questoes"&&<><section className={panel}><div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Filtrar questões</h2><Link href={link("nova")} className={secondary}>+ Nova questão</Link></div><QuestionFilterForm key={JSON.stringify([filters,status])} rows={filterRows} initial={filters} root={root} tab="questoes" status={status} statusLabels={statusLabels} error={!!facets.error}/></section>
   {catalog.admin&&status==="pending"&&<BulkQuestionReview questions={rows.slice(0,30)}/>}
   {result.error?<p role="alert" className="text-sm text-[var(--rsa-danger)]">Não foi possível consultar as questões.</p>:!rows.length?<section className={panel}><p>Nenhuma questão neste filtro.</p><p className="mt-2 text-sm text-[var(--rsa-muted)]">Cadastre uma questão ou importe um lote para começar.</p></section>:<div className="space-y-3">{rows.slice(0,30).map(q=><details key={q.id} className={panel}><summary className="cursor-pointer list-none"><div className="flex justify-between gap-3 items-start"><div className="min-w-0"><p className="text-xs text-[var(--rsa-muted)]">{q.subject_name} · {q.topic_name||"A classificar"}{q.subtopic?" · "+q.subtopic:""} · {difficulties[q.difficulty]}</p><h3 className="mt-1 text-sm sm:text-base font-semibold line-clamp-2">{q.stem}</h3></div><span className="shrink-0 rounded-full border border-[var(--rsa-line)] px-2 py-1 text-xs">{statusLabels[q.status||"pending"]}</span></div></summary><div className="mt-4 space-y-3"><p className="whitespace-pre-wrap text-sm">{q.stem}</p>{q.image_url&&<img alt="Ilustração da questão" src={q.image_url} className="max-h-80 max-w-full rounded-lg object-contain"/>}{q.options.map((o,i)=><div key={i} className="rounded-lg border border-[var(--rsa-line)] p-2 text-sm">{q.kind==="true_false"?"":String.fromCharCode(65+i)+") "}{o}{i===q.correct_index&&<strong className="ml-2 text-[var(--rsa-success)]">✓ Gabarito</strong>}</div>)}<p className="text-sm">Tipo: {kinds[q.kind]} · {q.annulled?"Questão anulada":"Gabarito: "+answerLabel(q as Question,q.correct_index)}</p>{q.explanation&&<p className="whitespace-pre-wrap text-sm">Resolução: {q.explanation}</p>}<p className="text-xs text-[var(--rsa-muted)]">{q.source_reference} · {q.board||"Sem banca"} {q.exam_name} {q.exam_year||""}</p>{q.requires_image&&!q.media_path&&<p className="text-sm text-[var(--rsa-warn)]">Anexe a imagem antes de publicar.</p>}<ReviewControls q={q} admin={catalog.admin} canEdit={catalog.admin||q.author_id===user.id} catalog={catalog}/></div></details>)}</div>}
   <div className="flex items-center justify-between">{offset>0?<Link href={pageLink(-1)} className={secondary}>← Anterior</Link>:<span/>}<span className="text-xs text-[var(--rsa-muted)]">Página {offset/30+1}</span>{rows.length>30?<Link href={pageLink(1)} className={secondary}>Próxima →</Link>:<span/>}</div></>}
@@ -56,5 +62,6 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   {current==="provas"&&<><ExamBuilder studentId={target} initial={(published.data||[]) as Question[]}/><section className={panel}><h2 className="font-semibold mb-3">{target?"Listas atribuídas":"Provas publicadas"}</h2>{examRows.error?<p>Não foi possível carregar as provas.</p>:!(examRows.data||[]).length?<p className="text-sm">Nenhuma prova publicada.</p>:(examRows.data as Exam[]).map(e=><div key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rsa-line)] py-3 text-sm"><div><strong>{e.title}</strong><p className="text-xs">{e.question_count} questões{e.due_day?" · até "+e.due_day.split("-").reverse().join("/"):""}</p></div>{target&&<span className={e.completed_at?"text-[var(--rsa-success)]":"text-[var(--rsa-muted)]"}>{e.completed_at?"Concluída":"Pendente"}</span>}</div>)}</section></>}
  </div></main>
 }
+
 
 

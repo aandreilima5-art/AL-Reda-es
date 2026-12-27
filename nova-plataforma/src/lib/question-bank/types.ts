@@ -15,7 +15,7 @@ export type Run={id:string;title:string;status:"open"|"finished";questions:Quest
 export type RunSummary={id:string;title:string;status:"open"|"finished";created_at:string;finished_at:string|null;question_count:number;result:Omit<Result,"answers">|null};
 export type Group={subject:string;topic:string|null;subtopic:string|null;difficulty:Difficulty;attempted:number;correct:number;wrong:number;students?:number};
 export type Stats={total:number;correct:number;wrong:number;favorites:number;groups:Group[];runs:RunSummary[]};
-export type Filters={subject?:string;topic?:string;difficulty?:string;board?:string;exam?:string;year?:string;search?:string;kind?:string;mode?:string};
+export type Filters={subject?:string;topic?:string;topic_name?:string;difficulty?:string;board?:string;exam?:string;year?:string;search?:string;kind?:string;mode?:string};
 export const difficulties:Record<Difficulty,string>={unknown:"A classificar",easy:"Fácil",medium:"Média",hard:"Difícil"};
 export const kinds:Record<Kind,string>={multiple:"Múltipla escolha",true_false:"Certo ou errado",discursive:"Discursiva"};
 export const outcomes:Record<string,string>={correct:"Acertou",wrong:"Errou",blank:"Em branco",discursive:"Revisão discursiva",annulled:"Anulada"};
@@ -29,3 +29,6 @@ export const secondary="rounded-lg border border-[var(--rsa-line)] px-4 py-2.5 t
 export type DiagnosticConfig={min_students:number;min_errors:number;max_accuracy:number};
 export type Diagnostic={question_id:string;subject_id:string;subject:string;topic:string|null;subtopic:string|null;stem:string;difficulty:Difficulty;students:number;correct:number;wrong:number;accuracy:number|null;direction:"collective"|"individual"|"insufficient"|"good"|"unanswered"};
 export type GuidanceStudent={id:string;name:string|null};
+
+
+export type FilterOptionRow={subject_id:string;subject_name:string;topic_id:string|null;topic_name:string|null;subtopic:string|null;board:string;exam_name:string;exam_year:number|null;difficulty:Difficulty;kind:Kind;status:string;question_count:number};
