@@ -12,6 +12,7 @@ function refresh(){
  revalidatePath("/student/acompanhamento");
  revalidatePath("/acompanhamento-monitor");
  revalidatePath("/acompanhamento-monitor/conferencias");
+ revalidatePath("/profissional/aluno/[id]","page");
 }
 function errorMessage(e:unknown){return e instanceof Error?e.message:"Não foi possível concluir. Tente novamente.";}
 async function session(monitor=false){

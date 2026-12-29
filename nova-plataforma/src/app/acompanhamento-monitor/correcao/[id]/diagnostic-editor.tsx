@@ -1,12 +1,14 @@
 "use client";
 import {conclusionLabels,difficultyLabels,coverageLabels,causeLabels} from "@/lib/pedagogy/labels";
+import EvolutionPanel from "@/components/simulado/evolution-panel";
+import {groupsFromAnswers,type Attempt} from "@/lib/simulado-evolution";
 import ExternalSheetImport from "@/components/simulado/external-sheet-import";
 import {useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
 import {saveDiagnostic} from "../../provas/actions";
 import type {SimuladoExam,SimuladoDiagnostic} from "@/components/simulado/types";
 
-export default function DiagnosticEditor({bookingId,exams,existing,previous,assessment}:{bookingId:string;exams:SimuladoExam[];existing:SimuladoDiagnostic|null;previous:{exam_title:string;correct_count:number;question_count:number;annulled_count:number;date:string}|null;assessment:any}) {
+export default function DiagnosticEditor({bookingId,exams,existing,history,historyError,assessment}:{bookingId:string;exams:SimuladoExam[];existing:SimuladoDiagnostic|null;history:Attempt[];historyError:boolean;assessment:any}) {
  const router=useRouter();
  const [examId,setExamId]=useState(existing?.exam_id||"");
  const exam=exams.find(e=>e.id===examId);
@@ -45,7 +47,7 @@ export default function DiagnosticEditor({bookingId,exams,existing,previous,asse
   <section className="mt-5 rounded-xl border border-[#dce4dc] bg-[#f5f6f1] p-4">
   <h2 className="font-semibold">Avaliação qualitativa interna</h2>
   <p className="mt-1 text-xs text-[#68756d]">A redução de acertos não equivale necessariamente a regressão. O aluno recebe o diagnóstico numérico e as orientações abaixo; esta avaliação fica restrita à equipe.</p>
-  <div className="mt-3 grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-white p-3"><p className="text-xs">Simulado anterior</p><strong>{previous?previous.correct_count+"/"+(previous.question_count-previous.annulled_count):"Sem histórico"}</strong><p className="text-xs">{previous?.exam_title}</p></div><div className="rounded-lg bg-white p-3"><p className="text-xs">Atual (questões válidas)</p><strong>{correct}/{exam.question_count-exam.questions.filter(q=>q.answer==="X").length}</strong></div><div className="rounded-lg bg-white p-3"><p className="text-xs">Variação percentual</p><strong>{previous&&filled===exam.question_count&&previous.question_count>previous.annulled_count&&exam.question_count>exam.questions.filter(q=>q.answer==="X").length?((100*correct/(exam.question_count-exam.questions.filter(q=>q.answer==="X").length))-(100*previous.correct_count/(previous.question_count-previous.annulled_count))).toFixed(1)+" p.p.":"—"}</strong></div></div>
+  <div className="mt-3"><EvolutionPanel groups={groupsFromAnswers(exam.questions,answers)} history={history} error={historyError} examTitle={exam.title} examId={exam.id} complete={filled===exam.question_count}/></div>
   <div className="mt-4 grid gap-3 sm:grid-cols-2">{[{label:"Dificuldade da prova",labels:difficultyLabels,value:difficulty,set:setDifficulty},{label:"Conteúdo já estudado",labels:coverageLabels,value:coverage,set:setCoverage},{label:"Conclusão pedagógica",labels:conclusionLabels,value:conclusion,set:setConclusion}].map(f=><label key={f.label} className="text-sm font-semibold">{f.label}<select value={f.value} onChange={e=>f.set(e.target.value)} className="mt-1 w-full rounded-lg border bg-white p-2 text-sm"><option value="">Selecione</option>{Object.entries(f.labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>)}</div>
   <label className="mt-3 block text-sm font-semibold">Justificativa interna<textarea required value={justification} onChange={e=>setJustification(e.target.value)} maxLength={5000} rows={4} className="mt-1 w-full rounded-xl border bg-white p-3 text-sm" placeholder="Compare dificuldade, assunto, erros e evolução do aluno."/></label>
   <details className="mt-3 rounded-lg border bg-white p-3"><summary className="cursor-pointer text-sm font-semibold">Classificar erros e respostas em branco (opcional)</summary>{exam.questions.filter((q,i)=>answers[i]&&q.answer!=="X"&&q.answer!==answers[i]).map(q=><label key={q.number} className="mt-2 grid items-center gap-2 border-t pt-2 text-xs sm:grid-cols-2"><span>Questão {q.original_number??q.number} · {q.discipline} · {q.topic}</span><select className="rounded-lg border p-2" value={causes[q.number]||""} onChange={e=>setCauses(old=>({...old,[q.number]:e.target.value}))}><option value="">Sem classificação</option>{Object.entries(causeLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>)}</details>
