@@ -12,6 +12,8 @@ function compile(path){
  const code=ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  const resolve=id=>{
   if(id==='./platform-design'||id==='@/lib/platform-design')return compile('../src/lib/platform-design.ts');
+  if(id==='./visual-canvas'&&path.endsWith('home-composer.tsx'))return compile('../src/components/visual-canvas.tsx');
+  if(id==='./visual-canvas'||id==='@/lib/visual-canvas')return compile('../src/lib/visual-canvas.ts');
   if(id==='@/lib/home-layout')return compile('../src/lib/home-layout.ts');
   if(id==='./public-banners')return compile('../src/components/public-banners.tsx');
   if(id==='./banner-carousel')return compile('../src/components/banner-carousel.tsx');
@@ -51,6 +53,22 @@ assert.match(content,/data-home-theme="light"/);assert.match(content,/max-height
 assert.match(content,/Foto especial/);assert.match(content,/Como funciona\?/);assert.match(content,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
 assert.doesNotMatch(content,/<script>|Nome interno|Não exibir|Você não precisa estudar sem direção/);
 assert.ok(content.indexOf('Foto especial')<content.indexOf('Como funciona?'));
+const canvasLib=compile('../src/lib/visual-canvas.ts');
+const canvas=canvasLib.createCanvas();
+const layer=canvasLib.createElement('image','photo-layer');
+layer.image='home/redacao/foto.webp';layer.opacity=42;layer.rotation=-15;layer.geometry.mobile={...layer.geometry.mobile,x:22,w:78,hidden:true};
+const button=canvasLib.createElement('button','action');button.href='/planos';button.text='Ver planos';
+canvas.slides[0].elements=[layer,button];canvas.slides.push({...canvasLib.createSlide('second'),name:'Campanha 2'});canvas.interval=9;
+const visual=h.newSection('carousel','campaign',{canvas});
+const v=h.normalizeHome({...layout,sections:[visual]},'mentoria',{},true).sections[0].canvas;
+assert.deepEqual(v,canvas);
+assert.throws(()=>canvasLib.normalizeCanvas({...canvas,slides:[{...canvas.slides[0],elements:[{...layer,href:'javascript:alert(1)'}]}]},true),/HTTPS/);
+assert.throws(()=>canvasLib.normalizeCanvas({...canvas,slides:[{...canvas.slides[0],elements:[layer,layer]}]},true),/duplicado/);
+assert.throws(()=>canvasLib.normalizeCanvas({...canvas,slides:[{...canvas.slides[0],elements:[{...layer,image:'https://evil.test/x.jpg'}]}]},true),/Imagem/);
+const g=canvasLib.clampGeometry({x:97,y:90,w:30,h:20,fontSize:12,hidden:false});assert.equal(g.x,70);assert.equal(g.y,80);
+const visualLayout={...layout,sections:[visual]};
+const html=renderToStaticMarkup(React.createElement(HomeFrame,{layout:visualLayout},React.createElement(HomeContent,{layout:visualLayout,brand:'mentoria',banners:[],reviews:[]})));
+assert.match(html,/opacity:0.42/);assert.match(html,/rotate\(-15deg\)/);assert.match(html,/--mobile-display:none/);assert.match(html,/href="\/planos"/);assert.match(html,/Ir ao slide 2/);
 if(process.env.HOME_FIXTURE){
  const fixture=h.initialHome('redacao',{});
  fixture.sections=fixture.sections.filter(s=>s.type!=='banners');

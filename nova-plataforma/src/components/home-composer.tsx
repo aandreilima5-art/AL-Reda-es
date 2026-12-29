@@ -1,3 +1,4 @@
+import VisualCanvasView,{type CanvasEditing} from './visual-canvas';
 import type {CSSProperties,ReactNode} from 'react';
 import Link from 'next/link';
 import {assetUrl,safeHref,type Banner} from '@/lib/platform-design';
@@ -27,8 +28,9 @@ export function HomeHeader({brand,nav,account,platformHref,compact=false}:{brand
   {nav.links.length>0&&<details className="home-builder-mobile-links"><summary aria-label="Mais opções">Menu</summary><div>{nav.links.filter(l=>l.label&&safeHref(l.href)).map((l,i)=><Link key={i} href={safeHref(l.href)}>{l.label}</Link>)}</div></details>}
  </div></header>;
 }
-export function HomeContent({layout,brand,banners,reviews}:{layout:HomeLayout;brand:BrandKind;banners:Banner[];reviews:HomeReview[]}){
+export function HomeContent({layout,brand,banners,reviews,editSection,editing}:{layout:HomeLayout;brand:BrandKind;banners:Banner[];reviews:HomeReview[];editSection?:string;editing?:CanvasEditing}){
  return <>{layout.sections.filter(s=>s.enabled).map(s=>{
+  if((s.type==='canvas'||s.type==='carousel')&&s.canvas)return <section key={s.id} data-home-section={s.id} className="home-builder-section" data-tone={s.tone} data-space={s.spacing}><div className={s.width==='full'?'home-builder-full':'home-builder-inner'}><VisualCanvasView canvas={s.canvas} carousel={s.type==='carousel'} editing={editSection===s.id?editing:undefined}/></div></section>;
   if(s.type==='banners')return <section key={s.id} data-home-section={s.id} className="home-builder-section" data-tone={s.tone} data-space={s.spacing}><div className={s.width==='full'?'home-builder-full':'home-builder-inner'}><PublicBanners brand={brand} banners={banners} placement={s.placement} carouselOptions={{maxHeight:s.maxHeight,fit:s.fit,interval:s.interval}}/></div></section>;
   if(s.type==='testimonials'&&!reviews.length)return null;
   const media=!!assetUrl(s.image)||s.cards.length>0;

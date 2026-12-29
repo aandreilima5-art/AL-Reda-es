@@ -3,7 +3,7 @@ import {revalidatePath,revalidateTag} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {createSupabaseServerClient,getRequestUser} from '@/lib/supabase/server';
 import {safeHref,type BrandConfig,type Banner} from '@/lib/platform-design';
-import {normalizeHome} from '@/lib/home-layout';
+import {initialHome,normalizeHome} from '@/lib/home-layout';
 const root='/admin/personalizacao';
 async function requireAdmin(){const user=await getRequestUser();if(!user)redirect('/login');const db=await createSupabaseServerClient();const {data}=await db.from('profiles').select('role').eq('id',user.id).single();if(data?.role!=='admin')redirect('/');return db;}
 const str=(f:FormData,key:string,max:number)=>String(f.get(key)||'').trim().slice(0,max);
@@ -51,11 +51,13 @@ export async function restoreDesign(form:FormData){const db=await requireAdmin()
 export async function saveHomeLayout(form:FormData){
  const db=await requireAdmin(),brand=str(form,'brand',20);
  if(brand!=='redacao'&&brand!=='mentoria')return {error:'Marca inválida.'};
- const raw=form.get('layout');if(typeof raw!=='string'||raw.length>200000)return {error:'Configuração inválida ou muito grande.'};
+ const raw=form.get('layout');if(typeof raw!=='string'||raw.length>1500000)return {error:'Configuração inválida ou muito grande.'};
  const {data,error}=await db.from('platform_brand_content').select('config,updated_at').eq('brand',brand).single();
  if(error||!data)return {error:'Não foi possível carregar as configurações atuais.'};
  try{
   const config:BrandConfig={...(data.config||{})};
+  const baseline=config.home?normalizeHome(config.home,brand,config):initialHome(brand,config);
+  if(form.get('base')!==JSON.stringify(baseline))return {error:'A página publicada mudou desde que você abriu o editor. Salve o rascunho, recarregue a página e confira a versão atual.'};
   const home=normalizeHome(JSON.parse(raw),brand,config,true);
   const {data:saved,error:saveError}=await db.from('platform_brand_content').update({config:{...config,home}}).eq('brand',brand).eq('updated_at',data.updated_at).select('brand').maybeSingle();
   if(saveError||!saved)return {error:'Não foi possível publicar. Recarregue as configurações se outra edição estiver em andamento.'};

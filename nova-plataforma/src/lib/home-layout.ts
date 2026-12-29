@@ -1,15 +1,16 @@
+import {createCanvas,normalizeCanvas,type VisualCanvas} from './visual-canvas';
 import type {BrandKind} from './application-brand';
 import {heroDefaults,safeHref,type BrandConfig} from './platform-design';
 
-export const SECTION_TYPES=['hero','text','image','split','cards','faq','testimonials','banners','cta'] as const;
+export const SECTION_TYPES=['hero','text','image','split','cards','faq','testimonials','banners','cta','canvas','carousel'] as const;
 export type SectionType=typeof SECTION_TYPES[number];
-export const sectionLabels:Record<SectionType,string>={hero:'Apresentação',text:'Texto',image:'Imagem',split:'Imagem e texto',cards:'Cards / benefícios',faq:'Perguntas frequentes',testimonials:'Depoimentos',banners:'Banners / carrossel',cta:'Chamada para ação'};
+export const sectionLabels:Record<SectionType,string>={hero:'Apresentação',text:'Texto',image:'Imagem',split:'Imagem e texto',cards:'Cards / benefícios',faq:'Perguntas frequentes',testimonials:'Depoimentos',banners:'Banners / carrossel',cta:'Chamada para ação',canvas:'Composição livre',carousel:'Carrossel visual'};
 export type HomeLink={label:string;href:string};
 export type HomeCard={id:string;title:string;body:string;image:string;alt:string;link:HomeLink};
 export type HomeSection={
  id:string;type:SectionType;enabled:boolean;name:string;kicker:string;title:string;body:string;image:string;alt:string;
  buttons:HomeLink[];cards:HomeCard[];layout:'left'|'right'|'center';width:'container'|'full';tone:'plain'|'surface'|'accent';
- spacing:'none'|'compact'|'normal'|'large';columns:2|3|4;placement:'top'|'below_hero';maxHeight:number;fit:'contain'|'cover';interval:number;
+ canvas?:VisualCanvas; spacing:'none'|'compact'|'normal'|'large';columns:2|3|4;placement:'top'|'below_hero';maxHeight:number;fit:'contain'|'cover';interval:number;
 };
 export type Palette={background:string;surface:string;accent:string};
 export type HomeLayout={
@@ -22,8 +23,8 @@ export const defaultPalettes={light:{background:'#f4f2eb',surface:'#fffdf8',acce
 export const emptyLink=():HomeLink=>({label:'',href:''});
 export function newCard(id:string,title='',body=''):HomeCard{return {id,title,body,image:'',alt:'',link:emptyLink()};}
 export function newSection(type:SectionType,id:string,patch:Partial<HomeSection>={}):HomeSection{return {
- id,type,enabled:true,name:sectionLabels[type],kicker:'',title:'',body:'',image:'',alt:'',buttons:[],cards:[],layout:type==='hero'||type==='split'?'right':'center',width:type==='banners'?'full':'container',
- tone:type==='cta'?'accent':'plain',spacing:type==='banners'?'none':'normal',columns:3,placement:'top',maxHeight:0,fit:'contain',interval:6,...patch
+ id,type,enabled:true,name:sectionLabels[type],kicker:'',title:'',body:'',image:'',alt:'',buttons:[],cards:[],layout:type==='hero'||type==='split'?'right':'center',width:['banners','canvas','carousel'].includes(type)?'full':'container',
+ tone:type==='cta'?'accent':'plain',spacing:['banners','canvas','carousel'].includes(type)?'none':'normal',columns:3,placement:'top',maxHeight:0,fit:'contain',interval:6,...(['canvas','carousel'].includes(type)?{canvas:createCanvas()}:{}),...patch
 };}
 export function initialHome(brand:BrandKind,config:BrandConfig):HomeLayout{
  const isWriting=brand==='redacao',d={...heroDefaults[brand],...config};
@@ -67,7 +68,7 @@ export function normalizeHome(value:unknown,brand:BrandKind,config:BrandConfig={
   if(!sid||ids.has(sid)||!SECTION_TYPES.includes(r.type as SectionType)){if(strict)throw new Error('Seção inválida ou duplicada.');continue;}ids.add(sid);
   const cids=new Set<string>(),cards:HomeCard[]=[];
   if(Array.isArray(r.cards)){if(r.cards.length>12&&strict)throw new Error('Use até 12 cards por seção.');for(const c of r.cards.slice(0,12)){const item=record(c),cid=id(item.id);if(!cid||cids.has(cid)){if(strict)throw new Error('Card inválido ou duplicado.');continue;}cids.add(cid);cards.push({id:cid,title:txt(item.title,180),body:txt(item.body,1800),image:imagePath(item.image,strict),alt:txt(item.alt,180),link:links([item.link],1,strict)[0]||emptyLink()});}}
-  sections.push(newSection(type,sid,{name:txt(r.name,90)||sectionLabels[type],enabled:r.enabled!==false,kicker:txt(r.kicker,120),title:txt(r.title,220),body:txt(r.body,3000),image:imagePath(r.image,strict),alt:txt(r.alt,180),buttons:links(r.buttons,3,strict),cards,layout:pick(r.layout,['left','right','center'],'center'),width:pick(r.width,['container','full'],'container'),tone:pick(r.tone,['plain','surface','accent'],'plain'),spacing:pick(r.spacing,['none','compact','normal','large'],'normal'),columns:int(r.columns,2,4,3) as 2|3|4,placement:pick(r.placement,['top','below_hero'],'top'),maxHeight:int(r.maxHeight,0,1200,0),fit:pick(r.fit,['contain','cover'],'contain'),interval:int(r.interval,3,30,6)}));
+  sections.push(newSection(type,sid,{name:txt(r.name,90)||sectionLabels[type],enabled:r.enabled!==false,kicker:txt(r.kicker,120),title:txt(r.title,220),body:txt(r.body,3000),image:imagePath(r.image,strict),alt:txt(r.alt,180),buttons:links(r.buttons,3,strict),cards,layout:pick(r.layout,['left','right','center'],'center'),width:pick(r.width,['container','full'],'container'),tone:pick(r.tone,['plain','surface','accent'],'plain'),spacing:pick(r.spacing,['none','compact','normal','large'],'normal'),columns:int(r.columns,2,4,3) as 2|3|4,placement:pick(r.placement,['top','below_hero'],'top'),maxHeight:int(r.maxHeight,0,1200,0),fit:pick(r.fit,['contain','cover'],'contain'),interval:int(r.interval,3,30,6),...(['canvas','carousel'].includes(type)?{canvas:normalizeCanvas(r.canvas??createCanvas(),strict)}:{})}));
  }
  return {version:1,appearance:{light:palette(a.light,defaultPalettes.light),dark:palette(a.dark,defaultPalettes.dark),font:pick(a.font,['sans','serif','rounded'],'sans'),width:int(a.width,720,1600,1280),radius:int(a.radius,0,40,22)},nav:{sticky:n.sticky!==false,signupLabel:txt(n.signupLabel,60)||fallback.nav.signupLabel,loginLabel:txt(n.loginLabel,60)||fallback.nav.loginLabel,accessLabel:txt(n.accessLabel,60)||fallback.nav.accessLabel,links:links(n.links,8,strict)},footer:{enabled:f.enabled!==false,text:txt(f.text,500),links:links(f.links,8,strict)},metadata:{title:txt(m.title,100)||fallback.metadata.title,description:txt(m.description,300)},sections};
 }
