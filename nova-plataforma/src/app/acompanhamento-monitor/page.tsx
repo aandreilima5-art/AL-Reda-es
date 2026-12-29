@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, FileText, History, ListChecks, Search, Video } from "lucide-react";
 import StartSession from "@/components/pedagogy/start-session";
 import DisclosureSection from "@/components/pedagogy/disclosure-section";
@@ -64,6 +65,7 @@ export default async function AccompanimentMonitorPage({searchParams}: {searchPa
     supabase.from("accompaniment_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle()
   ]);
   if (access?.is_enabled !== true) redirect("/");
+  const {count:sheetCount}=await createSupabaseAdminClient().from("simulado_sheet_requests").select("id",{count:"exact",head:true}).eq("status","pending");
   const params = await searchParams;
   const tab = params.tab === "agenda" || params.tab === "historico" ? params.tab : "atendimentos";
   const now = Date.now();
@@ -118,7 +120,7 @@ export default async function AccompanimentMonitorPage({searchParams}: {searchPa
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-semibold text-[var(--rsa-link)]">Monitoria de simulados</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Olá, {profile?.full_name?.trim().split(/\s+/)[0] || "monitor"}.</h1><p className="mt-2 text-sm text-[var(--rsa-muted)]">Acompanhe seus atendimentos, correções e horários.</p></div>
-        <div className="flex flex-wrap gap-2"><Link href={root+"/provas"} className={secondary}><FileText size={17}/> Banco de provas</Link><Link href={root+"/conferencias"} className={secondary}><ClipboardCheck size={17}/> Conferências automáticas</Link><Link href={href({tab:"agenda"})} className={primary}><CalendarDays size={17}/> Gerenciar agenda</Link></div>
+        <div className="flex flex-wrap gap-2"><Link href={root+"/provas"} className={secondary}><FileText size={17}/> Banco de provas</Link><Link href={root+"/conferencias"} className={secondary}><ClipboardCheck size={17}/> Cartões para conferir{sheetCount!==null&&sheetCount>0?" ("+sheetCount+")":""}</Link><Link href={href({tab:"agenda"})} className={primary}><CalendarDays size={17}/> Gerenciar agenda</Link></div>
       </header>
       {loadError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm">Não foi possível carregar todos os atendimentos. Atualize a página para tentar novamente.</p>}
       {!loadError && <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
