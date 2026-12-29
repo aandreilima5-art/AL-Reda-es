@@ -2,9 +2,11 @@ import Link from "next/link";
 import AccountMenu from "@/components/account-menu";
 import MarketingIdentity from "./marketing-identity";
 import { getRequestUser } from "@/lib/supabase/server";
+import {HomeHeader} from "./home-composer";
+import type {HomeLayout} from "@/lib/home-layout";
 import {getWorkspaceContext} from "@/lib/workspace-context";
 
-export default async function MarketingNav({ active }: { active: "redacao" | "mentoria" | "geral" }) {
+export default async function MarketingNav({ active,home }: { active: "redacao" | "mentoria" | "geral";home?:HomeLayout }) {
   const user=await getRequestUser();
   const fullName = typeof user?.user_metadata?.full_name === "string"
     ? user.user_metadata.full_name.trim()
@@ -24,6 +26,8 @@ export default async function MarketingNav({ active }: { active: "redacao" | "me
     };
     platformHref = access.interactive && access.role !== "admin" ? "/profissional" : destinations[access.role] || "/student";
   }
+
+  if(home&&active!=="geral")return <HomeHeader brand={active} nav={home.nav} platformHref={user?platformHref:undefined} account={user?<AccountMenu label={accountLabel} fullName={fullName} email={user.email||""}/>:undefined}/>;
 
   return (
     <header className="rsa-marketing-header sticky top-0 z-50 border-b px-3 py-3 text-white backdrop-blur-xl sm:px-4">

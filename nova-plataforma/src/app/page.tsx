@@ -1,3 +1,6 @@
+import {HomeFrame,HomeContent} from "@/components/home-composer";
+import {normalizeHome} from "@/lib/home-layout";
+import type {Metadata} from "next";
 import {getPublicDesign} from "@/lib/platform-design-server";
 import {heroDefaults,safeHref} from "@/lib/platform-design";
 import PublicBanners from "@/components/public-banners";
@@ -14,6 +17,7 @@ const features = [
 export default async function HomePage() {
   const [reviews,{design,banners}]=await Promise.all([getPublicTestimonials(),getPublicDesign()]);
   const config=design.redacao, hero={...heroDefaults.redacao,...config};
+  if(config.home){const home=normalizeHome(config.home,"redacao",config);return <main className="rsa-marketing-page min-h-screen"><HomeFrame layout={home}><MarketingNav active="redacao" home={home}/><HomeContent layout={home} brand="redacao" banners={banners} reviews={reviews}/></HomeFrame></main>;}
   return (
     <main className="rsa-marketing-page rsa-home-page min-h-screen overflow-hidden bg-[#0b2238] text-white">
       <MarketingNav active="redacao" />
@@ -49,3 +53,4 @@ export default async function HomePage() {
     </main>
   );
 }
+export async function generateMetadata():Promise<Metadata>{const {design}=await getPublicDesign();const config=design.redacao;if(!config.home)return {};const home=normalizeHome(config.home,"redacao",config);return {title:home.metadata.title,description:home.metadata.description};}

@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import ts from 'typescript';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+const require=createRequire(import.meta.url);
+const cache=new Map();
+function compile(path){
+ if(cache.has(path))return cache.get(path);
+ const module={exports:{}};cache.set(path,module.exports);
+ const code=ts.transpileModule(readFileSync(new URL(path,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+ const resolve=id=>{
+  if(id==='./platform-design'||id==='@/lib/platform-design')return compile('../src/lib/platform-design.ts');
+  if(id==='@/lib/home-layout')return compile('../src/lib/home-layout.ts');
+  if(id==='./public-banners')return compile('../src/components/public-banners.tsx');
+  if(id==='./banner-carousel')return compile('../src/components/banner-carousel.tsx');
+  if(id==='./marketing-identity')return {__esModule:true,default:({active})=>React.createElement('a',{href:'/'},active==='redacao'?'Redações S.A.':'Mentoria S.A.')};
+  if(id==='next/link')return {__esModule:true,default:({href,children,...props})=>React.createElement('a',{href,...props},children)};
+  return require(id);
+ };
+ new Function('require','module','exports',code)(resolve,module,module.exports);cache.set(path,module.exports);return module.exports;
+}
+const h=compile('../src/lib/home-layout.ts');
+const defaults=h.initialHome('redacao',{hero_title:'Título existente',show_features:false,footer_text:'Rodapé personalizado'});
+assert.equal(defaults.sections.find(s=>s.type==='hero').title,'Título existente');
+assert.equal(defaults.sections.find(s=>s.id==='features').enabled,false);
+assert.equal(defaults.footer.text,'Rodapé personalizado');
+const layout=h.initialHome('mentoria',{});
+const image=h.newSection('image','photo',{name:'Banner especial',title:'Foto especial',image:'home/mentoria/photo.webp',width:'full',maxHeight:400,fit:'cover'});
+const faq=h.newSection('faq','faq',{title:'Perguntas',cards:[h.newCard('item','Como funciona?','Acompanhamento semanal.')]});
+const text=h.newSection('text','safe-text',{title:'<script>alert(1)</script>',body:'Conteúdo seguro',buttons:[{label:'Inscreva-se',href:'/cadastro'}]});
+const mixed={...layout,sections:[image,faq,text,...layout.sections.map(s=>s.id==='hero'?{...s,enabled:false}:s)]};
+const saved=h.normalizeHome(mixed,'mentoria',{},true);
+assert.equal(saved.sections[0].id,'photo');assert.equal(saved.sections.find(s=>s.id==='hero').enabled,false);
+assert.equal(saved.sections[0].maxHeight,400);
+assert.equal(saved.sections[0].fit,'cover');
+assert.equal(saved.sections[0].image,'home/mentoria/photo.webp');
+assert.equal(h.readableInk('#ffffff'),'#000000');assert.equal(h.readableInk('#000000'),'#ffffff');
+assert.throws(()=>h.normalizeHome({...mixed,sections:[{...text,buttons:[{label:'Ataque',href:'javascript:alert(1)'}]}]},'mentoria',{},true),/links/);
+assert.throws(()=>h.normalizeHome({...mixed,sections:[image,image]},'mentoria',{},true),/duplicada/);
+assert.throws(()=>h.normalizeHome({...mixed,sections:[{...image,image:'https://evil.example/photo.png'}]},'mentoria',{},true),/imagem/);
+assert.throws(()=>h.normalizeHome({...mixed,sections:Array.from({length:31},(_,i)=>h.newSection('text','x'+i))},'mentoria',{},true),/30/);
+assert.throws(()=>h.normalizeHome({...mixed,nav:{...mixed.nav,links:[{label:'Incompleto',href:''}]}},'mentoria',{},true),/links/);
+const {HomeFrame,HomeContent,HomeHeader}=compile('../src/components/home-composer.tsx');
+process.env.NEXT_PUBLIC_SUPABASE_URL='https://example.invalid';
+const banners=[{id:'banner',brand:'mentoria',display_mode:'full_width_carousel',image_path:'banners/cover.webp',image_alt:'Arte do carrossel',placement:'top',sort_order:1,title:'Nome interno',body:'Não exibir',link_href:'',link_label:''}];
+const featured=saved.sections.find(s=>s.id==='top-banners');featured.maxHeight=360;featured.fit='cover';featured.interval=8;
+const content=renderToStaticMarkup(React.createElement(HomeFrame,{layout:saved,theme:'light'},React.createElement(HomeHeader,{brand:'mentoria',nav:saved.nav}),React.createElement(HomeContent,{layout:saved,brand:'mentoria',banners,reviews:[]})));
+assert.match(content,/data-home-theme="light"/);assert.match(content,/max-height:400px;object-fit:cover/);assert.match(content,/max-height:360px;object-fit:cover/);
+assert.match(content,/Foto especial/);assert.match(content,/Como funciona\?/);assert.match(content,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+assert.doesNotMatch(content,/<script>|Nome interno|Não exibir|Você não precisa estudar sem direção/);
+assert.ok(content.indexOf('Foto especial')<content.indexOf('Como funciona?'));
+if(process.env.HOME_FIXTURE){
+ const fixture=h.initialHome('redacao',{});
+ fixture.sections=fixture.sections.filter(s=>s.type!=='banners');
+ fixture.appearance.light={background:'#e9f2f5',surface:'#ffffff',accent:'#205c70'};
+ fixture.appearance.dark={background:'#102b3a',surface:'#184458',accent:'#a5d9cf'};
+ writeFileSync(process.env.HOME_FIXTURE,renderToStaticMarkup(React.createElement(HomeFrame,{layout:fixture},React.createElement(HomeHeader,{brand:'redacao',nav:fixture.nav}),React.createElement(HomeContent,{layout:fixture,brand:'redacao',banners:[],reviews:[]}))));
+}
+console.log('Home editor: legacy settings, content ordering/visibility, banner settings, contrast, validated links/assets, escaped text and shared renderer passed.');

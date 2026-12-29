@@ -4,9 +4,10 @@ import {useEffect,useState} from 'react';
 import {ChevronLeft,ChevronRight,Pause,Play} from 'lucide-react';
 
 type Slide={id:string;url:string;alt:string};
+export type CarouselOptions={maxHeight?:number;fit?:'contain'|'cover';interval?:number};
 const control='flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-11 sm:w-11';
 
-export default function BannerCarousel({slides}:{slides:Slide[]}){
+export default function BannerCarousel({slides,options}:{slides:Slide[];options?:CarouselOptions}){
  const [index,setIndex]=useState(0);
  const [paused,setPaused]=useState(false);
  const [hovered,setHovered]=useState(false);
@@ -24,9 +25,9 @@ export default function BannerCarousel({slides}:{slides:Slide[]}){
  },[]);
  useEffect(()=>{
   if(count<2||paused||hovered||focused||reducedMotion||!visible)return;
-  const timer=window.setTimeout(()=>setIndex((active+1)%count),6000);
+  const timer=window.setTimeout(()=>setIndex((active+1)%count),(options?.interval||6)*1000);
   return()=>window.clearTimeout(timer);
- },[active,count,paused,hovered,focused,reducedMotion,visible]);
+ },[active,count,paused,hovered,focused,reducedMotion,visible,options?.interval]);
  useEffect(()=>{
   if(count<2)return;
   const next=new Image();next.src=slides[(active+1)%count].url;
@@ -36,7 +37,7 @@ export default function BannerCarousel({slides}:{slides:Slide[]}){
   onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)}
   onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
   <div role="group" aria-roledescription="slide" aria-label={`${active+1} de ${count}`}>
-   <img src={slides[active].url} alt={slides[active].alt} className="block h-auto w-full" loading={active===0?'eager':'lazy'}/>
+   <img src={slides[active].url} alt={slides[active].alt} className="block h-auto w-full" style={options?.maxHeight?{maxHeight:options.maxHeight,objectFit:options.fit||'contain'}:undefined} loading={active===0?'eager':'lazy'}/>
   </div>
   {count>1&&<>
    <button type="button" aria-label="Banner anterior" className={`absolute left-2 top-1/2 -translate-y-1/2 sm:left-5 ${control}`} onClick={()=>setIndex((active+count-1)%count)}><ChevronLeft size={21}/></button>

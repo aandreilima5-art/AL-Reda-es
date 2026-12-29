@@ -39,4 +39,9 @@ await assert.rejects(pg.query(`insert into public.platform_home_banners(brand,ti
 await pg.exec(`update public.platform_home_banners set display_mode='full_width_carousel' where title='Público'`);
 await pg.exec('reset role;set role anon');
 assert.deepEqual((await pg.query('select title,display_mode from public.platform_home_banners')).rows,[{title:'Público',display_mode:'full_width_carousel'}]);
+await pg.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);update public.platform_brand_content set config=jsonb_set(config,'{home}','{"version":1,"sections":[]}'::jsonb) where brand='mentoria'`);
+assert.deepEqual((await pg.query(`select brand,config->>'hero_title' title,config->'home'->>'version' version from public.platform_brand_content order by brand`)).rows,[{brand:'mentoria',title:'Novo título',version:'1'},{brand:'redacao',title:null,version:null}]);
+assert.equal((await pg.query(`select count(*)::int n from public.platform_design_history where entity='brand' and snapshot->'config'->>'hero_title'='Novo título' and not(snapshot->'config' ? 'home')`)).rows[0].n,1);
+await pg.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false)`);
+assert.equal((await pg.query(`update public.platform_brand_content set config=jsonb_set(config,'{home}','{}'::jsonb) returning brand`)).rows.length,0);
 await pg.close();console.log('Personalization SQL: public publication windows, authenticated non-admin restrictions, admin edits, history, storage authorization passed.');

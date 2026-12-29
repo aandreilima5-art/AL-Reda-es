@@ -1,3 +1,7 @@
+import {getPublicTestimonials} from "@/lib/public-content";
+import {HomeFrame,HomeContent} from "@/components/home-composer";
+import {normalizeHome} from "@/lib/home-layout";
+import type {Metadata} from "next";
 import {getPublicDesign} from "@/lib/platform-design-server";
 import {heroDefaults,safeHref} from "@/lib/platform-design";
 import PublicBanners from "@/components/public-banners";
@@ -11,7 +15,8 @@ const steps = [
 ];
 
 export default async function MentoriaPage() {
-  const {design,banners}=await getPublicDesign();const config=design.mentoria,hero={...heroDefaults.mentoria,...config};
+  const [{design,banners},reviews]=await Promise.all([getPublicDesign(),getPublicTestimonials()]);const config=design.mentoria,hero={...heroDefaults.mentoria,...config};
+  if(config.home){const home=normalizeHome(config.home,"mentoria",config);return <main className="rsa-marketing-page min-h-screen"><HomeFrame layout={home}><MarketingNav active="mentoria" home={home}/><HomeContent layout={home} brand="mentoria" banners={banners} reviews={reviews}/></HomeFrame></main>;}
   return (
     <main className="rsa-marketing-page rsa-mentoria-page min-h-screen overflow-hidden bg-[#0b2238] text-white">
       <MarketingNav active="mentoria" />
@@ -29,3 +34,4 @@ export default async function MentoriaPage() {
     </main>
   );
 }
+export async function generateMetadata():Promise<Metadata>{const {design}=await getPublicDesign();const config=design.mentoria;if(!config.home)return {};const home=normalizeHome(config.home,"mentoria",config);return {title:home.metadata.title,description:home.metadata.description};}

@@ -1,6 +1,6 @@
 import {assetUrl,safeHref,type Banner} from '@/lib/platform-design';
 import type {BrandKind} from '@/lib/application-brand';
-import BannerCarousel from './banner-carousel';
+import BannerCarousel,{type CarouselOptions} from './banner-carousel';
 
 function StandardBanner({banner:b}:{banner:Banner}){
  const image=assetUrl(b.image_path),href=safeHref(b.link_href);
@@ -14,7 +14,7 @@ function StandardBanner({banner:b}:{banner:Banner}){
  </article>;
 }
 
-export default function PublicBanners({banners,brand,placement}:{banners:Banner[];brand:BrandKind;placement?:Banner["placement"]}){
+export default function PublicBanners({banners,brand,placement,carouselOptions}:{banners:Banner[];brand:BrandKind;placement?:Banner["placement"];carouselOptions?:CarouselOptions}){
  const items=banners.filter(b=>(b.brand===brand||b.brand==='both')&&(!placement||b.placement===placement)&&(!['image_only','full_width_carousel'].includes(b.display_mode)||assetUrl(b.image_path)))
   .sort((a,b)=>a.sort_order-b.sort_order||a.id.localeCompare(b.id));
  if(!items.length)return null;
@@ -36,7 +36,7 @@ export default function PublicBanners({banners,brand,placement}:{banners:Banner[
  }
  return <div aria-label="Destaques e aprovações" className="w-full">
   {groups.map(group=>group.kind==='carousel'?
-   <BannerCarousel key={group.items[0].id} slides={group.items.map(b=>({id:b.id,url:assetUrl(b.image_path)!,alt:b.image_alt||b.title}))}/>:
+   <BannerCarousel key={group.items[0].id} options={carouselOptions} slides={group.items.map(b=>({id:b.id,url:assetUrl(b.image_path)!,alt:b.image_alt||b.title}))}/>:
    <section key={group.items[0].id} aria-label="Banners" className="mx-auto max-w-7xl space-y-4 px-6 py-8 sm:py-12">{group.items.map(b=><StandardBanner key={b.id} banner={b}/>)}</section>
   )}
  </div>;

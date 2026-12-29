@@ -1,5 +1,6 @@
 import type {BrandKind} from './application-brand';
-export type BrandConfig={logo_light?:string;logo_dark?:string;favicon?:string;hero_kicker?:string;hero_title?:string;hero_body?:string;hero_cta?:string;hero_cta_href?:string;show_features?:boolean;show_testimonials?:boolean;accent?:"default"|"violet"|"green";about_title?:string;about_body?:string;about_mission_title?:string;about_mission_body?:string;footer_text?:string;correction_business_days?:number;};
+import type {HomeLayout} from './home-layout';
+export type BrandConfig={home?:HomeLayout;logo_light?:string;logo_dark?:string;favicon?:string;hero_kicker?:string;hero_title?:string;hero_body?:string;hero_cta?:string;hero_cta_href?:string;show_features?:boolean;show_testimonials?:boolean;accent?:"default"|"violet"|"green";about_title?:string;about_body?:string;about_mission_title?:string;about_mission_body?:string;footer_text?:string;correction_business_days?:number;};
 export type Design=Record<BrandKind,BrandConfig>;
 export type BannerDisplayMode="image_text"|"image_only"|"full_width_carousel";
 export type Banner={id:string;brand:BrandKind|'both';title:string;body:string;image_path:string|null;image_alt:string;display_mode:BannerDisplayMode;placement:"top"|"below_hero";link_label:string;link_href:string;sort_order:number;published:boolean;starts_on:string|null;ends_on:string|null;updated_at?:string;};
