@@ -1068,3 +1068,13 @@ html body main article.rsa-digital-criterion {
   box-shadow:none!important;
 }
 html body main .rsa-digital-total {color:var(--rsa-text)!important}
+
+.rsa-brand-dark{display:none!important}
+[data-theme="dark"] .rsa-brand-dark{display:inline-block!important}
+[data-theme="dark"] .rsa-brand-light:has(+.rsa-brand-dark){display:none!important}
+
+/* Administrative accent palette; surfaces and theme contrast remain unchanged. */
+html[data-accent="violet"] {--rsa-action:#7151a7;--rsa-link:#dbc4ff;--rsa-accent-soft:#3c3156;}
+html[data-theme="light"][data-accent="violet"] {--rsa-action:#654395;--rsa-link:#58358a;--rsa-accent-soft:#eee7f8;}
+html[data-accent="green"] {--rsa-action:#286a55;--rsa-link:#a0ebcb;--rsa-accent-soft:#25473e;}
+html[data-theme="light"][data-accent="green"] {--rsa-action:#23634d;--rsa-link:#205a46;--rsa-accent-soft:#e4f1e9;}

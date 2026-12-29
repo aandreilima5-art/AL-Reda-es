@@ -1,3 +1,4 @@
+import {getPublicDesign} from "@/lib/platform-design-server";
 import Link from "next/link";
 import MarketingNav from "@/components/marketing-nav";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -5,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const revalidate = 0;
 
 export default async function AboutPage() {
+  const {design}=await getPublicDesign();const config=design.redacao;
   const supabase = await createSupabaseServerClient();
   const { data: members } = await supabase.from("team_profiles")
     .select("id,name,role_title,responsibilities,bio,photo_path,photo_position_x,photo_position_y")
@@ -13,8 +15,8 @@ export default async function AboutPage() {
     <MarketingNav active="geral"/>
     <section className="mx-auto max-w-6xl px-6 py-20 md:py-28">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-[#9fc0cf]">Redações S.A.</p>
-      <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight sm:text-6xl">Por trás de cada trajetória, existe uma equipe.</h1>
-      <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">Conheça as pessoas que constroem a Redações S.A., suas experiências, responsabilidades e o caminho que as trouxe até aqui.</p>
+      <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight sm:text-6xl">{config.about_title||"Por trás de cada trajetória, existe uma equipe."}</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">{config.about_body||"Conheça as pessoas que constroem a Redações S.A., suas experiências, responsabilidades e o caminho que as trouxe até aqui."}</p>
     </section>
     <section className="border-y border-white/10 bg-[#101b27]">
       <div className="mx-auto max-w-6xl px-6 py-16">
@@ -41,7 +43,7 @@ export default async function AboutPage() {
         </div> : <p className="mt-8 rounded-2xl border border-dashed border-white/15 p-8 text-sm text-slate-400">Nossa equipe será apresentada aqui em breve.</p>}
       </div>
     </section>
-    <section className="mx-auto max-w-6xl px-6 py-16"><h2 className="text-2xl font-bold">Uma plataforma construída por pessoas</h2><p className="mt-4 max-w-3xl leading-7 text-slate-300">Acreditamos que a preparação ganha força quando conhecimento, acompanhamento e compromisso caminham juntos.</p><Link href="/" className="mt-8 inline-flex rounded-full bg-[#477b91] px-6 py-3 font-bold text-white">Voltar ao início</Link></section>
+    <section className="mx-auto max-w-6xl px-6 py-16"><h2 className="text-2xl font-bold">{config.about_mission_title||"Uma plataforma construída por pessoas"}</h2><p className="mt-4 max-w-3xl leading-7 text-slate-300">{config.about_mission_body||"Acreditamos que a preparação ganha força quando conhecimento, acompanhamento e compromisso caminham juntos."}</p><Link href="/" className="mt-8 inline-flex rounded-full bg-[#477b91] px-6 py-3 font-bold text-white">Voltar ao início</Link></section>
     <footer className="border-t border-white/10 px-6 py-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} Redações S.A.</footer>
   </main>;
 }

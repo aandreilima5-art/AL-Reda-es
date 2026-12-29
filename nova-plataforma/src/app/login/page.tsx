@@ -1,4 +1,6 @@
 "use client";
+import {BrandImage} from "@/components/design-provider";
+
 
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 
@@ -150,7 +152,7 @@ export default function LoginPage() {
         <div className="pointer-events-none absolute inset-0 opacity-[.08]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)", backgroundSize: "42px 42px" }} />
         <div className="relative z-10 w-full max-w-md">
           <Link href="/mentoria" className="mb-10 inline-flex items-center gap-3">
-            <img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-14 w-14 rounded-full object-contain" />
+            <BrandImage brand="mentoria" alt={APPLICATION_BRANDS.mentoria.name} className="h-14 w-14 rounded-full object-contain" />
             <span className="text-lg font-bold tracking-tight text-white">Mentoria <span className="text-[#28d6a6]">S.A.</span></span>
           </Link>
           <div className="rsa-login-form rounded-3xl border p-8 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-10">

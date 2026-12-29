@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {safeHref,heroDefaults,assetUrl,correctionBusinessDays} from '../src/lib/platform-design.ts';
+import {readFileSync} from 'node:fs';
+for(const v of ['//example.com','/\\example.com','/\t/example.com','http://example.com','javascript:alert(1)','https://user:password@example.com','data:text/html,foo'])assert.equal(safeHref(v),'',v);
+assert.equal(safeHref('/planos?curso=enem'),'/planos?curso=enem');assert.equal(safeHref('https://example.com'), 'https://example.com/');
+assert.equal(correctionBusinessDays({}),3);assert.equal(correctionBusinessDays({correction_business_days:4}),4);assert.equal(correctionBusinessDays({correction_business_days:0}),3);
+assert.equal(heroDefaults.mentoria.hero_cta_href,'/cadastro');
+process.env.NEXT_PUBLIC_SUPABASE_URL='https://example.supabase.co';assert.equal(assetUrl('banners/file.webp'),'https://example.supabase.co/storage/v1/object/public/platform-design/banners/file.webp');assert.equal(assetUrl('../file.webp'),undefined);assert.equal(assetUrl('https://evil.test/x.jpg'),undefined);
+const migration=readFileSync(new URL('../supabase/migrations/20261229110000_admin_personalization.sql',import.meta.url),'utf8');
+assert.match(migration,/platform_design_history enable row level security/);assert.match(migration,/banner_public_read[\s\S]+published and/);assert.match(migration,/platform_design_admin_insert[\s\S]+public.is_admin/);assert.match(migration,/security invoker/);console.log('Platform design: safe links, asset paths, defaults and access policies passed.');

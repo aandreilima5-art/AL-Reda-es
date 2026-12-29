@@ -1,3 +1,6 @@
+import {getPublicDesign} from "@/lib/platform-design-server";
+import {correctionBusinessDays} from "@/lib/platform-design";
+import {BrandImage} from "@/components/design-provider";
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import {getWorkspaceContext} from "@/lib/workspace-context";
@@ -69,10 +72,10 @@ function businessDaysWaiting(receivedAt: string, now: Date) {
   return days;
 }
 
-function deadlineInfo(receivedAt: string, now: Date) {
+function deadlineInfo(receivedAt: string, now: Date, days:number) {
   const elapsed = businessDaysWaiting(receivedAt, now);
-  const remaining = 3 - elapsed;
-  if (remaining <= 0) return { elapsed, remaining, label: elapsed === 3 ? "Prazo termina hoje" : `Atrasada há ${elapsed - 3} dia(s) útil(eis)`, tone: "red" as const };
+  const remaining = days - elapsed;
+  if (remaining <= 0) return { elapsed, remaining, label: elapsed === days ? "Prazo termina hoje" : `Atrasada há ${elapsed - days} dia(s) útil(eis)`, tone: "red" as const };
   if (remaining === 1) return { elapsed, remaining, label: "1 dia útil restante", tone: "yellow" as const };
   return { elapsed, remaining, label: `${remaining} dias úteis restantes`, tone: "green" as const };
 }
@@ -90,6 +93,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
   const correctorAccess={is_available:access.correctorAvailable};
   const accompanimentAccess={is_enabled:access.monitor};
 
+  const {design}=await getPublicDesign();const deadlineDays=correctionBusinessDays(design.redacao);
   const now = new Date();
   const rangeStart = new Date(now);
   rangeStart.setHours(0, 0, 0, 0);
@@ -135,7 +139,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
       <header className="border-b border-[#e1e7df] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link href="/corrector" className="flex items-center gap-3">
-            <img src={APPLICATION_BRANDS.redacao.logoSrc} alt={APPLICATION_BRANDS.redacao.name} className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
+            <BrandImage brand="redacao" alt={APPLICATION_BRANDS.redacao.name} className="h-10 w-10 rounded-full object-contain ring-1 ring-white/20" />
             <span className="text-sm font-semibold text-[#174638]">Painel do corretor</span>
           </Link>
           <ProfessionalAreaSwitcher current="redacao" />
@@ -182,14 +186,14 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
 
         <section id="fila-geral" className="mt-7 scroll-mt-6 rounded-2xl border border-[#dce5dc] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="text-xl font-semibold text-[#174638]">Fila geral de correções</h2><p className="mt-1 text-sm text-[#68756d]">Redações mais antigas primeiro · Prazo de 3 dias úteis</p></div>
+            <div><h2 className="text-xl font-semibold text-[#174638]">Fila geral de correções</h2><p className="mt-1 text-sm text-[#68756d]">Redações mais antigas primeiro · Prazo de {deadlineDays} dia(s) útil(eis)</p></div>
             <span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{queueError?"—":queueTotal} disponível(is)</span>
           </div>
           {params.queue==="unavailable"&&<p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Não foi possível assumir a redação. Ela pode já ter sido assumida por outro corretor ou seu perfil pode estar indisponível.</p>}
           {!correctorAccess.is_available&&<p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Seu perfil está indisponível para assumir novas redações. Você ainda pode concluir as que já assumiu.</p>}
           {queueError?<p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a fila geral. Atualize a página.</p>:queue.length===0?<p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] p-5 text-sm text-[#68756d]">Nenhuma redação disponível no momento.</p>:
           <div className="mt-4 divide-y divide-[#e1e7df]">{queue.map(item=>{
-            const deadline=deadlineInfo(item.submitted_at,now);
+            const deadline=deadlineInfo(item.submitted_at,now,deadlineDays);
             const tone=deadline.tone==="red"?"bg-red-50 text-red-800":deadline.tone==="yellow"?"bg-amber-50 text-amber-800":"bg-emerald-50 text-emerald-800";
             return <article key={item.essay_id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold text-[#174638]">{item.title}</h3><p className="mt-1 text-sm font-medium text-[#315e49]">Aluno: {senderNames.get(item.essay_id)||"Nome indisponível"}</p><p className="mt-1 text-xs text-[#68756d]">{item.course_title||"Redação avulsa"} · {dateLabel(item.submitted_at)}</p></div>
@@ -248,7 +252,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
 
         <section id="fila-correcoes" className="mt-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><h2 className="text-xl font-semibold text-[#174638]">Minhas correções</h2><p className="mt-1 text-sm text-[#68756d]">Ordenada automaticamente: redações mais antigas primeiro. Prazo máximo: 3 dias úteis.</p></div>
+            <div><h2 className="text-xl font-semibold text-[#174638]">Minhas correções</h2><p className="mt-1 text-sm text-[#68756d]">Ordenada automaticamente: redações mais antigas primeiro. Prazo máximo: {deadlineDays} dia(s) útil(eis).</p></div>
             <span className="rounded-full bg-[#e7f1e9] px-3 py-1 text-xs font-semibold text-[#315e49]">{assignments.length} pendente(s)</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#68756d]">
@@ -260,7 +264,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
             assignments.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-[#cbd8cd] bg-white p-8 text-sm text-[#68756d]">Você ainda não tem redações atribuídas. Assuma uma na fila geral acima.</p> :
             <div className="mt-4 space-y-3">{assignments.map(assignment => {
               const receivedAt = assignment.essays!.submitted_at || assignment.assigned_at;
-              const deadline = deadlineInfo(receivedAt, now);
+              const deadline = deadlineInfo(receivedAt, now,deadlineDays);
               const toneClass = deadline.tone === "red"
                 ? "border-red-200 bg-red-50 text-red-800"
                 : deadline.tone === "yellow"

@@ -1,3 +1,5 @@
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {OutcomeBar,RankedBars,chartPanel} from "@/components/analytics/performance";
 import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,6 +17,9 @@ export default async function AdminAccompanimentPage({ searchParams }: { searchP
     supabase.from("accompaniment_monitor_profiles").select("profile_id,is_enabled,profiles!accompaniment_monitor_profiles_profile_id_fkey(full_name)"),
     searchParams
   ]);
+  const admin=createSupabaseAdminClient();
+  const [cards,diagnostics,requests,recent]=await Promise.all([admin.from("simulado_auto_submissions").select("id",{count:"exact",head:true}),admin.from("simulado_diagnostics").select("booking_id",{count:"exact",head:true}),admin.from("simulado_sheet_requests").select("id",{count:"exact",head:true}).eq("status","pending"),admin.from("simulado_auto_submissions").select("exam_title,question_count,correct_count,wrong_count,blank_count,annulled_count").order("created_at",{ascending:false}).limit(100)]);
+  const validRecent=(recent.data||[]).filter(r=>r.question_count>r.annulled_count);const recentCounts=validRecent.reduce((n,r)=>({correct:n.correct+r.correct_count,wrong:n.wrong+r.wrong_count,blank:n.blank+r.blank_count}),{correct:0,wrong:0,blank:0});const exams=new Map<string,number>();for(const r of validRecent)exams.set(r.exam_title,(exams.get(r.exam_title)||0)+1);
   const active = new Set((monitors || []).filter((m:any) => m.is_enabled).map((m:any) => m.profile_id));
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href="/admin" className="text-sm font-semibold text-[#174638]">← Painel administrativo</Link><Link href="/acompanhamento-monitor/provas" className="rounded-lg bg-[#174638] px-4 py-2 text-sm font-semibold text-white">Banco de provas</Link><Link href="/acompanhamento-monitor/conferencias" className="text-sm text-[#547365]">Conferências automáticas</Link><Link href="/admin/planos" className="text-sm text-[#547365]">Planos e créditos</Link></div></header>
@@ -22,6 +27,7 @@ export default async function AdminAccompanimentPage({ searchParams }: { searchP
       <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Equipe de simulados</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitores de acompanhamento</h1>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Promova contas existentes para monitor de acompanhamento de simulados. Essa função é independente de corretor de redação, monitoria de redação e mentor; uma mesma conta pode acumular funções.</p>
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Conferências registradas",cards.error?"—":cards.count??0],["Diagnósticos registrados",diagnostics.error?"—":diagnostics.count??0],["Cartões pendentes",requests.error?"—":requests.count??0],["Monitores habilitados",active.size]].map(([label,value])=><div key={label} className={chartPanel}><p className="text-xs text-[var(--rsa-muted)]">{label}</p><strong className="mt-2 block text-2xl tabular-nums">{value}</strong></div>)}</div>{!recent.error&&<div className="mt-4 grid gap-3 lg:grid-cols-2"><section className={chartPanel}><h2 className="mb-3 font-semibold">Desempenho coletivo recente</h2><OutcomeBar label={`Questões válidas · ${validRecent.length} conferências`} parts={[{label:"Acertos",value:recentCounts.correct,color:"success"},{label:"Erros",value:recentCounts.wrong,color:"danger"},{label:"Brancos",value:recentCounts.blank,color:"warn"}]}/><p className="mt-3 text-xs text-[var(--rsa-muted)]">Até 100 cartões mais recentes. Inclui repetições; não é TRI nem média por aluno.</p></section><section className={chartPanel}><h2 className="mb-3 font-semibold">Provas mais conferidas nessa amostra</h2><RankedBars rows={[...exams].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([label,value])=>({label,value}))}/></section></div>}
       {params.saved === "1" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Permissão atualizada.</p> : null}
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
         <h2 className="text-lg font-semibold text-[#174638]">Promover uma conta</h2>

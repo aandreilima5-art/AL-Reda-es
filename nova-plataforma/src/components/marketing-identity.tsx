@@ -1,4 +1,5 @@
 "use client";
+import {BrandImage} from "./design-provider";
 import Link from "next/link";
 import {APPLICATION_BRANDS,type BrandKind} from "@/lib/application-brand";
 import {usePlansBrand} from "./plans-brand-context";
@@ -8,7 +9,7 @@ export default function MarketingIdentity({active,generalHref="/mentoria"}:{acti
  const href=selection==="redacao"?"/":selection==="mentoria"?"/mentoria":generalHref;
  return <>
   <Link href={href} className="flex shrink-0 flex-col items-center justify-center gap-0.5 sm:flex-row sm:gap-3" aria-label={brand.name+" — início"} data-brand={brand.kind}>
-   <img src={brand.logoSrc} alt="" className="h-8 w-8 rounded-full object-contain sm:h-10 sm:w-10"/>
+   <BrandImage brand={brand.kind} alt="" className="h-8 w-8 rounded-full object-contain sm:h-10 sm:w-10"/>
    <span className="whitespace-nowrap text-[10px] font-bold tracking-tight sm:text-sm sm:tracking-wide">{brand.name}</span>
   </Link>
   <div className="rsa-brand-switch flex items-center gap-1 rounded-full border p-1">

@@ -1,3 +1,4 @@
+import {BrandImage} from "@/components/design-provider";
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import MonitoringCriterionResults from "@/components/pedagogy/monitoring-criterion-results";
@@ -27,7 +28,8 @@ const sectionTitle="text-lg font-bold tracking-tight sm:text-xl";
 const performanceCard="rsa-student-performance-card flex min-w-0 flex-col rounded-2xl border p-4 sm:p-5";
 const detailsLink="rsa-dashboard-performance-link mt-auto inline-flex items-center gap-1 pt-4 text-xs font-semibold hover:underline";
 function Score({score,max=1000}:{score:number|string|null;max?:number|string|null}){
- return <div className="mt-3 flex items-baseline gap-2"><span className="text-4xl font-black tracking-tight tabular-nums sm:text-5xl text-white">{score??"—"}</span>{score!==null&&score!==undefined&&<span className="text-xs font-semibold">/ {max??1000}</span>}</div>;
+ const scoreValue=Number(score),maxValue=Number(max);const pct=score!==null&&score!==undefined&&Number.isFinite(scoreValue)&&maxValue>0?Math.min(100,Math.max(0,Math.round(scoreValue/maxValue*100))):null;
+ return <div><div className="mt-3 flex items-baseline gap-2"><span className="text-4xl font-black tracking-tight tabular-nums sm:text-5xl text-white">{score??"—"}</span>{score!==null&&score!==undefined&&<span className="text-xs font-semibold">/ {max??1000}</span>}</div>{pct!==null&&<div className="mt-3"><div className="h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-white/85" style={{width:pct+"%"}}/></div><p className="mt-1 text-xs font-semibold">{pct}% da nota máxima</p></div>}</div>;
 }
 function GoalRow({goal}:{goal:Goal}){
  const completed=goal.status==="completed";
@@ -59,7 +61,7 @@ export default function StudentDashboardView(props:StudentDashboardProps){
  ];
  const essayTitle=Array.isArray(essay?.essays)?essay.essays[0]?.title:essay?.essays?.title;
  return <main className="rsa-student-dashboard min-h-screen">
-  <header className="border-b"><div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-7"><Link href="/student" className="flex min-w-0 items-center gap-2"><img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-8 w-8 shrink-0 rounded-lg object-contain"/><span className="truncate text-sm font-semibold">Área do aluno</span></Link><Link href="/student/notificacoes" className="rsa-dashboard-notifications inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold" aria-label={`Notificações${unreadNotifications?" ("+unreadNotifications+" não lidas)":""}`}><Bell size={17}/><span className="hidden sm:inline">Notificações</span>{(unreadNotifications||0)>0&&<span className="rsa-dashboard-badge rounded-full px-1.5 py-0.5 text-[10px] font-bold">{unreadNotifications}</span>}</Link></div></header>
+  <header className="border-b"><div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-7"><Link href="/student" className="flex min-w-0 items-center gap-2"><BrandImage brand="mentoria" alt={APPLICATION_BRANDS.mentoria.name} className="h-8 w-8 shrink-0 rounded-lg object-contain"/><span className="truncate text-sm font-semibold">Área do aluno</span></Link><Link href="/student/notificacoes" className="rsa-dashboard-notifications inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold" aria-label={`Notificações${unreadNotifications?" ("+unreadNotifications+" não lidas)":""}`}><Bell size={17}/><span className="hidden sm:inline">Notificações</span>{(unreadNotifications||0)>0&&<span className="rsa-dashboard-badge rounded-full px-1.5 py-0.5 text-[10px] font-bold">{unreadNotifications}</span>}</Link></div></header>
   <div className="mx-auto max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-7 sm:pt-8">
    <div className="flex flex-wrap items-end justify-between gap-3">
     <div className="min-w-0"><h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">Olá, {name}.</h1><p className="rsa-dashboard-muted mt-1 text-sm">Acompanhe seus estudos e continue de onde parou.</p></div>

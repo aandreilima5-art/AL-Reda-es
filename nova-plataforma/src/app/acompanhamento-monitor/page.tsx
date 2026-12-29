@@ -1,3 +1,4 @@
+import {OutcomeBar,chartPanel} from "@/components/analytics/performance";
 import Link from "next/link";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Clock3, FileText, History, ListChecks, Search, Video } from "lucide-react";
@@ -130,6 +131,7 @@ export default async function AccompanimentMonitorPage({searchParams}: {searchPa
           {label:"Concluídos", value:completed.length, icon:ClipboardCheck},
         ].map(({label,value,icon:Icon})=><div key={label} className="rsa-work-panel flex items-center gap-3 rounded-2xl border p-4"><span className="rsa-study-item grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Icon size={20}/></span><div><p className="text-xs font-medium text-[var(--rsa-muted)]">{label}</p><p className="mt-0.5 text-2xl font-bold tabular-nums">{value}</p></div></div>)}
       </div>}
+      {!loadError&&<section className={chartPanel}><h2 className="mb-3 font-semibold">Fluxo dos meus atendimentos</h2><OutcomeBar label="Distribuição por situação" parts={[{label:"Próximos",value:upcoming.length,color:"action"},{label:"Registros pendentes",value:pending.length,color:"warn"},{label:"Concluídos",value:completed.length,color:"success"},{label:"Cancelados",value:history.filter(b=>b.status==="cancelled").length,color:"muted"}]}/><p className="mt-3 text-xs text-[var(--rsa-muted)]">{sheetCount===null?"Contagem de cartões indisponível":`${sheetCount} cartão(ões) pendentes na fila compartilhada de conferência.`}</p></section>}
       <nav aria-label="Seções de monitoria" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-1">
         {([{id:"atendimentos",label:"Atendimentos",icon:ListChecks},{id:"agenda",label:"Agenda",icon:CalendarDays},{id:"historico",label:"Histórico",icon:History}] as const).map(({id,label,icon:Icon})=><Link key={id} href={href({tab:id === "atendimentos" ? undefined : id})} aria-current={tab===id?"page":undefined} className={"flex min-w-[100px] flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold "+(tab===id?"rsa-action":"text-[var(--rsa-muted)] hover:bg-[var(--rsa-accent-soft)]")}><Icon size={17}/>{label}</Link>)}
       </nav>

@@ -1,3 +1,6 @@
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {chartPanel} from "@/components/analytics/performance";
+import {BrandImage} from "@/components/design-provider";
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,6 +15,8 @@ export default async function AdminDashboardPage() {
 
   const access=await getWorkspaceContext(user.id);
   if(!access.hasProfile||access.role!=="admin")redirect("/");
+  const db=createSupabaseAdminClient();
+  const totals=await Promise.all([db.from("profiles").select("id",{head:true,count:"exact"}).eq("role","student"),db.from("qb_questions").select("id",{head:true,count:"exact"}).eq("status","published"),db.from("simulado_auto_submissions").select("id",{head:true,count:"exact"}),db.from("essay_corrections").select("id",{head:true,count:"exact"}).eq("status","completed")]);
   const displayName=access.name?.trim()||"Administrador";
 
   const groups = [
@@ -32,6 +37,7 @@ export default async function AdminDashboardPage() {
       title: "O que os alunos veem",
       description: "Mantenha a plataforma atualizada e fortaleça a experiência dos estudantes.",
       items: [
+        { title: "Personalização e configurações", description: "Edite monogramas, capas públicas, banners, textos e outras configurações.", href: "/admin/personalizacao", icon: "⚙", accent: "violet" },
         { title: "Temas e avisos", description: "Publique temas semanais e comunicados para as turmas.", href: "/admin/conteudo", icon: "✦", accent: "mint" },
         { title: "Central de atendimento", description: "Setores, responsáveis, solicitações e registros do WhatsApp.", href: "/admin/atendimento", icon: "◎", accent: "mint" },
         { title: "Notificações", description: "Configure e-mails, avisos internos e consulte o histórico de envios.", href: "/admin/notificacoes", icon: "♧", accent: "blue" },
@@ -89,7 +95,7 @@ export default async function AdminDashboardPage() {
       <header className="relative z-[9990] border-b border-white/[.08] bg-[#0b2033]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <Link href="/admin" className="flex items-center gap-3">
-            <img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-10 w-10 rounded-xl object-contain ring-1 ring-white/10" />
+            <BrandImage brand="mentoria" alt={APPLICATION_BRANDS.mentoria.name} className="h-10 w-10 rounded-xl object-contain ring-1 ring-white/10" />
             <div>
               <span className="block rsa-brand text-sm font-bold tracking-tight">{APPLICATION_BRANDS.mentoria.name}</span>
               <span className="block text-[10px] font-semibold uppercase tracking-[.18em] text-[#69f0c4]">Central administrativa</span>
@@ -107,6 +113,7 @@ export default async function AdminDashboardPage() {
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Olá, {displayName}.</h1>
           <p className="mt-2 text-sm">Central administrativa da Mentoria S.A.</p>
         </section>
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{["Perfis de alunos","Questões publicadas","Conferências de gabarito","Redações corrigidas"].map((label,i)=><div key={label} className={chartPanel}><p className="text-xs text-[var(--rsa-muted)]">{label}</p><strong className="mt-2 block text-2xl tabular-nums">{totals[i].error?"—":(totals[i].count??0).toLocaleString("pt-BR")}</strong></div>)}</div>
         <div className="mt-10 space-y-10">
           {groups.map((group) => (
             <section key={group.title}>
