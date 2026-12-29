@@ -1,18 +1,19 @@
 import Link from 'next/link';
-import {redirect} from 'next/navigation';
-import {createSupabaseServerClient,getRequestUser} from '@/lib/supabase/server';
-import {getRequestRoleProfile} from '@/lib/workspace-context';
+import {getEditorAdmin} from '@/lib/platform-design-admin';
 import {getPublicDesign} from '@/lib/platform-design-server';
 import {getPublicTestimonials} from '@/lib/public-content';
 import {initialHome,normalizeHome} from '@/lib/home-layout';
 import type {BrandConfig} from '@/lib/platform-design';
 import HomeEditor from './editor';
 
+// Never cache a session or permission failure as the editor's public HTML.
+export const dynamic='force-dynamic';
+
 export default async function HomeEditorPage({searchParams}:{searchParams:Promise<{marca?:string}>}){
- const user=await getRequestUser();if(!user)redirect('/login');
- const role=await getRequestRoleProfile(user.id);if(role?.role!=='admin')redirect('/');
  const params=await searchParams,brand=params.marca==='mentoria'?'mentoria':'redacao';
- const db=await createSupabaseServerClient();
+ const admin=await getEditorAdmin();
+ if(admin.status!==200)return <main className="mx-auto max-w-4xl space-y-4 p-8"><h1 className="text-2xl font-bold">Editor da página inicial</h1><p role="alert">{admin.error}</p><div className="flex flex-wrap gap-4"><Link href="/login" target="_blank" rel="noreferrer" className="text-[var(--rsa-link)] underline">Abrir login em outra aba</Link><a href={'/admin/personalizacao/pagina-inicial?marca='+brand} className="text-[var(--rsa-link)] underline">Tentar novamente</a></div></main>;
+ const db=admin.db;
  const [{data,error},{banners},reviews,homeMedia,bannerMedia]=await Promise.all([db.from('platform_brand_content').select('config').eq('brand',brand).single(),getPublicDesign(),getPublicTestimonials(),db.storage.from('platform-design').list('home/'+brand,{limit:1000}),db.storage.from('platform-design').list('banners',{limit:1000})]);
  if(error||!data)return <main className="mx-auto max-w-4xl p-8"><Link href="/admin/personalizacao">← Personalização</Link><p className="mt-5" role="alert">Não foi possível carregar a página. Tente novamente antes de editar.</p></main>;
  const config:BrandConfig=data.config||{};

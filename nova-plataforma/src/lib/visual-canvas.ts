@@ -30,7 +30,7 @@ export function createElement(kind:ElementType,id:string):CanvasElement{
 }
 export function createSlide(id:string):CanvasSlide{return {id,name:'Slide',background:'#103d49',backgroundImage:'',backgroundFit:'cover',backgroundOpacity:100,overlay:'#000000',overlayOpacity:0,elements:[]};}
 export function createCanvas():VisualCanvas{return {heights:{desktop:480,tablet:420,mobile:480},slides:[createSlide('slide-1')],autoplay:true,interval:6,arrows:true,dots:true,transition:'fade',loop:true};}
-export function normalizeCanvas(value:unknown,strict=false):VisualCanvas{
+export function normalizeCanvas(value:unknown,strict=false,draft=false):VisualCanvas{
  const r=record(value),d=createCanvas(),heights=record(r.heights);
  const slides=Array.isArray(r.slides)?r.slides:[];
  if(strict&&(!slides.length||slides.length>12))throw new Error('Crie de 1 a 12 slides por seção visual.');
@@ -48,7 +48,7 @@ export function normalizeCanvas(value:unknown,strict=false):VisualCanvas{
    const positions={} as Record<Device,Geometry>;
    for(const device of DEVICES){const g=record(geometry[device]),b=base.geometry[device];positions[device]=clampGeometry({x:num(g.x,0,100,b.x),y:num(g.y,0,100,b.y),w:num(g.w,2,100,b.w),h:num(g.h,2,100,b.h),fontSize:num(g.fontSize,8,160,b.fontSize),hidden:g.hidden===true});}
    const weight=Number(e.weight);
-   elements.push({...base,name:txt(e.name,80)||base.name,text:txt(e.text,3000),image:image(e.image,strict),alt:txt(e.alt,180),href:safe,geometry:positions,opacity:num(e.opacity,0,100,100),rotation:num(e.rotation,-180,180,0),radius:num(e.radius,0,300,base.radius),fill:canvasColor(e.fill,base.fill),color:canvasColor(e.color,base.color),borderColor:canvasColor(e.borderColor,base.borderColor),borderWidth:num(e.borderWidth,0,20,0),shadow:e.shadow===true,fit:pick(e.fit,['contain','cover','fill'],base.fit),focalX:num(e.focalX,0,100,50),focalY:num(e.focalY,0,100,50),weight:([400,500,600,700,800,900].includes(weight)?weight:base.weight) as CanvasElement['weight'],align:pick(e.align,['left','center','right'],base.align),font:pick(e.font,['inherit','sans','serif','rounded'],'inherit'),italic:e.italic===true,lineHeight:num(e.lineHeight,.8,2.5,1.2),letterSpacing:num(e.letterSpacing,-3,15,0)});
+   elements.push({...base,name:txt(e.name,80)||base.name,text:txt(e.text,3000),image:image(e.image,strict),alt:txt(e.alt,180),href:draft&&!strict?href:safe,geometry:positions,opacity:num(e.opacity,0,100,100),rotation:num(e.rotation,-180,180,0),radius:num(e.radius,0,300,base.radius),fill:canvasColor(e.fill,base.fill),color:canvasColor(e.color,base.color),borderColor:canvasColor(e.borderColor,base.borderColor),borderWidth:num(e.borderWidth,0,20,0),shadow:e.shadow===true,fit:pick(e.fit,['contain','cover','fill'],base.fit),focalX:num(e.focalX,0,100,50),focalY:num(e.focalY,0,100,50),weight:([400,500,600,700,800,900].includes(weight)?weight:base.weight) as CanvasElement['weight'],align:pick(e.align,['left','center','right'],base.align),font:pick(e.font,['inherit','sans','serif','rounded'],'inherit'),italic:e.italic===true,lineHeight:num(e.lineHeight,.8,2.5,1.2),letterSpacing:num(e.letterSpacing,-3,15,0)});
   }
   result.push({id,name:txt(s.name,80)||'Slide',background:canvasColor(s.background,'#103d49'),backgroundImage:image(s.backgroundImage,strict),backgroundFit:pick(s.backgroundFit,['cover','contain'],'cover'),backgroundOpacity:num(s.backgroundOpacity,0,100,100),overlay:canvasColor(s.overlay,'#000000'),overlayOpacity:num(s.overlayOpacity,0,100,0),elements});
  }

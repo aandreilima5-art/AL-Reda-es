@@ -4,20 +4,14 @@ import {redirect} from 'next/navigation';
 import {createSupabaseServerClient,getRequestUser} from '@/lib/supabase/server';
 import {safeHref,type BrandConfig,type Banner} from '@/lib/platform-design';
 import {initialHome,normalizeHome} from '@/lib/home-layout';
+import {getEditorAdmin} from '@/lib/platform-design-admin';
+import {uploadDesignImage as upload} from '@/lib/platform-design-upload';
 const root='/admin/personalizacao';
 async function requireAdmin(){const user=await getRequestUser();if(!user)redirect('/login');const db=await createSupabaseServerClient();const {data}=await db.from('profiles').select('role').eq('id',user.id).single();if(data?.role!=='admin')redirect('/');return db;}
 const str=(f:FormData,key:string,max:number)=>String(f.get(key)||'').trim().slice(0,max);
 const uuid=(value:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const fail=(message:string)=>redirect(root+'?erro='+encodeURIComponent(message));
 function done(){revalidateTag('platform-public-design');revalidatePath('/','layout');redirect(root+'?saved=1');}
-async function upload(db:Awaited<ReturnType<typeof requireAdmin>>,file:FormDataEntryValue|null,dir:string):Promise<string|undefined>{
- if(!(file instanceof File)||!file.size)return;
- if(file.size>4*1024*1024)throw new Error('Use imagens de até 4 MB.');
- const bytes=new Uint8Array(await file.slice(0,16).arrayBuffer());
- const png=bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71;const jpg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;const webp=String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP';
- const ext=png?'png':jpg?'jpg':webp?'webp':null;if(!ext)throw new Error('Envie uma imagem PNG, JPG ou WebP válida.');
- const path=dir+'/'+crypto.randomUUID()+'.'+ext;const {error}=await db.storage.from('platform-design').upload(path,file,{contentType:ext==='jpg'?'image/jpeg':'image/'+ext,cacheControl:'3600',upsert:false});if(error)throw new Error('Não foi possível enviar a imagem.');return path;
-}
 export async function saveBrand(form:FormData){
  const db=await requireAdmin(),brand=str(form,'brand',20);if(brand!=='redacao'&&brand!=='mentoria')fail('Marca inválida.');
  const {data,error}=await db.from('platform_brand_content').select('config,updated_at').eq('brand',brand).single();if(error||!data)fail('Não foi possível carregar a configuração.');
@@ -49,7 +43,8 @@ export async function restoreDesign(form:FormData){const db=await requireAdmin()
 
 // Only the published home object is public; edits remain local in the editor until saved.
 export async function saveHomeLayout(form:FormData){
- const db=await requireAdmin(),brand=str(form,'brand',20);
+ const admin=await getEditorAdmin();if(admin.status!==200)return {error:admin.error};
+ const db=admin.db,brand=str(form,'brand',20);
  if(brand!=='redacao'&&brand!=='mentoria')return {error:'Marca inválida.'};
  const raw=form.get('layout');if(typeof raw!=='string'||raw.length>1500000)return {error:'Configuração inválida ou muito grande.'};
  const {data,error}=await db.from('platform_brand_content').select('config,updated_at').eq('brand',brand).single();
@@ -66,7 +61,8 @@ export async function saveHomeLayout(form:FormData){
  }catch(e){return {error:e instanceof Error?e.message:'Não foi possível publicar a página.'};}
 }
 export async function uploadHomeAsset(form:FormData){
- const db=await requireAdmin(),brand=str(form,'brand',20);
+ const admin=await getEditorAdmin();if(admin.status!==200)return {error:admin.error};
+ const db=admin.db,brand=str(form,'brand',20);
  if(brand!=='redacao'&&brand!=='mentoria')return {error:'Marca inválida.'};
  try{const path=await upload(db,form.get('image'),'home/'+brand);return path?{path}:{error:'Escolha uma imagem válida.'};}catch(e){return {error:e instanceof Error?e.message:'Falha ao enviar imagem.'};}
 }
