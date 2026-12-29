@@ -22,7 +22,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
   if(!catalog.admin&&!(Array.isArray(scopes)&&scopes.includes("mentorship")))notFound();
   const {data:profile}=await s.rpc("get_pedagogical_profile",{target_student:target});if(!profile?.student)notFound();studentName=profile.student.name||"Aluno";
  }
- const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],["diagnosticos","Alertas pedagógicos"],...(monitor?[["relatos","Erros reportados"]]:[]),...(catalog.admin?[["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
+ const tabs=[["questoes","Questões"],["nova","Cadastrar"],["importar","Importar"],["diagnosticos","Alertas pedagógicos"],...(monitor?[["relatos","Erros reportados"]]:[]),...(catalog.admin?[["incluidas","Provas incluídas"],["assuntos","Disciplinas e assuntos"]]:[]),...(catalog.admin||target?[["provas",target?"Listas direcionadas":"Provas e simulados"]]:[])];
  const current=target?"provas":tabs.some(t=>t[0]===p.tab)?p.tab!:"questoes";
  const status=Object.hasOwn(statusLabels,p.status||"")?p.status!:"all";
  const offset=Math.max(0,Math.min(100000,(Math.floor(Number(p.page)||1)-1)*30));
@@ -44,6 +44,7 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
  const reportStatus=["open","closed","all"].includes(p.status||"")?p.status!:"open";
  const reports=current==="relatos"?await s.rpc("qb_report_inbox",{p_status:reportStatus,p_offset:offset}):{data:null,error:null};
  const reportRows=await attachImages(s,(reports.data?.rows||[]) as ReportRow[]);
+ const inventory=current==="incluidas"&&catalog.admin?await s.rpc("qb_included_exams"):{data:[],error:null};
  const examRows=current==="provas"?await s.rpc("qb_list_exams",target?{p_student:target}:{}):{data:[],error:null};
  const published=current==="provas"?await s.rpc("qb_questions_page",{p_filters:{},p_offset:0}):{data:[],error:null};
  return <main className="min-h-screen px-4 py-8 sm:px-8"><div className="mx-auto max-w-6xl space-y-5">
@@ -65,3 +66,38 @@ export default async function StaffQuestionBank({searchParams,adminRoute=false}:
 
 
 
+
+type IncludedExam={board:string|null;exam_name:string;exam_year:number|null;day:string|null;booklet:string|null;exam_type:string|null;total:number;published:number;suspended:number};
+
+function IncludedExams({rows,error}:{rows:IncludedExam[];error:boolean}){
+ if(error)return <section className={panel}><p role="alert" className="text-sm text-[var(--rsa-danger)]">Não foi possível carregar as provas incluídas. Atualize a página para tentar novamente.</p></section>;
+ const total=rows.reduce((n,r)=>n+r.total,0);
+ const available=rows.reduce((n,r)=>n+r.published,0);
+ const groups=new Map<string,IncludedExam[]>();
+ for(const r of rows){const board=r.board?.trim()||"Banca não informada";const group=groups.get(board)||[];group.push(r);groups.set(board,group);}
+ const number=(n:number)=>n.toLocaleString("pt-BR");
+ return <div className="space-y-4">
+  <section className={panel}>
+   <h2 className="text-lg font-semibold">Provas já incluídas no banco de questões</h2>
+   <p className="mt-1 text-sm text-[var(--rsa-muted)]">Atualizado automaticamente conforme as questões são cadastradas, importadas ou têm seu status alterado.</p>
+   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+    {[["Provas / cadernos",rows.length],["Questões cadastradas",total],["Questões publicadas",available]].map(([label,value])=><div key={label} className="rounded-xl border border-[var(--rsa-line)] p-3"><p className="text-xs text-[var(--rsa-muted)]">{label}</p><p className="mt-1 text-2xl font-bold tabular-nums">{number(Number(value))}</p></div>)}
+   </div>
+   <p className="mt-3 text-xs text-[var(--rsa-muted)]">As quantidades representam os registros do banco, incluindo versões de idiomas. Questões anuladas e arquivadas não são contabilizadas. O total não certifica que a prova está completa.</p>
+  </section>
+  {!rows.length&&<section className={panel}><p className="text-sm">Nenhuma prova com identificação cadastrada no banco.</p></section>}
+  {Array.from(groups.entries()).map(([board,exams])=><section key={board} className={panel}>
+   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{board}</h3><span className="text-xs text-[var(--rsa-muted)]">{number(exams.length)} provas / cadernos · {number(exams.reduce((n,r)=>n+r.total,0))} questões</span></div>
+   <div className="mt-2 divide-y divide-[var(--rsa-line)]">
+    {exams.map(r=>{
+     const details=[r.day?r.day+"º dia":null,r.booklet?"Caderno "+r.booklet:null,r.exam_type?"Tipo "+r.exam_type:null].filter(Boolean);
+     const other=r.total-r.published-r.suspended;
+     return <div className="flex flex-wrap items-center justify-between gap-3 py-3" key={JSON.stringify([r.exam_name,r.exam_year,r.day,r.booklet,r.exam_type])}>
+      <div><p className="font-medium">{r.exam_name}{r.exam_year?" · "+r.exam_year:""}</p><p className="mt-1 text-xs text-[var(--rsa-muted)]">{details.length?details.join(" · "):"Caderno/tipo não informado"}</p></div>
+      <div className="text-right text-sm tabular-nums"><strong>{number(r.total)} questões</strong><p className="text-xs text-[var(--rsa-muted)]">{number(r.published)} publicadas{r.suspended?" · "+number(r.suspended)+" suspensas":""}{other?" · "+number(other)+" não publicadas":""}</p></div>
+     </div>;
+    })}
+   </div>
+  </section>)}
+ </div>;
+}
