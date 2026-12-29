@@ -22,4 +22,14 @@ assert.equal((await pg.query(`select count(*)::int n from public.platform_home_b
 assert.equal((await pg.query(`update public.platform_brand_content set config='{}' returning brand`)).rows.length,0);
 assert.equal((await pg.query(`select count(*)::int n from public.platform_design_history`)).rows[0].n,0);
 await assert.rejects(pg.query(`insert into storage.objects(bucket_id) values('platform-design')`));
+await pg.exec('reset role');
+await pg.exec(readFileSync(new URL('../supabase/migrations/20261229113000_banner_image_only.sql',import.meta.url),'utf8'));
+assert.deepEqual((await pg.query('select distinct display_mode from public.platform_home_banners')).rows,[{display_mode:'image_text'}]);
+await pg.exec(`set role authenticated;select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false)`);
+await assert.rejects(pg.query(`update public.platform_home_banners set display_mode='image_only' where title='Público'`));
+await assert.rejects(pg.query(`update public.platform_home_banners set display_mode='invalid' where title='Público'`));
+await pg.exec(`update public.platform_home_banners set image_path='banners/aprovados.webp',display_mode='image_only' where title='Público'`);
+assert.deepEqual((await pg.query(`select snapshot->>'display_mode' mode from public.platform_design_history where snapshot->>'title'='Público'`)).rows,[{mode:'image_text'}]);
+await pg.exec('reset role;set role anon');
+assert.deepEqual((await pg.query('select title,display_mode,image_path from public.platform_home_banners')).rows,[{title:'Público',display_mode:'image_only',image_path:'banners/aprovados.webp'}]);
 await pg.close();console.log('Personalization SQL: public publication windows, authenticated non-admin restrictions, admin edits, history, storage authorization passed.');

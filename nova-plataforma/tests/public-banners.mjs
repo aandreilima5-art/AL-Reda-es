@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import ts from 'typescript';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+
+const require=createRequire(import.meta.url);
+process.env.NEXT_PUBLIC_SUPABASE_URL='https://example.invalid';
+const compile=(path,resolve=require)=>{
+ const source=readFileSync(new URL(path,import.meta.url),'utf8');
+ const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
+ const module={exports:{}};
+ new Function('require','module','exports',code)(resolve,module,module.exports);
+ return module.exports;
+};
+const design=compile('../src/lib/platform-design.ts');
+const PublicBanners=compile('../src/components/public-banners.tsx',id=>id==='@/lib/platform-design'?design:require(id)).default;
+const banner={id:'test',brand:'mentoria',title:'Título interno',body:'Texto visível',image_path:'banners/aprovados.webp',image_alt:'Aprovados',placement:'top',link_label:'Botão',link_href:'/cadastro',sort_order:0,published:true,starts_on:null,ends_on:null};
+const render=(b)=>renderToStaticMarkup(React.createElement(PublicBanners,{brand:'mentoria',banners:[{...banner,...b}]}));
+const photo=render({display_mode:'image_only'});
+assert.match(photo,/<img[^>]*class="block h-auto w-full"/);
+assert.match(photo,/alt="Aprovados"/);
+assert.doesNotMatch(photo,/Título interno|Texto visível|Botão|grid-cols|object-contain|<h2|<a href=/);
+const mixed=render({display_mode:'image_text'});
+assert.match(mixed,/<h2[^>]*>Título interno<\/h2>/);
+assert.match(mixed,/Texto visível/);
+assert.match(mixed,/<a href="\/cadastro"/);
+assert.equal(render({display_mode:'image_only',image_path:null}),'');
+assert.match(render({image_path:null}),/Título interno/);
+console.log('Banner layouts: full image without text, original layout intact, no empty image banner.');
