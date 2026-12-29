@@ -11,15 +11,16 @@ const text=(name:string,label:string,value:string,max:number)=><label className=
 
 export default function BannerForm({banner}:{banner?:Banner}){
  const [mode,setMode]=useState<BannerDisplayMode>(banner?.display_mode||'image_text');
- const imageOnly=mode==='image_only';
+ const imageOnly=mode!=='image_text';
  return <form action={saveBanner} className="space-y-4">
   <input type="hidden" name="id" value={banner?.id||''}/>
   <label className="block text-sm font-semibold">Formato do banner
    <select name="display_mode" value={mode} onChange={e=>setMode(e.target.value as BannerDisplayMode)} className={field}>
     <option value="image_text">Imagem + texto</option>
-    <option value="image_only">Somente imagem (largura inteira)</option>
+    <option value="image_only">Somente imagem (largura do card)</option>
+    <option value="full_width_carousel">Carrossel · de ponta a ponta da página</option>
    </select>
-   <span className="mt-1 block text-xs font-normal text-[var(--rsa-muted)]">{imageOnly?'A arte ocupa toda a largura, sem título, texto ou botão. A proporção original é preservada, sem cortes.':'A imagem e as informações aparecem lado a lado em telas maiores.'}</span>
+   <span className="mt-1 block text-xs font-normal text-[var(--rsa-muted)]">{mode==='full_width_carousel'?'A imagem ocupa a página de ponta a ponta. Banners neste formato, na mesma página e posição, alternam automaticamente pela ordem definida. Use artes com a mesma proporção para manter a altura estável.':imageOnly?'A arte ocupa todo o card, sem título, texto ou botão. A proporção original é preservada, sem cortes.':'A imagem e as informações aparecem lado a lado em telas maiores.'}</span>
   </label>
   <div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold">{imageOnly?'Nome interno (opcional)':'Título'}<input name="title" required={!imageOnly} maxLength={160} defaultValue={banner?.title||''} className={field} placeholder="Ex.: Nossos aprovados"/></label>

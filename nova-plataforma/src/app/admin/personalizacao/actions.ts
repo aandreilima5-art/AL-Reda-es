@@ -32,12 +32,12 @@ export async function saveBrand(form:FormData){
 }
 export async function saveBanner(form:FormData){
  const db=await requireAdmin(),id=str(form,'id',40),brand=str(form,'brand',20);if((id&&!uuid(id))||!['redacao','mentoria','both'].includes(brand))fail('Banner inválido.');
- const mode=str(form,'display_mode',20)||'image_text';if(mode!=='image_text'&&mode!=='image_only')fail('Formato de banner inválido.');
- const title=str(form,'title',160)||(mode==='image_only'?'Banner de imagem':''),href=str(form,'link_href',500),label=str(form,'link_label',60),start=str(form,'starts_on',10),end=str(form,'ends_on',10),sort=Number(form.get('sort_order')||0);
+ const mode=str(form,'display_mode',20)||'image_text';if(mode!=='image_text'&&mode!=='image_only'&&mode!=='full_width_carousel')fail('Formato de banner inválido.');
+ const title=str(form,'title',160)||(mode!=='image_text'?'Banner de imagem':''),href=str(form,'link_href',500),label=str(form,'link_label',60),start=str(form,'starts_on',10),end=str(form,'ends_on',10),sort=Number(form.get('sort_order')||0);
  if(!title||!Number.isSafeInteger(sort)||sort<0||sort>9999||(href&&!safeHref(href))||!!href!==!!label||(start&&end&&start>end)||[start,end].some(date=>date&&!/^\d{4}-\d{2}-\d{2}$/.test(date)))fail('Confira título, link, ordem e período de publicação.');
  let old:string|null=null;if(id){const {data,error}=await db.from('platform_home_banners').select('image_path').eq('id',id).single();if(error||!data)fail('Banner não encontrado.');old=data?.image_path||null;}
  let path:string|undefined;try{
-  path=await upload(db,form.get('image'),'banners');const imagePath=path||(form.get('remove_image')==='on'?null:old);if(mode==='image_only'&&!imagePath)throw new Error('Escolha uma imagem para o banner no formato Somente imagem.');const fields={brand,title,display_mode:mode,placement:form.get('placement')==='top'?'top':'below_hero',body:str(form,'body',1000),image_alt:str(form,'image_alt',180),image_path:imagePath,link_label:label,link_href:href?safeHref(href):'',sort_order:sort,published:form.get('published')==='on',starts_on:start||null,ends_on:end||null};
+  path=await upload(db,form.get('image'),'banners');const imagePath=path||(form.get('remove_image')==='on'?null:old);if(mode!=='image_text'&&!imagePath)throw new Error('Escolha uma imagem para este formato de banner.');const fields={brand,title,display_mode:mode,placement:form.get('placement')==='top'?'top':'below_hero',body:str(form,'body',1000),image_alt:str(form,'image_alt',180),image_path:imagePath,link_label:label,link_href:href?safeHref(href):'',sort_order:sort,published:form.get('published')==='on',starts_on:start||null,ends_on:end||null};
   const {error}=id?await db.from('platform_home_banners').update(fields).eq('id',id):await db.from('platform_home_banners').insert(fields);if(error)throw new Error('Não foi possível salvar o banner.');
  }catch(e){if(path)await db.storage.from('platform-design').remove([path]);fail(e instanceof Error?e.message:'Falha ao salvar.');}
  done();
