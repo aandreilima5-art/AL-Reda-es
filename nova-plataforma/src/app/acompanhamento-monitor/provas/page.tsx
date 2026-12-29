@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ExamDownloads from "@/components/question-bank/exam-downloads";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import { createExam } from "./actions";
@@ -28,7 +29,7 @@ export default async function SimuladoExamsPage({searchParams}:{searchParams:Pro
       </form>
     </section>
     <section className="mt-6"><h2 className="text-lg font-semibold">Provas cadastradas</h2>{exams.length?<div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{exams.map(e=><Link key={e.id} href={"/acompanhamento-monitor/provas?prova="+e.id} className={"rounded-xl border bg-white p-4 "+(selected?.id===e.id?"border-[#174638]":"border-[#e1e7df]")}><p className="font-semibold">{e.title}</p><p className="mt-1 text-xs text-[#68756d]">{e.question_count} questões · {e.published?"Publicada":"Rascunho"}{e.source_key?" · Integrada":""}{e.questions?.some(q=>q.answer==="X")?" · "+e.questions.filter(q=>q.answer==="X").length+" anuladas":""}</p></Link>)}</div>:<p className="mt-2 text-sm text-[#68756d]">Nenhuma prova cadastrada.</p>}</section>
-    {selected?<ExamEditor key={selected.id+":"+selected.published} exam={selected}/>:null}
+    {selected?<><div className="mt-4">{selected.published&&<ExamDownloads id={selected.id} scope="official" cardOnly={!selected.source_key}/>}</div><ExamEditor key={selected.id+":"+selected.published} exam={selected}/></>:null}
     </>}
   </div></main>;
 }
