@@ -79,7 +79,7 @@ body, main, section, article, aside, label, li, td, th {
   color: var(--rsa-text);
 }
 h1, h2, h3, h4, h5, h6 { color: #f0f4f6; }
-p, small, [class*="text-gray-"], [class*="text-slate-"],
+small, [class*="text-gray-"], [class*="text-slate-"],
 [class*="text-[#526"], [class*="text-[#687"], [class*="text-[#758"],
 [class*="text-[#849"], [class*="text-[#477"], [class*="text-[#668"],
 [class*="text-[#536"], [class*="text-[#344"], [class*="text-[#203"] {
@@ -384,11 +384,10 @@ html[data-theme="light"] main li,
 html[data-theme="light"] main td {
   color: #263a40 !important;
 }
-html[data-theme="light"] p,
 html[data-theme="light"] small,
 html[data-theme="light"] [class*="text-gray-"],
 html[data-theme="light"] [class*="text-slate-"] {
-  color: #68777a !important;
+  color: var(--rsa-muted) !important;
 }
 html[data-theme="light"] main header,
 html[data-theme="light"] .rsa-mobile-topbar {
@@ -742,7 +741,7 @@ html body main [class*="bg-[#dcefe3]"] {background:var(--rsa-success-bg)!importa
 html body main [class*="bg-[#d9c9f6]"] {background:var(--rsa-draft-bg)!important;color:var(--rsa-draft)!important}
 html body main [class~="bg-gradient-to-br"][class*="from-[#f"],html body main [class~="bg-gradient-to-r"][class*="from-[#f"] {background:var(--rsa-surface)!important;color:var(--rsa-text)!important}
 html body main :is(h1,h2,h3,h4):not([class*="text-transparent"]):not([class~="text-white"]) {color:var(--rsa-text)!important}
-html body main p:not([class*="text-"]) {color:var(--rsa-muted)}
+html body main p:not([class*="text-"]) {color:inherit}
 html body main input[type="checkbox"] {accent-color:var(--rsa-action);border-radius:3px}
 html body button:focus-visible,html body a:focus-visible,html body summary:focus-visible {outline:2px solid var(--rsa-link);outline-offset:3px}
 html[data-theme="light"] body .rsa-platform-shell [class~="text-white"]:not(button):not([class*="bg-"]):not([class*="rsa-student-performance"]) {color:var(--rsa-text)!important}

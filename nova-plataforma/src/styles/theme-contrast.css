@@ -422,3 +422,150 @@ html[data-theme] body .rsa-wa-float .rsa-wa-button {
 html[data-theme] body .rsa-wa-float .rsa-wa-button:hover {
   background:#106b40!important;
 }
+
+
+/* Paired theme colors: content surfaces must not inherit a photograph's colors,
+   and a dark photograph caption must never inherit the light theme's ink. */
+html[data-theme="light"] {
+ --rsa-text:#20383f;
+ --rsa-muted:#4d6066;
+ --rsa-link:#24576a;
+ --rsa-action:#265b70;
+ --rsa-action-text:#fff;
+ --rsa-photo-text:#f5f9fb;
+ --rsa-photo-muted:#d4e5ed;
+}
+html[data-theme="dark"] {
+ --rsa-text:#edf4f7;
+ --rsa-muted:#b9c9d2;
+ --rsa-link:#a9daea;
+ --rsa-action:#32677c;
+ --rsa-action-text:#fff;
+ --rsa-photo-text:#f5f9fb;
+ --rsa-photo-muted:#d4e5ed;
+}
+html[data-theme] body main :is(input,textarea,select)::placeholder {
+ color:var(--rsa-muted)!important;opacity:1;
+}
+html[data-theme] body main :is(label,legend,summary,dt,dd,th,td) {
+ color:var(--rsa-text);
+}
+html[data-theme] body main :is(
+ [class~="bg-emerald-100"],[class~="bg-emerald-50"],[class~="bg-green-50"],[class~="bg-green-100"]
+) {background:var(--rsa-success-bg)!important;color:var(--rsa-success)!important;}
+html[data-theme] body main :is(
+ [class~="bg-rose-100"],[class~="bg-rose-50"],[class~="bg-red-50"],[class~="bg-red-100"]
+) {background:var(--rsa-danger-bg)!important;color:var(--rsa-danger)!important;}
+html[data-theme] body main :is(
+ [class~="bg-amber-100"],[class~="bg-amber-50"],[class~="bg-yellow-50"],[class~="bg-yellow-100"]
+) {background:var(--rsa-warn-bg)!important;color:var(--rsa-warn)!important;}
+html[data-theme] body main :is(
+ [class~="bg-purple-100"],[class~="bg-purple-50"],[class~="bg-violet-100"],[class~="bg-violet-50"]
+) {background:var(--rsa-draft-bg)!important;color:var(--rsa-draft)!important;}
+html[data-theme] body main :is(
+ [class~="bg-emerald-100"],[class~="bg-emerald-50"],[class~="bg-green-50"],[class~="bg-green-100"],
+ [class~="bg-rose-100"],[class~="bg-rose-50"],[class~="bg-red-50"],[class~="bg-red-100"],
+ [class~="bg-amber-100"],[class~="bg-amber-50"],[class~="bg-yellow-50"],[class~="bg-yellow-100"],
+ [class~="bg-purple-100"],[class~="bg-purple-50"],[class~="bg-violet-100"],[class~="bg-violet-50"]
+) > :is(p,strong,small,span):not([class*="bg-"]) {color:inherit!important;}
+html[data-theme="light"] body main :is(
+ [class~="text-white/90"],[class~="text-white/80"],[class~="text-white/75"],[class~="text-white/70"],[class~="text-white/60"],[class~="text-white/50"]
+):not([class*="bg-"]) {color:var(--rsa-muted)!important;}
+html[data-theme] body main :is([class~="text-zinc-600"],[class~="text-gray-600"],[class~="text-neutral-500"],[class~="text-neutral-600"]) {color:var(--rsa-muted)!important;}
+html[data-theme] body main :is([class~="text-zinc-700"],[class~="text-zinc-800"],[class~="text-zinc-900"],[class~="text-neutral-700"],[class~="text-neutral-800"],[class~="text-neutral-900"]) {color:var(--rsa-text)!important;}
+html[data-theme] body main :is([class~="text-sky-600"],[class~="text-sky-700"],[class~="text-blue-600"],[class~="text-blue-700"],[class~="text-indigo-600"],[class~="text-indigo-700"]) {color:var(--rsa-link)!important;}
+
+/* Header, tabs, hero, secondary buttons — explicit color pairs in both themes. */
+html[data-theme] body main .rsa-marketing-header {
+ background:var(--rsa-surface)!important;color:var(--rsa-text)!important;
+ border-color:var(--rsa-line)!important;backdrop-filter:none;
+}
+html[data-theme] body main .rsa-marketing-header .rsa-nav-public-link,
+html[data-theme] body main .rsa-marketing-header [data-brand],
+html[data-theme] body main .rsa-marketing-header [data-brand] span {color:var(--rsa-text)!important;}
+html[data-theme] body main .rsa-marketing-header .rsa-nav-public-link:hover {color:var(--rsa-link)!important;}
+html[data-theme] body main .rsa-marketing-header .rsa-brand-switch {background:var(--rsa-surface-2)!important;border-color:var(--rsa-line)!important;}
+html[data-theme] body main .rsa-marketing-header .rsa-brand-switch a.rsa-brand-choice[data-active="true"] {background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;}
+html[data-theme] body main .rsa-marketing-header .rsa-brand-switch a.rsa-brand-choice[data-active="false"] {background:transparent!important;color:var(--rsa-text)!important;}
+html[data-theme] body main a.rsa-public-secondary {
+ background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-link)!important;
+}
+html[data-theme] body main a.rsa-public-secondary:hover {background:var(--rsa-accent-soft)!important;color:var(--rsa-link)!important;}
+html[data-theme] body main.rsa-marketing-page .rsa-public-hero {
+ background:var(--rsa-bg)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;box-shadow:none!important;
+}
+html[data-theme] body main.rsa-marketing-page .rsa-public-hero h1 {color:var(--rsa-text)!important;}
+html[data-theme] body main.rsa-marketing-page .rsa-public-hero p {color:var(--rsa-text)!important;}
+html[data-theme] body main.rsa-marketing-page .rsa-public-hero .rsa-public-kicker {
+ background:var(--rsa-accent-soft)!important;color:var(--rsa-link)!important;border-color:var(--rsa-link)!important;
+}
+html[data-theme] body main.rsa-marketing-page .rsa-public-hero .rsa-public-emphasis {color:var(--rsa-danger)!important;}
+html[data-theme] body main.rsa-marketing-page .rsa-hero-preview,
+html[data-theme] body main.rsa-marketing-page .rsa-hero-score {
+ background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme] body main.rsa-marketing-page .rsa-hero-score p {color:var(--rsa-danger)!important;}
+html[data-theme] body main.rsa-marketing-page .rsa-hero-preview p:is([class~="text-slate-400"],[class~="text-slate-500"]) {color:var(--rsa-muted)!important;}
+
+/* Testimonial copy reads on a solid, theme-aware card, never directly over a photo. */
+html[data-theme] body main .rsa-testimonial-section {
+ background:var(--rsa-bg-deep)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;box-shadow:none!important;
+}
+html[data-theme] body main .rsa-testimonial-card {
+ background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme] body main .rsa-testimonial-card :is(p,h2,h3,blockquote) {color:var(--rsa-text)!important;}
+html[data-theme] body main .rsa-testimonial-card .rsa-testimonial-meta {color:var(--rsa-muted)!important;}
+html[data-theme] body main .rsa-testimonial-card :is([class~="text-[#69f0c4]"],[class~="text-[#5be4bd]"]) {color:var(--rsa-success)!important;}
+
+/* Team photo labels are always on a dark, high-opacity plate; the revealed
+   trajectory uses the ordinary theme surface, rather than dark text on navy. */
+html[data-theme] body main.rsa-about-page article.rsa-team-card {
+ background:#162b38!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme] body main.rsa-about-page .rsa-team-placeholder {background:#203b4c!important;color:#d4e5ed!important;}
+html[data-theme] body main.rsa-about-page .rsa-team-shade {
+ background:linear-gradient(to top,#07131f 0%,rgba(7,19,31,.68) 39%,transparent 83%)!important;
+}
+html[data-theme] body main.rsa-about-page .rsa-team-caption {
+ background:rgba(10,25,37,.94)!important;color:var(--rsa-photo-text)!important;
+}
+html[data-theme] body main.rsa-about-page .rsa-team-caption :is(h3,p,span,strong) {color:var(--rsa-photo-text)!important;}
+html[data-theme] body main.rsa-about-page .rsa-team-caption h3+p {color:var(--rsa-photo-muted)!important;}
+html[data-theme] body main.rsa-about-page .rsa-team-bio {
+ background:var(--rsa-surface)!important;color:var(--rsa-text)!important;
+ scrollbar-color:var(--rsa-muted) var(--rsa-surface-2);
+}
+html[data-theme] body main.rsa-about-page .rsa-team-bio :is(h3,p,span,strong) {color:var(--rsa-text)!important;}
+html[data-theme] body main.rsa-about-page .rsa-team-bio p:first-child {color:var(--rsa-link)!important;}
+
+/* Login: form has a theme-aware surface; image overlays have their own stable palette. */
+html[data-theme] body main.rsa-login-page .rsa-login-form-area {
+ background:var(--rsa-bg)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme] body main.rsa-login-page .rsa-login-form {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;}
+html[data-theme] body main.rsa-login-page .rsa-login-photo {background:#112733!important;}
+html[data-theme] body main.rsa-login-page .rsa-login-photo-shade {background:linear-gradient(to top,rgba(6,21,37,.95),rgba(6,21,37,.25) 55%,rgba(6,21,37,.65))!important;}
+html[data-theme] body main.rsa-login-page .rsa-photo-headline,
+html[data-theme] body main.rsa-login-page .rsa-photo-controls {background:rgba(6,21,37,.92)!important;color:var(--rsa-photo-text)!important;}
+html[data-theme] body main.rsa-login-page .rsa-photo-headline :is(h2,p,span) {color:var(--rsa-photo-text)!important;}
+html[data-theme] body main.rsa-login-page .rsa-photo-headline p {color:var(--rsa-photo-muted)!important;}
+html[data-theme] body main.rsa-login-page .rsa-testimonial-card {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;}
+html[data-theme] body main.rsa-login-page .rsa-testimonial-card :is(h2,p,span,strong) {color:var(--rsa-text)!important;}
+html[data-theme] body main.rsa-login-page .rsa-testimonial-card .rsa-testimonial-meta {color:var(--rsa-muted)!important;}
+html[data-theme] body main.rsa-login-page .rsa-testimonial-card [class~="text-[#5be4bd]"] {color:var(--rsa-success)!important;}
+html[data-theme] body main.rsa-login-page .rsa-login-photo button[aria-label^="Ver depoimento"] {
+ border:1px solid var(--rsa-photo-text)!important;background:#fff!important;
+}
+html[data-theme] body main.rsa-login-page .rsa-login-photo button[aria-label^="Ver depoimento"][class~="w-8"] {
+ background:#91e3c1!important;border-color:#91e3c1!important;
+}
+
+/* Plans and CTA surfaces must have their own foreground, including in dark mode. */
+html[data-theme] body main .rsa-plan-account,
+html[data-theme] body main .rsa-plan-price-panel {background:var(--rsa-surface-2)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;}
+html[data-theme] body main .rsa-plan-card {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;}
+html[data-theme] body main button.rsa-plan-mode[aria-selected="true"] {background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;}
+html[data-theme] body main button.rsa-plan-mode[aria-selected="false"] {background:transparent!important;color:var(--rsa-text)!important;}
+html[data-theme] body main button.rsa-plan-course[aria-selected="true"] {background:var(--rsa-accent-soft)!important;color:var(--rsa-link)!important;border-color:var(--rsa-link)!important;}
+html[data-theme] body main button.rsa-plan-course[aria-selected="false"] {background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;}

@@ -145,15 +145,15 @@ export default function LoginPage() {
     : null;
 
   return (
-    <main className="min-h-screen bg-[#081b2d] text-white lg:grid lg:grid-cols-2">
-      <section className="relative flex min-h-screen items-center justify-center border-r border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(31,211,166,.12),transparent_45%),linear-gradient(145deg,#0b2238,#102c45)] px-5 py-12 sm:px-10">
+    <main className="rsa-login-page min-h-screen bg-[#081b2d] text-white lg:grid lg:grid-cols-2">
+      <section className="rsa-login-form-area relative flex min-h-screen items-center justify-center border-r px-5 py-12 sm:px-10">
         <div className="pointer-events-none absolute inset-0 opacity-[.08]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)", backgroundSize: "42px 42px" }} />
         <div className="relative z-10 w-full max-w-md">
           <Link href="/mentoria" className="mb-10 inline-flex items-center gap-3">
             <img src={APPLICATION_BRANDS.mentoria.logoSrc} alt={APPLICATION_BRANDS.mentoria.name} className="h-14 w-14 rounded-full object-contain" />
             <span className="text-lg font-bold tracking-tight text-white">Mentoria <span className="text-[#28d6a6]">S.A.</span></span>
           </Link>
-          <div className="rounded-3xl border border-white/10 bg-[#102d46]/90 p-8 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-10">
+          <div className="rsa-login-form rounded-3xl border p-8 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#42dcb5]">Área de acesso</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">Bem-vindo de volta.</h1>
             <p className="mt-2 text-sm leading-6 text-slate-300">Entre com os dados da sua conta para acessar a plataforma.</p>
@@ -181,32 +181,32 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <section className="relative hidden min-h-screen overflow-hidden bg-[#091a2b] lg:flex lg:items-center lg:justify-center">
+      <section className="rsa-login-photo relative hidden min-h-screen overflow-hidden bg-[#091a2b] lg:flex lg:items-center lg:justify-center">
         {currentTestimonial?.photo_url ? (
           <img key={currentTestimonial.id} src={currentTestimonial.photo_url} alt={currentTestimonial.student_name} className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700" />
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(39,216,169,.2),transparent_35%),linear-gradient(145deg,#142e49,#091a2b)]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#061525]/95 via-[#061525]/35 to-[#061525]/20" />
+        <div className="rsa-login-photo-shade absolute inset-0" />
         <div className="relative z-10 flex min-h-screen w-full max-w-2xl flex-col justify-end px-10 pb-16 pt-16 xl:px-16">
-          <div className="mb-auto pt-8">
+          <div className="rsa-photo-headline mb-auto rounded-xl p-5">
             <p className="text-xs font-bold uppercase tracking-[.28em] text-[#5be4bd]">Histórias que inspiram</p>
             <h2 className="mt-4 max-w-lg text-4xl font-bold leading-tight text-white xl:text-5xl">Cada conquista começa com uma oportunidade.</h2>
           </div>
           {currentTestimonial ? (
-            <div className="max-w-xl rounded-2xl border border-white/15 bg-[#071b2d]/65 p-6 shadow-2xl backdrop-blur-md">
+            <div className="rsa-testimonial-card max-w-xl rounded-2xl border p-6 shadow-2xl backdrop-blur-md">
               <div className="flex items-center gap-4">
                 {currentTestimonial.photo_url ? <img src={currentTestimonial.photo_url} alt={currentTestimonial.student_name} className="h-14 w-14 rounded-full border-2 border-[#4ce0b8] object-cover" /> : null}
                 <div>
-                  <p className="font-bold text-white">{currentTestimonial.student_name}</p>
-                  <p className="text-sm text-slate-300">{currentTestimonial.course_name || "Aluno Redações S.A."}</p>
+                  <p className="rsa-testimonial-name font-bold text-white">{currentTestimonial.student_name}</p>
+                  <p className="rsa-testimonial-meta text-sm text-slate-300">{currentTestimonial.course_name || "Aluno Redações S.A."}</p>
                   {currentTestimonial.score_label ? <p className="mt-1 text-sm font-bold text-[#5be4bd]">{currentTestimonial.score_label}</p> : null}
                 </div>
               </div>
-              <p className="mt-5 text-base leading-7 text-white/90">“{currentTestimonial.feedback}”</p>
+              <p className="rsa-testimonial-quote mt-5 text-base leading-7 text-white/90">“{currentTestimonial.feedback}”</p>
             </div>
           ) : (
-            <div className="max-w-xl rounded-2xl border border-white/10 bg-[#071b2d]/65 p-6 backdrop-blur-md">
+            <div className="rsa-testimonial-card max-w-xl rounded-2xl border p-6 backdrop-blur-md">
               <p className="text-lg font-semibold text-white">A sua história pode estar aqui.</p>
               <p className="mt-2 text-sm text-slate-300">Em breve, compartilharemos conquistas e experiências dos nossos alunos.</p>
             </div>
@@ -216,20 +216,20 @@ export default function LoginPage() {
               {testimonials.map((item, index) => (
                 <button key={item.id} type="button" aria-label={`Ver depoimento ${index + 1}`} onClick={() => setActiveSlide(index)} className={index === activeSlide ? "h-2.5 w-8 rounded-full bg-[#45dfb5] transition-all" : "h-2.5 w-2.5 rounded-full bg-white/45 transition-all hover:bg-white/80"} />
               ))}
-              <span className="ml-2 text-xs text-white/60">Fotos e depoimentos de alunos</span>
+              <span className="rsa-photo-controls ml-2 rounded-md px-2 py-1 text-xs text-white/60">Fotos e depoimentos de alunos</span>
             </div>
           ) : null}
         </div>
       </section>
 
       {currentTestimonial?.photo_url ? (
-        <section className="relative flex min-h-[520px] flex-col justify-end overflow-hidden lg:hidden">
+        <section className="rsa-login-photo relative flex min-h-[520px] flex-col justify-end overflow-hidden lg:hidden">
           <img src={currentTestimonial.photo_url} alt={currentTestimonial.student_name} className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#061525] via-[#061525]/45 to-transparent" />
-          <div className="relative z-10 p-7">
+          <div className="rsa-login-photo-shade absolute inset-0" />
+          <div className="rsa-testimonial-card relative z-10 m-4 rounded-xl border p-7">
             <p className="text-xs font-bold uppercase tracking-[.2em] text-[#5be4bd]">Experiências de alunos</p>
             <h2 className="mt-2 text-2xl font-bold text-white">{currentTestimonial.student_name}</h2>
-            <p className="mt-2 text-sm leading-6 text-white/90">“{currentTestimonial.feedback}”</p>
+            <p className="rsa-testimonial-quote mt-2 text-sm leading-6 text-white/90">“{currentTestimonial.feedback}”</p>
           </div>
         </section>
       ) : null}
