@@ -1,7 +1,7 @@
 import {PDFDocument,StandardFonts,rgb,type PDFFont,type PDFPage,type PDFImage} from "pdf-lib";
 import type {PrintExam,PrintItem} from "./print-types";
 
-const W=595.28,H=841.89,M=40,INK=rgb(.10,.17,.19),PETROL=rgb(.06,.22,.27),GRAY=rgb(.35,.40,.42),LINE=rgb(.80,.84,.84),WHITE=rgb(1,1,1);
+const W=595.28,H=841.89,M=30,INK=rgb(.10,.17,.19),PETROL=rgb(.06,.22,.27),GRAY=rgb(.35,.40,.42),LINE=rgb(.80,.84,.84),WHITE=rgb(1,1,1),BLUE=rgb(.09,.39,.77),PALE=rgb(.94,.96,.97);
 const UPPER:Record<string,string>={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁺":"+","⁻":"−","ⁿ":"n","ˣ":"x","ᵏ":"k","ᶿ":"θ"};
 const LOWER:Record<string,string>={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ᵣ":"r"};
 const EQUIVALENTS:Record<string,string>={"Ω":"Ω","∆":"Δ","⋅":"·","ꞌ":"'","ʼ":"'","𝛔":"σ","𝛍":"μ","𝛉":"θ","𝐗":"X","\u00a0":" ","\u2009":" ","\u202f":" ","\u200b":"","\ufeff":""};
@@ -66,20 +66,34 @@ function typography(f:Fonts){
  return {draw,lines,width};
 }
 type Typography=ReturnType<typeof typography>;
+
+function rule(p:PDFPage,x1:number,y:number,x2:number,color=LINE,thickness=.55){p.drawLine({start:{x:x1,y},end:{x:x2,y},color,thickness});}
+function monogram(p:PDFPage,x:number,y:number,size:number){
+ // Vector rendition of public/logo-redacoes.svg (the existing Redações S.A. R mark).
+ const s=size/1024,cx=x+512*s,cy=y+512*s;
+ p.drawCircle({x:cx,y:cy,size:510*s,color:WHITE});
+ p.drawCircle({x:cx,y:cy,size:456*s,borderColor:BLUE,borderWidth:38*s});
+ p.drawSvgPath("M269 252H510C662 252 737 313 737 423c0 74-39 119-107 143l145 206H557l-97-169v169H269V252Z",{x,y:y+size,scale:s,color:BLUE});
+ p.drawSvgPath("M337 435c42-48 98-72 162-72s120 24 162 72c-42 48-98 72-162 72s-120-24-162-72Z",{x,y:y+size,scale:s,color:WHITE});
+ p.drawCircle({x:x+502*s,y:y+size-435*s,size:52*s,color:rgb(0,0,0)});
+}
 function footer(doc:PDFDocument,t:Typography,label:string){
  const pages=doc.getPages();for(const [i,p] of pages.entries()){
-  p.drawLine({start:{x:M,y:34},end:{x:W-M,y:34},thickness:.6,color:LINE});
-  t.draw(p,"Mentoria S.A. | "+label,M,21,8,false,GRAY);
-  const n=(i+1)+" / "+pages.length;t.draw(p,n,W-M-t.width(n,8),21,8,false,GRAY);
+  rule(p,M,31,W-M);t.draw(p,"REDAÇÕES S.A.  |  "+label,M,17,8,false,GRAY);
+  const n=String(i+1)+" / "+pages.length;t.draw(p,n,W-M-t.width(n,8),17,8,true,PETROL);
  }
 }
-function heading(page:PDFPage,t:Typography,title:string,kicker:string){
- page.drawRectangle({x:0,y:H-14,width:W,height:14,color:PETROL});
- t.draw(page,"MENTORIA S.A.",M,H-43,15,true,PETROL);t.draw(page,kicker,M,H-61,9,true,GRAY);
- let y=H-83;
- for(const line of t.lines(title,W-2*M,15,true)){t.draw(page,line,M,y,15,true,INK);y-=19;}
- page.drawLine({start:{x:M,y:y+5},end:{x:W-M,y:y+5},color:LINE,thickness:.8});
- return y-14;
+function heading(p:PDFPage,t:Typography,title:string,kicker:string,compact=false){
+ const mark=compact?30:43,top=H-20;
+ p.drawRectangle({x:0,y:H-5,width:W,height:5,color:PETROL});
+ monogram(p,M,top-mark,mark);
+ const x=M+mark+12;
+ t.draw(p,"REDAÇÕES S.A.",x,top-12,compact?10:13,true,PETROL);
+ t.draw(p,kicker,x,top-25,8.5,true,GRAY);
+ let y=top-mark-13;
+ const size=compact?10.2:13;
+ for(const line of t.lines(title,W-2*M,size,true)){t.draw(p,line,M,y,size,true,INK);y-=size+4;}
+ rule(p,M,y+5,W-M,PETROL,.85);return y-9;
 }
 async function imageData(items:PrintItem[],doc:PDFDocument){
  const images=new Map<number,PDFImage>(),withImages=items.filter(q=>q.image_url);
@@ -100,58 +114,118 @@ function displayOptions(q:PrintItem){
  if(q.kind==="discursive")return [];
  return q.options.map((o,i)=>({label:q.kind==="true_false"?(i===0?"C":"E"):String.fromCharCode(65+i),text:o}));
 }
+
 export async function makeQuestionPdf(exam:PrintExam){
- const doc=await PDFDocument.create();doc.setTitle(exam.title+" | Caderno de questões");doc.setAuthor("Mentoria S.A.");doc.setCreator("Mentoria S.A.");
- const t=typography(await fonts(doc)),images=await imageData(exam.items,doc);let page=doc.addPage([W,H]),y=0;
- const top=H-87,bottom=51,body=10.7,leading=15;
- function newPage(first=false){if(!first)page=doc.addPage([W,H]);if(first){y=heading(page,t,exam.title,"CADERNO DE QUESTÕES");t.draw(page,exam.items.length+" posições · Sem gabarito de correção",M,y,9,false,GRAY);y-=19;for(const line of t.lines("Marque suas respostas no cartão-resposta correspondente. Questões sinalizadas como anuladas ou indisponíveis não devem ser respondidas.",W-2*M,10)){t.draw(page,line,M,y,10);y-=14;}y-=14;}else{page.drawRectangle({x:0,y:H-10,width:W,height:10,color:PETROL});t.draw(page,"MENTORIA S.A.  |  CADERNO DE QUESTÕES",M,H-38,9,true,PETROL);page.drawLine({start:{x:M,y:H-49},end:{x:W-M,y:H-49},thickness:.6,color:LINE});y=H-67;}}
- function ensure(h:number){if(y-h<bottom)newPage();}
- function paragraphs(lines:string[],x:number,sz=body,spacing=leading){for(const line of lines){ensure(spacing);if(line)t.draw(page,line,x,y,sz);y-=spacing;}}
- newPage(true);
- for(const q of exam.items){
-  const stem=q.annulled||q.unavailable?[]:t.lines(q.stem,W-2*M,body);
-  const options=displayOptions(q).map(o=>t.lines(o.label+") "+o.text,W-2*M-13,body));
-  const picture=images.get(q.number);
-  const scale=picture?Math.min((W-2*M)/picture.width,340/picture.height,1.35):0;
-  const imgHeight=picture?picture.height*scale:0;
-  const blockHeight=31+stem.length*leading+(imgHeight?imgHeight+17:0)+options.reduce((n,l)=>n+l.length*leading+3,0)+(q.kind==="discursive"?55:0)+18;
-  if(blockHeight<top-bottom&&y-blockHeight<bottom)newPage();
-  ensure(34);t.draw(page,"QUESTÃO "+String(q.number).padStart(2,"0"),M,y,12,true,PETROL);y-=20;
-  if(q.annulled||q.unavailable){t.draw(page,q.annulled?"Anulada no gabarito oficial.":"Questão temporariamente indisponível.",M,y,10,false,GRAY);y-=24;}
-  else{
-   paragraphs(stem,M);
-   if(picture){ensure(imgHeight+15);page.drawImage(picture,{x:M+(W-2*M-picture.width*scale)/2,y:y-imgHeight+5,width:picture.width*scale,height:imgHeight});y-=imgHeight+15;}
-   if(q.kind==="discursive"){ensure(55);for(let i=0;i<3;i++){page.drawLine({start:{x:M,y:y-5},end:{x:W-M,y:y-5},color:LINE,thickness:.5});y-=17;}}
-   else for(const lines of options){paragraphs(lines,M+13);y-=3;}
+ const doc=await PDFDocument.create();doc.setTitle(exam.title+" | Caderno de questões");doc.setAuthor("Redações S.A.");doc.setCreator("Redações S.A.");
+ const t=typography(await fonts(doc)),images=await imageData(exam.items,doc);
+ const gap=22,colW=(W-2*M-gap)/2,body=9.5,leading=12.2,bottom=49;
+ let page:PDFPage,top=0,y=0,col=0;
+ const x=()=>M+col*(colW+gap);
+ function startPage(first=false){
+  page=doc.addPage([W,H]);col=0;
+  if(first){
+   y=heading(page,t,exam.title,"CADERNO DE QUESTÕES");
+   for(const line of t.lines(exam.items.length+" questões • Use o cartão-resposta correspondente. Não responda às posições anuladas ou indisponíveis.",W-2*M,8.7)){t.draw(page,line,M,y,8.7,false,GRAY);y-=11.5;}
+   y-=7;
+  }else{
+   pCompact();
   }
-  y-=4;ensure(12);page.drawLine({start:{x:M,y:y},end:{x:W-M,y:y},thickness:.5,color:LINE});y-=19;
+  top=y;
+  page.drawLine({start:{x:W/2,y:top+7},end:{x:W/2,y:bottom-5},thickness:.6,color:LINE});
  }
- footer(doc,t,"Caderno para resolução");return doc.save();
+ function pCompact(){
+  page.drawRectangle({x:0,y:H-5,width:W,height:5,color:PETROL});monogram(page,M,H-42,25);
+  t.draw(page,"REDAÇÕES S.A.",M+34,H-27,10,true,PETROL);
+  const label="CADERNO DE QUESTÕES";t.draw(page,label,W-M-t.width(label,8.2,true),H-27,8.2,true,GRAY);
+  let headerY=H-53;
+  for(const line of t.lines(exam.title,W-2*M,8.4)){t.draw(page,line,M,headerY,8.4,false,GRAY);headerY-=10.8;}
+  rule(page,M,headerY+3,W-M);y=headerY-12;
+ }
+ function nextColumn(){if(col===0){col=1;y=top;}else startPage();}
+ function ensure(h:number){if(y-h<bottom)nextColumn();}
+ function textLines(lines:string[],indent=0){
+  for(const line of lines){ensure(leading);if(line)t.draw(page,line,x()+indent,y,body);y-=leading;}
+ }
+ startPage(true);
+ for(const q of exam.items){
+  const missing=q.annulled||q.unavailable;
+  const stem=missing?[]:t.lines(q.stem,colW,body);
+  const options=missing?[]:displayOptions(q).map(o=>({label:o.label,lines:t.lines(o.text,colW-16,body)}));
+  const picture=missing?undefined:images.get(q.number);
+  const scale=picture?Math.min(colW/picture.width,270/picture.height,1.35):0;
+  const imgHeight=picture?picture.height*scale:0;
+  const headerH=17,ending=12;
+  const contentH=missing?18:stem.length*leading+(imgHeight?imgHeight+10:0)+(q.kind==="discursive"?45:options.reduce((n,o)=>n+Math.max(1,o.lines.length)*leading+1.7,0));
+  const blockH=headerH+contentH+ending;
+  // Keep a question whole whenever it fits a column. Oversize blocks may flow into the next column.
+  if(blockH<=top-bottom&&y-blockH<bottom)nextColumn();
+  ensure(headerH+leading);
+  const qLabel="QUESTÃO "+String(q.number).padStart(2,"0");
+  t.draw(page,qLabel,x(),y,10.5,true,PETROL);
+  const labelW=t.width(qLabel,10.5,true);
+  rule(page,x()+labelW+9,y+3.3,x()+colW,LINE,.6);
+  y-=headerH;
+  if(missing){
+   t.draw(page,q.annulled?"Anulada no gabarito oficial.":"Questão temporariamente indisponível.",x(),y,8.7,false,GRAY);y-=18;
+  }else{
+   textLines(stem);
+   if(picture){
+    ensure(imgHeight+10);page.drawImage(picture,{x:x()+(colW-picture.width*scale)/2,y:y-imgHeight+4,width:picture.width*scale,height:imgHeight});y-=imgHeight+10;
+   }
+   if(q.kind==="discursive"){
+    ensure(45);for(let i=0;i<3;i++){rule(page,x(),y-5,x()+colW);y-=15;}
+   }else for(const o of options){
+    ensure(leading);
+    t.draw(page,o.label+")",x(),y,body,true,PETROL);
+    textLines(o.lines.length?o.lines:[""],16);y-=1.7;
+   }
+  }
+  y-=ending;
+ }
+ footer(doc,t,"Caderno de questões");return doc.save();
 }
+
 export async function makeAnswerPdf(exam:PrintExam){
- const doc=await PDFDocument.create();doc.setTitle(exam.title+" | Cartão-resposta");doc.setAuthor("Mentoria S.A.");doc.setCreator("Mentoria S.A.");
- const t=typography(await fonts(doc)),maxRows=28,perPage=maxRows*3;
+ const doc=await PDFDocument.create();doc.setTitle(exam.title+" | Cartão-resposta");doc.setAuthor("Redações S.A.");doc.setCreator("Redações S.A.");
+ const t=typography(await fonts(doc)),perPage=90;
  for(let offset=0;offset<exam.items.length;offset+=perPage){
   const p=doc.addPage([W,H]);let y=heading(p,t,exam.title,"CARTÃO-RESPOSTA");
-  t.draw(p,"Identificação (opcional): ___________________________________",M,y,10);y-=17;t.draw(p,"Data: ____ / ____ / ______",M,y,10);y-=22;
-  for(const line of t.lines("Preencha completamente uma única bolha por questão, com caneta escura. Deixe em branco questões não respondidas, anuladas ou indisponíveis. Se enviar à IA, cubra dados pessoais.",W-2*M,9.7)){t.draw(p,line,M,y,9.7);y-=13;}
-  y-=12;
-  const chunk=exam.items.slice(offset,offset+perPage),rows=Math.ceil(chunk.length/3),rowH=Math.min(17.7,(y-53)/Math.max(rows,1)),colW=(W-2*M)/3;
-  // Reference marks support future optical reading; no answer or student identifier encoded.
-  for(const x of [M-11,W-M+4])for(const yy of [y+6,y-rows*rowH-4])p.drawRectangle({x,y:yy,width:6,height:6,color:INK});
+  t.draw(p,"NOME",M,y,8,true,GRAY);t.draw(p,"DATA",W-M-116,y,8,true,GRAY);
+  rule(p,M,y-17,W-M-140,PETROL,.65);rule(p,W-M-116,y-17,W-M,PETROL,.65);
+  y-=31;
+  for(const line of t.lines("Preencha uma única bolha por questão com caneta escura. Deixe as anuladas, indisponíveis e não respondidas em branco. Ao enviar a foto, oculte seus dados pessoais.",W-2*M,8.6)){t.draw(p,line,M,y,8.6,false,GRAY);y-=11;}
+  y-=11;
+  const chunk=exam.items.slice(offset,offset+perPage),rows=Math.ceil(chunk.length/3);
+  const cols=Math.ceil(chunk.length/rows),gap=12,colW=(W-2*M-2*gap)/3;
+  const left=M;
+  const maxOptions=Math.max(5,...chunk.map(q=>q.options.length));
+  const bubbleStart=43,step=(colW-bubbleStart-13)/Math.max(maxOptions-1,1),radius=Math.min(6.4,step*.36);
+  const headerH=22,gridTop=y,gridBody=y-headerH;
+  const rowH=Math.min(19.5,(gridBody-55)/Math.max(rows,1)),gridBottom=gridBody-rows*rowH;
+  // Four optical reference marks surround the response matrix (nothing personal encoded).
+  for(const xx of [M-12,W-M+5])for(const yy of [gridTop-6,gridBottom+1])p.drawRectangle({x:xx,y:yy,width:6.5,height:6.5,color:rgb(0,0,0)});
+  for(let c=0;c<cols;c++){
+   const x=left+c*(colW+gap);
+   p.drawRectangle({x,y:gridTop-headerH,width:colW,height:headerH,color:PETROL});
+   t.draw(p,"Nº",x+8,gridTop-14,8.5,true,WHITE);
+   for(let j=0;j<maxOptions;j++){
+    const a=String.fromCharCode(65+j),bx=x+bubbleStart+j*step;
+    t.draw(p,a,bx-t.width(a,8.4,true)/2,gridTop-14,8.4,true,WHITE);
+   }
+   p.drawRectangle({x,y:gridBottom,width:colW,height:rows*rowH,borderWidth:.5,borderColor:LINE});
+  }
   for(const [i,q] of chunk.entries()){
-   const col=Math.floor(i/rows),r=i%rows,x=M+col*colW,yy=y-r*rowH;
-   p.drawLine({start:{x:x+2,y:yy-5},end:{x:x+colW-5,y:yy-5},thickness:.35,color:LINE});
-   t.draw(p,String(q.number).padStart(2,"0"),x+3,yy+1,9,true);
+   const c=Math.floor(i/rows),r=i%rows,x=left+c*(colW+gap),rowTop=gridBody-r*rowH,center=rowTop-rowH/2;
+   if(r%2===1)p.drawRectangle({x:x+.5,y:rowTop-rowH+.5,width:colW-1,height:rowH-1,color:PALE});
+   rule(p,x,rowTop-rowH,x+colW,LINE,.35);
+   t.draw(p,String(q.number).padStart(2,"0"),x+8,center-3.2,9,true,INK);
    if(q.annulled||q.unavailable||q.kind==="discursive"){
-    t.draw(p,q.annulled?"ANULADA":q.unavailable?"INDISPONÍVEL":"DISCURSIVA",x+34,yy+1,8,true,GRAY);continue;
+    t.draw(p,q.annulled?"ANULADA":q.unavailable?"INDISPONÍVEL":"DISCURSIVA",x+40,center-3,8,true,GRAY);continue;
    }
    const letters=q.kind==="true_false"?["C","E"]:q.options.map((_,j)=>String.fromCharCode(65+j));
-   const step=Math.min(23,(colW-39)/Math.max(letters.length,1)),radius=Math.min(6.1,step*.36);
-   for(const [j,a] of letters.entries()){
-    const bx=x+40+j*step;
-    p.drawCircle({x:bx,y:yy+4,size:radius,borderWidth:.85,borderColor:INK,color:WHITE});
-    t.draw(p,a,bx-t.width(a,7)/2,yy+1.5,7,false,INK);
+   for(const a of letters){
+    const j=a.charCodeAt(0)-65,bx=x+bubbleStart+j*step;
+    p.drawCircle({x:bx,y:center,size:radius,borderWidth:.85,borderColor:INK,color:WHITE});
    }
   }
  }
