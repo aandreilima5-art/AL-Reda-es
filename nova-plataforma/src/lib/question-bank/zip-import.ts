@@ -60,10 +60,10 @@ export async function openQuestionZip(buffer:ArrayBuffer){
  if((parsed as {formato_visual?:unknown})?.formato_visual!=="apoio-seletivo-v1")throw Error("Este ZIP usa imagens integrais antigas. Utilize um pacote de apoio seletivo (apoio-seletivo-v1), sem capturas completas da prova.");
  const raw=(parsed as {questoes?:unknown})?.questoes;
  if(!Array.isArray(raw)||raw.length<1||raw.length>100)throw Error("O pacote deve conter de 1 a 100 questões.");
- const ids=new Set<string>(),records:ZipQuestion[]=[];let excludedAnnulled=0;
+ const ids=new Set<string>(),records:ZipQuestion[]=[];let excludedAnnulled=0;const officialAnnulled:number[]=[];
  for(const r of raw){
   if(!r||typeof r!=="object")throw Error("Questão inválida.");
-  if(r.anulada===true||r.annulled===true||["true","sim","1","anulada","anulado"].includes(key(String(r.anulada??r.annulled??"")))||["anulada","anulado","anulacao","cancelada"].includes(key(String(r.gabarito??"")))){excludedAnnulled++;continue;}
+  if(r.anulada===true||r.annulled===true||["true","sim","1","anulada","anulado"].includes(key(String(r.anulada??r.annulled??"")))||["x","anulada","anulado","anulacao","cancelada"].includes(key(String(r.gabarito??"")))){excludedAnnulled++;if(Number.isInteger(Number(r.numero))&&Number(r.numero)>0)officialAnnulled.push(Number(r.numero));continue;}
   const id=text(r.id,120,"identificador"),numero=Number(r.numero);
   if(ids.has(id)||!Number.isInteger(numero)||numero<=0)throw Error("Identificador duplicado ou número inválido: "+id);ids.add(id);
   const ano=Number(r.ano);if(!Number.isInteger(ano)||ano<1900||ano>2100)throw Error("Ano inválido: "+id);
@@ -87,7 +87,7 @@ export async function openQuestionZip(buffer:ArrayBuffer){
  // Verify every referenced PNG up front, before enabling the import.
  for(const r of records)if(r.imagem_apoio)await image(r);
  if(!records.length)throw Error("O pacote não contém questões válidas para o banco: "+excludedAnnulled+" anuladas excluídas.");
- return {records,image,excludedAnnulled};
+ return {records,image,excludedAnnulled,officialAnnulled,simulado:(parsed as {simulado?:{primeira_questao?:number;ultima_questao?:number;anuladas?:number[];idioma?:"common"|"en"|"es";titulo?:string}}).simulado};
 }
 export function zipDraft(q:ZipQuestion,catalog:Catalog,rights_note:string,source_kind:"authorized"|"licensed"):Draft{
  const subject=catalog.subjects.find(s=>key(s.name)===key(q.disciplina));

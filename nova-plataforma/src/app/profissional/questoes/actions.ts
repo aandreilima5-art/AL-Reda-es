@@ -218,3 +218,14 @@ export async function ensureZipSubjects(names:string[]){
 export async function reviewQuestionReport(id:string,decision:string,note:string){
  try{const {s}=await questionClient(true);const {error}=await s.rpc("qb_report_review",{p_report:id,p_action:decision,p_note:note});if(error)throw new Error(error.message);refresh();revalidatePath("/monitoria-interativa");revalidatePath("/monitoria-interativa/inteligencia-pedagogica");return {ok:true};}catch(e){return fail(e);}
 }
+
+export async function syncOfficialZipExam(input:{prefix:string;title:string;first:number;last:number;language:"common"|"en"|"es";annulled:number[]}){
+ try{
+  const {catalog}=await questionClient(true);if(!catalog.admin)throw Error("Apenas a administração pode integrar provas.");
+  if(!input||typeof input.prefix!=="string"||!/^[A-Z0-9-]{3,100}$/.test(input.prefix)||typeof input.title!=="string"||!input.title.trim()||input.title.length>180||!Number.isInteger(input.first)||!Number.isInteger(input.last)||input.first<1||input.last<input.first||input.last-input.first>=300||input.last>1000||!["common","en","es"].includes(input.language)||!Array.isArray(input.annulled)||input.annulled.some(n=>!Number.isInteger(n)||n<input.first||n>input.last))throw Error("Confira a identificação, o intervalo e as anulações oficiais.");
+  const admin=createSupabaseAdminClient();
+  const {data,error}=await admin.rpc("simulado_sync_from_qb",{p_prefix:input.prefix,p_title:input.title,p_first:input.first,p_last:input.last,p_language:input.language,p_annulled:[...new Set(input.annulled)]});
+  if(error)throw Error(error.message);
+  revalidatePath("/acompanhamento-monitor/provas");revalidatePath("/student/acompanhamento/conferir");revalidatePath("/student/questoes");return {id:String(data)};
+ }catch(e){return fail(e);}
+}
