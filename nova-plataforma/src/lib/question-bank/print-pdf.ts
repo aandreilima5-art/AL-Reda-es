@@ -119,10 +119,10 @@ export async function makeQuestionPdf(exam:PrintExam){
  const doc=await PDFDocument.create();doc.setTitle(exam.title+" | Caderno de questões");doc.setAuthor("Redações S.A.");doc.setCreator("Redações S.A.");
  const t=typography(await fonts(doc)),images=await imageData(exam.items,doc);
  const gap=22,colW=(W-2*M-gap)/2,body=9.5,leading=12.2,bottom=49;
- let page:PDFPage,top=0,y=0,col=0;
+ let page=doc.addPage([W,H]),top=0,y=0,col=0;
  const x=()=>M+col*(colW+gap);
  function startPage(first=false){
-  page=doc.addPage([W,H]);col=0;
+  if(!first)page=doc.addPage([W,H]);col=0;
   if(first){
    y=heading(page,t,exam.title,"CADERNO DE QUESTÕES");
    for(const line of t.lines(exam.items.length+" questões • Use o cartão-resposta correspondente. Não responda às posições anuladas ou indisponíveis.",W-2*M,8.7)){t.draw(page,line,M,y,8.7,false,GRAY);y-=11.5;}
