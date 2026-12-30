@@ -15,7 +15,7 @@ export async function savePartnership(form:FormData){
  const db=await requireAdmin();
  const operation=str(form,"operation",40);
  let institutionId=id(form,"institution_id",true), target=institutionId?"/admin/parcerias/"+institutionId:"/admin/parcerias";
- const tabByOperation:Record<string,string>={plan:"plans",class:"classes",teacher:"classes",remove_teacher:"classes",member:"people",link:"people",invite:"people",bulk_invite:"people",revoke_invite:"people",theme:"themes",invoice:"finance",release:"finance",allocate:"finance",preset:"plans"};
+ const tabByOperation:Record<string,string>={entry:"entry",plan:"plans",class:"classes",teacher:"classes",remove_teacher:"classes",member:"people",link:"people",invite:"people",bulk_invite:"people",revoke_invite:"people",theme:"themes",invoice:"finance",release:"finance",allocate:"finance",preset:"plans"};
  let success="Alterações salvas.";
  try{
   if(operation==="institution"){
@@ -31,7 +31,10 @@ export async function savePartnership(form:FormData){
   }else{
    if(!institutionId)throw Error("Selecione uma instituição.");
    const {data:institution,error}=await db.from("partner_institutions").select("id,maximum_students").eq("id",institutionId).single();if(error||!institution)throw Error("Instituição não encontrada.");
-   if(operation==="plan"||operation==="class"||operation==="theme"||operation==="invoice"){
+   if(operation==="entry"){
+    const {error}=await db.from("partner_institutions").update({entry_enabled:flag(form,"entry_enabled"),entry_title:str(form,"entry_title",180),entry_description:str(form,"entry_description",2000),entry_cta:str(form,"entry_cta",80)||"Entrar no portal"}).eq("id",institutionId).select("id").single();
+    if(error)throw Error(error.message);success="Página de entrada atualizada.";
+   }else if(operation==="plan"||operation==="class"||operation==="theme"||operation==="invoice"){
     const rowId=id(form,"row_id",true);
     let table:string;let values:Record<string,unknown>;
     if(operation==="plan"){table="partner_plans";values={name:str(form,"name",120),description:str(form,"description"),price:num(form,"price"),essay_credits:num(form,"essay_credits",0,500,true),monitoring_credits:num(form,"monitoring_credits",0,500,true),active:flag(form,"active")};}

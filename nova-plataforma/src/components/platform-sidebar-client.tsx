@@ -98,7 +98,7 @@ export default function PlatformSidebarClient({children,name,role,groups,homeAre
  const changeTheme=(next:"light"|"dark")=>{setTheme(next);document.documentElement.dataset.theme=next;try{window.localStorage.setItem("rsa-theme",next);}catch{}};
  const closeMenu=()=>{setOpen(false);setAccountOpen(false);};
  const homeRoute=pathname==="/";
- const publicRoute=["/login","/cadastro","/recuperar-senha","/redefinir-senha"].includes(pathname)||pathname.startsWith("/planos");
+ const publicRoute=["/login","/cadastro","/recuperar-senha","/redefinir-senha"].includes(pathname)||pathname.startsWith("/planos")||pathname.startsWith("/parceria/acesso/");
  const show=!publicRoute&&(homeRoute||["/parceria","/admin","/student","/corrector","/instructor","/mentor","/professor","/profissional","/acompanhamento-monitor","/conta","/atendimento","/mensagens","/notificacoes","/monitoria-interativa"].some(v=>pathname===v||pathname.startsWith(v+"/")));
  if(!show)return <>{children}</>;
  const navLink=(it:NavItem,rail:boolean,nested=false)=>(

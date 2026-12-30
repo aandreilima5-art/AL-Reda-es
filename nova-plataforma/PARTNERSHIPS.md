@@ -33,3 +33,6 @@
 
 ## Temas semanais gerais
 Os alunos institucionais veem automaticamente o tema semanal geral e até três propostas semanais recentes publicadas na plataforma, com PDFs do banco quando disponíveis. Eles também podem escolher temas próprios da instituição ou um tema avulso. A seleção é vinculada ao mesmo prompt do banco, sem matrícula em curso convencional, e usa a fila geral de correção. Publicações vinculadas exclusivamente a cursos não são exibidas neste portal.
+
+## Link público e página de entrada
+Na aba **Página de entrada** da instituição, edite título, apresentação e botão e marque Publicar. O endereço é `/parceria/acesso/<slug>`, compartilhável e copiável. Nome, logo, banner e cor vêm das configurações da instituição; a marca Redações S.A. usa a identidade global. Sem logo ou banner, há um visual padrão. Somente instituições ativas, vigentes e explicitamente publicadas têm página disponível. O link não cadastra nem vincula pessoas: os primeiros acessos continuam usando o convite individual. Login verifica o vínculo ativo e a instituição antes de abrir o portal; as permissões do portal permanecem verificadas no servidor. Alterar o slug muda o link. Despublicar retira apenas a página pública, não o acesso direto ao portal dos membros.

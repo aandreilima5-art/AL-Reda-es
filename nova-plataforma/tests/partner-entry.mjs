@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {validPartnerSlug,partnerEntryPath,partnerEntryPublished,partnerEntryMembership} from "../src/lib/partnerships/entry-model.ts";
+const base={active:true,entry_enabled:true,contract_start:"2026-12-01",contract_end:"2026-12-30"};
+assert(validPartnerSlug("escola-exemplo"));
+for(const slug of ["","../admin","Escola","a--b","a/b","a%2fb","a".repeat(101)])assert(!validPartnerSlug(slug));
+assert.equal(partnerEntryPath("escola-exemplo"),"/parceria/acesso/escola-exemplo");
+assert(partnerEntryPublished(base,"2026-12-01"));
+assert(partnerEntryPublished(base,"2026-12-30"));
+assert(!partnerEntryPublished(base,"2026-11-30"));
+assert(!partnerEntryPublished(base,"2026-12-31"));
+assert(!partnerEntryPublished({...base,entry_enabled:false},"2026-12-30"));
+assert(!partnerEntryPublished({...base,active:false},"2026-12-30"));
+assert(partnerEntryPublished({...base,contract_start:null,contract_end:null},"2026-12-30"));
+assert(partnerEntryMembership({active:true,institution_id:"a"},"a"));
+assert(!partnerEntryMembership({active:true,institution_id:"b"},"a"));
+assert(!partnerEntryMembership({active:false,institution_id:"a"},"a"));
+assert(!partnerEntryMembership(null,"a"));
+console.log("Partner public entry tests passed");
