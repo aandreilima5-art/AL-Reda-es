@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {normalizeScore,summarize,reportRows,inMonth,validMonth} from "../src/lib/partnerships/analytics.ts";
+const student={user_id:"a",name:"Ana",class_id:"class"};
+const result=(id,date,score,maximum,type="written")=>({id,student_id:"a",title:id,type,date,score,maximum,criteria:[],feedback:""});
+assert.deepEqual(normalizeScore({score:null,criterion_scores:[{title:"C1",score:null,max_score:200}]},1000),{score:null,maximum:null,criteria:[]});
+assert.equal(normalizeScore({score:0},1000).score,0);
+assert.equal(normalizeScore({score:2000},1000).score,null);
+const results=[result("a","2026-11-01T18:00:00Z",600,1000),result("b","2026-12-01T18:00:00Z",32,40),result("v","2026-12-05T18:00:00Z",null,null,"video")];
+assert.equal(summarize(results).average,80);
+assert.equal(summarize(results).evolution,20);
+assert.equal(inMonth("2027-01-01T01:00:00Z","2026-12"),true);
+assert.equal(validMonth("2026-13"),"all");
+const submissions=[{id:"b",student_id:"a",title:"b",created_at:"2026-12-01T18:00:00Z",submitted_at:null,status:"submitted",partner_theme_id:null}];
+const credits=[{student_id:"a",amount_delta:4,created_at:"2026-11-01T18:00:00Z"},{student_id:"a",amount_delta:-1,created_at:"2026-12-01T18:00:00Z"},{student_id:"a",amount_delta:1,created_at:"2026-12-04T18:00:00Z"},{student_id:"other",amount_delta:999,created_at:"2026-12-01T18:00:00Z"}];
+const [row]=reportRows([student],results,submissions,credits,[],"2026-12");
+assert.equal(row.sent,1);assert.equal(row.pending,1);assert.equal(row.written,1);assert.equal(row.video,1);assert.equal(row.latest.score,32);assert.equal(row.evolution,null);assert.equal(row.essay.debited,1);assert.equal(row.essay.balance,4);
+console.log("PASS: scoring, ungraded feedback, local month, real debit/balance, student scope and pending queue.");

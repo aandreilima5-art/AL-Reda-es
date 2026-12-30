@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import ts from "typescript";
+import {PDFDocument} from "pdf-lib";
+// Compile just the pure export module and replace the server-only marker for this test.
+const require=createRequire(import.meta.url);
+const analytics=await import("../src/lib/partnerships/analytics.ts");
+const source=readFileSync(new URL("../src/lib/partnerships/report-export.ts",import.meta.url),"utf8");
+const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const module={exports:{}};
+new Function("require","module","exports",code)(name=>name==="server-only"?{}:name==="./analytics"?analytics:require(name),module,module.exports);
+const {reportPdf,reportCsv,evaluationsCsv}=module.exports;
+const rows=Array.from({length:68},(_,i)=>({user_id:String(i),name:i===0?"=2+2":"Aluno de demonstração "+i+" — João 📝",class_id:"class",sent:2,pending:1,written:1,video:0,latest:null,evolution:null,essay:{debited:2,balance:3},monitoring:{debited:0,balance:1}}));
+const r={institution:{name:"Escola São José – Educação"},classes:[{id:"class",name:"Turma de redação"}],rows,results:[],stats:{average:null,evolution:null},month:"2026-12",classId:"class"};
+const pdf=await reportPdf(r);assert.equal(pdf.headers.get("content-type"),"application/pdf");assert.equal(pdf.headers.get("cache-control"),"private, no-store");
+const doc=await PDFDocument.load(await pdf.arrayBuffer());assert.ok(doc.getPageCount()>=3);
+const csv=await (reportCsv(r)).text();assert.ok(csv.includes("'=2+2"));assert.ok(csv.includes("Saldo atual correção"));
+assert.ok((await evaluationsCsv(r).text()).includes("Nota máxima"));
+console.log("PASS: multi-page report PDF, accented names, private headers, CSV formula injection protection.");

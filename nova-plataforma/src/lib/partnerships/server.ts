@@ -61,8 +61,13 @@ export async function getScopedStudents(ctx:Awaited<ReturnType<typeof requirePar
  if(!ctx.active||ctx.member.role==="student")return [];
  const classes=await getScopedClasses(ctx);const ids=classes.filter(c=>c.active&&(!classId||classId===c.id)).map(c=>c.id);
  if(!ids.length)return [];
- const {data,error}=await ctx.db.from("partner_members").select("user_id,class_id,plan_id,active,profiles!partner_members_user_id_fkey(full_name)").eq("institution_id",ctx.member.institution_id).eq("role","student").eq("active",true).in("class_id",ids).order("user_id");
- if(error)throw new Error("Não foi possível consultar os estudantes.");
- return (data||[]).map(s=>({...s,name:(Array.isArray(s.profiles)?s.profiles[0]:s.profiles)?.full_name||"Estudante"}));
+ const students:{user_id:string;class_id:string|null;plan_id:string|null;active:boolean;name:string}[]=[];
+ for(let offset=0;;offset+=500){
+  const {data,error}=await ctx.db.from("partner_members").select("user_id,class_id,plan_id,active,profiles!partner_members_user_id_fkey(full_name)").eq("institution_id",ctx.member.institution_id).eq("role","student").eq("active",true).in("class_id",ids).order("user_id").range(offset,offset+499);
+  if(error)throw new Error("Não foi possível consultar os estudantes.");
+  students.push(...(data||[]).map(s=>({...s,name:(Array.isArray(s.profiles)?s.profiles[0]:s.profiles)?.full_name||"Estudante"})));
+  if(!data||data.length<500)break;
+ }
+ return students;
 }
 export function money(value:number){return Number(value).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}

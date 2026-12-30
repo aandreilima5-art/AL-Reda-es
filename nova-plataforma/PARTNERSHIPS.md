@@ -24,3 +24,9 @@
 - Convites são links para compartilhar, não e-mails enviados automaticamente. Exportação em CSV (não há geração automática de PDF ou envio mensal de relatórios).
 - Simulados institucionais são propostas de redação com acompanhamento de entrega, sem criar um segundo fluxo de prova objetiva.
 - A fila e a equipe de correção são as existentes, não equipes exclusivas por instituição. Não há edição arbitrária de layout drag-and-drop dentro do portal; identidade visual e conteúdo de boas-vindas são editáveis.
+
+## Acompanhamento ampliado
+- Gestores e professores têm **Desempenho e relatórios**, com filtro de turma/mês, PDF e CSV de resumo e CSV de notas. A autorização é recalculada no servidor a cada exportação. O administrador exporta a instituição selecionada.
+- O resumo usa as carteiras compartilhadas reais: débitos brutos do período, saldo **atual** (incluindo estornos), pendências **atuais**, envios e devolutivas no período. Não soma vídeo e escrita como se fossem créditos independentes quando ambos são debitados. Uma devolutiva sem nota aparece no histórico, mas não distorce médias.
+- O aluno vê seu extrato institucional e acompanha o status da fila geral. A instituição vê devolutivas publicadas; o compartilhamento de parecer textual segue a configuração, sem exposição de arquivos originais, áudio ou rascunhos.
+- Teste transacional `supabase/tests/partner_shared_queue.sql`: prova envio de aluno avulso e institucional pelo RPC normal, dois itens no mesmo listador, aceite pelo mesmo corretor, débito único; tudo revertido.
