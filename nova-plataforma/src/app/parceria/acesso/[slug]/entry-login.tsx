@@ -7,7 +7,7 @@ import {signupErrorMessage} from "@/lib/auth/confirmation";
 import ResendConfirmation from "@/components/resend-confirmation";
 import {partnerEntryMembership} from "@/lib/partnerships/entry-model";
 
-const button="flex w-full items-center justify-center gap-2 rounded-xl bg-[#174638] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#205b49] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#167f68]";
+const button="rsa-action flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--rsa-action)] px-5 py-3.5 text-sm font-bold text-[var(--rsa-action-text)] transition hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#167f68]";
 const field="w-full rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#16856b]";
 export default function EntryLogin({institutionId,cta,session}:{institutionId:string;cta:string;session:"none"|"member"|"other"}){
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[needsConfirmation,setNeedsConfirmation]=useState(false);
@@ -38,7 +38,7 @@ export default function EntryLogin({institutionId,cta,session}:{institutionId:st
   catch{setError("Não foi possível trocar de conta. Tente novamente.");setBusy(false);}
  }
  return <div className="w-full max-w-md">
-  <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#174638]/10 text-[var(--rsa-text)]"><LockKeyhole size={22}/></div>
+  <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--rsa-accent-soft)] text-[var(--rsa-link)]"><LockKeyhole size={22}/></div>
   <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Acesse seu ambiente</h2>
   <p className="mt-2 text-sm leading-6 opacity-70">{session==="none"?"Entre com a conta vinculada à instituição.":session==="member"?"Sua conta já está conectada a esta parceria.":"Você está conectado com uma conta que não pertence a esta parceria ou está sem acesso ativo."}</p>
   {session==="member"?<Link href="/parceria" className={button+" mt-7"}>{cta}<ArrowRight size={17}/></Link>:session==="other"?<button type="button" disabled={busy} onClick={switchAccount} className={button+" mt-7"}><LogOut size={16}/>{busy?"Trocando...":"Trocar de conta"}</button>:<form className="mt-7 space-y-4" onSubmit={enter}>

@@ -1,0 +1,216 @@
+/* Global palette. Validated color literals are written in the root layout, before
+   hydration. Local contexts change the text pair when the background changes. */
+html[data-theme][data-accent] {
+ --rsa-bg:var(--rsa-palette-background);
+ --rsa-bg-deep:var(--rsa-palette-background);
+ --rsa-surface:var(--rsa-palette-card);
+ --rsa-surface-2:var(--rsa-palette-inset);
+ --rsa-surface-3:var(--rsa-palette-inset);
+ --rsa-text:var(--rsa-palette-text);
+ --rsa-muted:var(--rsa-palette-muted);
+ --rsa-link:var(--rsa-palette-link);
+ --rsa-line:var(--rsa-palette-border);
+ --rsa-action:var(--rsa-palette-action);
+ --rsa-action-text:var(--rsa-palette-actionText);
+ --rsa-accent:var(--rsa-palette-action);
+ --rsa-accent-hover:var(--rsa-palette-action);
+ --rsa-accent-soft:var(--rsa-palette-inset);
+ --rsa-highlight:var(--rsa-palette-highlight);
+ --rsa-highlight-text:var(--rsa-palette-highlightText);
+ --rsa-card-text:var(--rsa-palette-cardText);
+ --rsa-card-muted:var(--rsa-palette-cardMuted);
+ --rsa-card-link:var(--rsa-palette-cardLink);
+ --am-green:var(--rsa-action);
+ --am-blue:var(--rsa-action);
+ --am-blue-dark:var(--rsa-action);
+ --am-cream:var(--rsa-bg);
+ --am-ink:var(--rsa-text);
+}
+html[data-theme][data-accent],html[data-theme][data-accent] body,
+html[data-theme][data-accent] body .rsa-platform-shell,
+html[data-theme][data-accent] body .rsa-sidebar-main,
+html[data-theme][data-accent] body main:not(.rsa-home-composer) {
+ background:var(--rsa-bg)!important;color:var(--rsa-text)!important;
+}
+html[data-theme][data-accent] body main :is(h1,h2,h3,h4,h5,h6):not(:where(.rsa-home-composer *, .rsa-canvas-stage *, .rsa-team-caption *, .rsa-login-photo *, .rsa-palette-preview *)) {
+ color:var(--rsa-text)!important;
+}
+/* Shared card boundaries. The user's card ink is independent of the page ink.
+   Explicit photo/canvas and semantic status elements retain their own pairs. */
+html[data-theme][data-accent] body :is(
+ .rsa-work-panel,.rsa-admin-card,.rsa-work-inset,.rsa-week-day,.rsa-study-item,
+ .rsa-dashboard-surface,.rsa-dashboard-dialog,.rsa-dashboard-shortcut,.rsa-dashboard-notifications,.rsa-dashboard-stat,
+ .rsa-finance-panel,.rsa-finance-inset,.rsa-finance-nav,.rsa-login-form,.rsa-testimonial-card,
+ .rsa-course-module,.rsa-course-content,.rsa-course-lesson,.rsa-course-resource,.rsa-essay-theme-option,
+ .rsa-hero-preview,.rsa-hero-score,.rsa-wa-menu,.qb-choice,
+ main header,main article,main [class~="bg-[var(--rsa-surface)]"],main [class~="bg-[var(--rsa-surface-2)]"],
+ main [class~="bg-white"],main [class~="bg-slate-50"],main [class~="bg-gray-50"],main [class~="bg-slate-900"],main [class~="bg-slate-800"],
+ main [class*="rounded-2xl"][class*="border"],main [class*="rounded-3xl"][class*="border"],main section[class*="bg-"]
+):not(:where(.rsa-home-composer,.rsa-home-composer *, .rsa-canvas-stage,.rsa-canvas-stage *, .rsa-palette-preview,.rsa-palette-preview *, .rsa-partner-hero,.rsa-partner-hero *, .rsa-team-card,.rsa-team-card *, .rsa-login-photo,.rsa-login-photo *)) {
+ --rsa-text:var(--rsa-card-text);
+ --rsa-muted:var(--rsa-card-muted);
+ --rsa-link:var(--rsa-card-link);
+ color:var(--rsa-text);
+}
+html[data-theme][data-accent] body main :is(
+ .rsa-work-panel,.rsa-admin-card,.rsa-dashboard-surface,.rsa-dashboard-dialog,.rsa-dashboard-shortcut,.rsa-dashboard-notifications,
+ .rsa-finance-panel,.rsa-login-form,.rsa-testimonial-card,.rsa-course-module,.rsa-course-content,.rsa-course-lesson,.rsa-course-resource,.rsa-essay-theme-option,
+ .rsa-hero-preview,.rsa-hero-score,header,[class~="bg-[var(--rsa-surface)]"],[class~="bg-white"],[class~="bg-slate-900"],[class~="bg-slate-800"]
+):not(:where(.rsa-home-composer,.rsa-home-composer *, .rsa-canvas-stage *, .rsa-palette-preview *, .rsa-team-card *, .rsa-login-photo *, .rsa-partner-hero,.rsa-partner-hero *)) {
+ background:var(--rsa-surface)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme][data-accent] body main :is(.rsa-work-inset,.rsa-week-day,.rsa-study-item,.rsa-dashboard-stat,.rsa-finance-inset,.rsa-finance-nav,[class~="bg-[var(--rsa-surface-2)]"],[class~="bg-gray-50"],[class~="bg-slate-50"]):not(:where(.rsa-home-composer *, .rsa-canvas-stage *, .rsa-palette-preview *, .rsa-partner-hero *)) {
+ background:var(--rsa-surface-2)!important;color:var(--rsa-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme][data-accent] body main :is(.rsa-work-panel,.rsa-admin-card,.rsa-dashboard-surface,.rsa-finance-panel,.rsa-course-module,article,[class*="rounded-2xl"][class*="border"],[class*="rounded-3xl"][class*="border"]):not(:where(.rsa-home-composer *, .rsa-canvas-stage *, .rsa-palette-preview *, .rsa-team-card,.rsa-team-card *, .rsa-login-photo *, .rsa-partner-hero *)) {
+ border-color:var(--rsa-line)!important;
+}
+/* Form controls always use the inset/text pair, irrespective of the page or card. */
+html[data-theme][data-accent] body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select):not(:where(.rsa-home-composer *, .rsa-canvas-stage *, .rsa-palette-preview *)) {
+ background:var(--rsa-surface-2)!important;color:var(--rsa-card-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme][data-accent] body :is(input,textarea):not(:where(.rsa-home-composer *, .rsa-canvas-stage *))::placeholder {color:var(--rsa-card-muted)!important;opacity:1;}
+html[data-theme][data-accent] body :is(input,textarea,select):focus-visible {outline:2px solid var(--rsa-card-link);outline-offset:2px;}
+html[data-theme][data-accent] body :is(input[type="checkbox"],input[type="radio"],input[type="range"]) {accent-color:var(--rsa-action);}
+html[data-theme][data-accent] body main :is(th,td) {border-color:var(--rsa-line)!important;}
+html[data-theme][data-accent] body main th {background:var(--rsa-surface-2)!important;color:var(--rsa-card-text)!important;}
+/* Navigation and dashboard no longer carry an independent hardcoded theme. */
+html[data-theme][data-accent] .rsa-shell-v2 {
+ --rsa-nav-bg:var(--rsa-surface);
+ --rsa-nav-text:var(--rsa-card-text);
+ --rsa-nav-muted:var(--rsa-card-muted);
+ --rsa-nav-border:var(--rsa-line);
+ --rsa-nav-hover:var(--rsa-surface-2);
+ --rsa-nav-active:var(--rsa-action);
+ --rsa-nav-active-text:var(--rsa-action-text);
+ --rsa-nav-accent:var(--rsa-card-link);
+ --rsa-nav-badge:var(--rsa-action);
+ --rsa-nav-badge-text:var(--rsa-action-text);
+}
+html[data-theme][data-accent] body .rsa-shell-v2 .rsa-nav-v2 {--rsa-text:var(--rsa-card-text);--rsa-muted:var(--rsa-card-muted);--rsa-link:var(--rsa-card-link);}
+html[data-theme][data-accent] body main.rsa-student-dashboard {
+ --dash-surface:var(--rsa-surface);--dash-subtle:var(--rsa-surface-2);--dash-icon:var(--rsa-surface-2);
+ --dash-action:var(--rsa-card-link);--dash-primary:var(--rsa-action);--dash-hover:var(--rsa-surface-2);--dash-number:var(--rsa-card-text);
+}
+html[data-theme][data-accent] body :is(main,.rsa-platform-shell) :is(.rsa-action,.rsa-dashboard-primary,.rsa-course-complete-button,.rsa-course-module-trigger,.rsa-week-selected,.rsa-digital-control[aria-pressed="true"],.rsa-finance-nav a[aria-current="page"],.rsa-plan-course[aria-selected="true"],.rsa-student-calendar button[aria-pressed="true"],.rsa-admin-card a[class*="bg-[#174638]"],button[class~="bg-[#174638]"],a[class~="bg-[#174638]"],button[class~="bg-[#205b49]"],a[class~="bg-[#205b49]"],button[class~="bg-[#477b91]"],a[class~="bg-[#477b91]"],[role="tab"][aria-selected="true"]):not(:where(.rsa-home-composer *, .rsa-canvas-stage *, .rsa-palette-preview *)) {
+ --rsa-text:var(--rsa-action-text);--rsa-link:var(--rsa-action-text);--rsa-muted:var(--rsa-action-text);
+ background:var(--rsa-action)!important;color:var(--rsa-action-text)!important;border-color:var(--rsa-action)!important;
+}
+html[data-theme][data-accent] body :is(main,.rsa-platform-shell) :is(.rsa-action,.rsa-dashboard-primary,.rsa-course-module-trigger,.rsa-week-selected,.rsa-digital-control[aria-pressed="true"],button[class~="bg-[#174638]"],a[class~="bg-[#174638]"],button[class~="bg-[#205b49]"],a[class~="bg-[#205b49]"]) :is(span,strong,small,h2,h3,p,svg):not(:where(.rsa-home-composer *, .rsa-palette-preview *)) {color:var(--rsa-action-text)!important;}
+html[data-theme][data-accent] body main :is(.rsa-action,.rsa-dashboard-primary,.rsa-course-complete-button):hover {filter:brightness(.96);}
+html[data-theme][data-accent] body main :is(.rsa-student-performance-card,.rsa-student-essay-card,.rsa-student-goals-card,.rsa-student-simulado-card,.rsa-dashboard-course-cover,.rsa-partner-hero) {
+ --rsa-text:var(--rsa-highlight-text);--rsa-link:var(--rsa-highlight-text);--rsa-muted:var(--rsa-highlight-text);
+ background:var(--rsa-highlight)!important;color:var(--rsa-highlight-text)!important;border-color:var(--rsa-line)!important;
+}
+html[data-theme][data-accent] body main :is(.rsa-student-performance-card,.rsa-student-essay-card,.rsa-student-goals-card,.rsa-student-simulado-card,.rsa-dashboard-course-cover,.rsa-partner-hero) :is(h1,h2,h3,h4,p,span,strong,small,svg):not(:where(.rsa-action *,button *,a *)) {
+ color:var(--rsa-highlight-text)!important;
+}
+/* The institutional hero's title and description always use their own chosen
+   background/foreground pair, including when the partner has a photograph. */
+html[data-theme][data-accent] body main.rsa-partner-entry .rsa-partner-hero {box-shadow:none!important;}
+html[data-theme][data-accent] body main.rsa-partner-entry .rsa-partner-hero-overlay {background:linear-gradient(to bottom,transparent 5%,var(--rsa-highlight) 68%);}
+html[data-theme][data-accent] body main.rsa-partner-entry .rsa-partner-hero-copy {background:var(--rsa-highlight);border-radius:12px;padding:12px 0;}
+html[data-theme][data-accent] body main.rsa-partner-entry .rsa-partner-hero-copy :is(h1,p,span) {color:var(--rsa-highlight-text)!important;}
+/* Preserve the specially designed image captions, which use fixed photo ink. */
+html[data-theme][data-accent] body main :is(.rsa-team-caption,.rsa-login-photo) {
+ --rsa-text:var(--rsa-photo-text);--rsa-muted:var(--rsa-photo-muted);--rsa-link:var(--rsa-photo-text);
+}
+html[data-theme][data-accent] body main .rsa-palette-editor-heading {background:var(--rsa-surface)!important;color:var(--rsa-card-text)!important;}
+/* Editor preview is deliberately isolated from published palette and legacy rules. */
+html[data-theme][data-accent] body main .rsa-palette-preview {
+ --rsa-text:var(--preview-text);--rsa-muted:var(--preview-muted);--rsa-link:var(--preview-link);
+ background:var(--preview-background)!important;color:var(--preview-text)!important;border-color:var(--preview-border)!important;
+}
+html[data-theme][data-accent] body main .rsa-palette-preview :is(.rsa-preview-header,.rsa-preview-nav,.rsa-preview-card) {
+ --rsa-text:var(--preview-cardText);--rsa-muted:var(--preview-cardMuted);--rsa-link:var(--preview-cardLink);
+ background:var(--preview-card)!important;color:var(--preview-cardText)!important;border-color:var(--preview-border)!important;
+}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-selected,
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-button,
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-monogram {background:var(--preview-action)!important;color:var(--preview-actionText)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-highlight {background:var(--preview-highlight)!important;color:var(--preview-highlightText)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-inset {background:var(--preview-inset)!important;color:var(--preview-cardText)!important;border-color:var(--preview-border)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-title {color:var(--preview-text)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-muted {color:var(--preview-muted)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-card-muted {color:var(--preview-cardMuted)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-link {color:var(--preview-link)!important;}
+html[data-theme][data-accent] body main .rsa-palette-preview .rsa-preview-card-link {color:var(--preview-cardLink)!important;}
+html[data-theme][data-accent] body main input.rsa-palette-swatch {padding:3px!important;}
+/* Dedicated public login testimonials are ordinary cards inside a photograph area. */
+html[data-theme][data-accent] body main.rsa-login-page .rsa-testimonial-card {
+ --rsa-text:var(--rsa-card-text);--rsa-muted:var(--rsa-card-muted);--rsa-link:var(--rsa-card-link);
+ background:var(--rsa-surface)!important;color:var(--rsa-card-text)!important;border-color:var(--rsa-line)!important;
+}
+/* Legacy light/dark surfaces that do not yet use the reusable card component. */
+html[data-theme][data-accent] body main :is(.rsa-plan-card,.rsa-plan-account,.rsa-plan-price-panel,.rsa-course-module-content,.rsa-course-lesson-heading,.rsa-digital-total,.rsa-digital-page,.rsa-digital-toolbar,.rsa-criterion-card) {
+ --rsa-text:var(--rsa-card-text);--rsa-muted:var(--rsa-card-muted);--rsa-link:var(--rsa-card-link);
+}
+html[data-theme][data-accent] body main :is(.rsa-course-module-content,.rsa-course-lesson-heading,.rsa-course-kind-badge) {background:var(--rsa-surface-2)!important;color:var(--rsa-card-text)!important;border-color:var(--rsa-line)!important;}
+html[data-theme][data-accent] body main .rsa-course-resource-link {color:var(--rsa-card-link)!important;}
+html[data-theme][data-accent] body main :is(.rsa-plan-card,.rsa-plan-account,.rsa-plan-price-panel) h3 {color:var(--rsa-card-text)!important;}
+
+html[data-theme][data-accent] body main :is(
+ [class~="bg-[#c8e4d1]" i],
+ [class~="bg-[#c9e0d4]" i],
+ [class~="bg-[#dcebe4]" i],
+ [class~="bg-[#dcefe3]" i],
+ [class~="bg-[#e5e9e2]" i],
+ [class~="bg-[#e5f3f5]" i],
+ [class~="bg-[#e6ecdf]" i],
+ [class~="bg-[#e6f3eb]" i],
+ [class~="bg-[#e7f1e9]" i],
+ [class~="bg-[#e8e2f6]" i],
+ [class~="bg-[#e8eee7]" i],
+ [class~="bg-[#e8efe8]" i],
+ [class~="bg-[#eaf1ef]" i],
+ [class~="bg-[#edf2ec]" i],
+ [class~="bg-[#edf2ed]" i],
+ [class~="bg-[#edf3ed]" i],
+ [class~="bg-[#edf3ef]" i],
+ [class~="bg-[#edf4ee]" i],
+ [class~="bg-[#eee9fb]" i],
+ [class~="bg-[#eef3ef]" i],
+ [class~="bg-[#eef4ee]" i],
+ [class~="bg-[#eff8fa]" i],
+ [class~="bg-[#f0eaf7]" i],
+ [class~="bg-[#f0edfb]" i],
+ [class~="bg-[#f0f4f2]" i],
+ [class~="bg-[#f0f6f1]" i],
+ [class~="bg-[#f0f7f1]" i],
+ [class~="bg-[#f1e8fa]" i],
+ [class~="bg-[#f1edff]" i],
+ [class~="bg-[#f1f1ed]" i],
+ [class~="bg-[#f2edff]" i],
+ [class~="bg-[#f2f2ed]" i],
+ [class~="bg-[#f2f3ef]" i],
+ [class~="bg-[#f2f5ef]" i],
+ [class~="bg-[#f2f6f1]" i],
+ [class~="bg-[#f3f6f1]" i],
+ [class~="bg-[#f5f1e6]" i],
+ [class~="bg-[#f5f6f1]" i],
+ [class~="bg-[#f5f7f3]" i],
+ [class~="bg-[#f5f7f4]" i],
+ [class~="bg-[#f5f8f4]" i],
+ [class~="bg-[#f7f1fc]" i],
+ [class~="bg-[#f7f4fb]" i],
+ [class~="bg-[#f7f5fc]" i],
+ [class~="bg-[#f7f7f2]" i],
+ [class~="bg-[#f7f7fb]" i],
+ [class~="bg-[#f7f8f5]" i],
+ [class~="bg-[#f7f9f6]" i],
+ [class~="bg-[#f8f3fc]" i],
+ [class~="bg-[#f8f9f7]" i],
+ [class~="bg-[#f8faf7]" i],
+ [class~="bg-[#faf9ff]" i],
+ [class~="bg-[#fafbf8]" i],
+ [class~="bg-[#fafbf9]" i],
+ [class~="bg-[#fbf7ff]" i],
+ [class~="bg-[#fbfaff]" i],
+ [class~="bg-[#fcf9ff]" i],
+ [class~="bg-[#fcfaff]" i],
+ [class~="bg-[#fdfbff]" i],
+ [class~="bg-[#fff3e8]" i],
+ [class~="bg-[#fffdf8]" i]
+):not(:where(button,a,.rsa-home-composer *, .rsa-canvas-stage *, .rsa-palette-preview *, .rsa-team-card,.rsa-team-card *, .rsa-login-photo,.rsa-login-photo *, .rsa-partner-hero,.rsa-partner-hero *)) {
+ --rsa-text:var(--rsa-card-text);--rsa-muted:var(--rsa-card-muted);--rsa-link:var(--rsa-card-link);
+}

@@ -1,5 +1,7 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import {getEditorAdmin} from "@/lib/platform-design-admin";
+import {validatePalettes} from "@/lib/platform-palette";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 async function requireAdmin() {
@@ -30,4 +32,19 @@ export async function removeGlobalBackground() {
  if(error) throw new Error(error.message);
  if(data?.background_path) await supabase.storage.from("platform-visuals").remove([data.background_path]);
  revalidatePath("/", "layout"); revalidatePath("/admin/visual"); redirect("/admin/visual?removed=1");
+}
+
+
+export async function savePlatformPalette(raw:unknown,revision:string){
+ const admin=await getEditorAdmin();if(admin.status!==200)return {error:admin.error};
+ try{
+  const palette=validatePalettes(raw);
+  const {data,error}=await admin.db.from("platform_brand_content").select("config,updated_at").eq("brand","redacao").single();
+  if(error||!data)return {error:"Não foi possível consultar a aparência publicada."};
+  if(data.updated_at!==revision)return {error:"Outra edição alterou a identidade enquanto você estava editando. Recarregue a página antes de publicar."};
+  const {data:saved,error:saveError}=await admin.db.from("platform_brand_content").update({config:{...data.config,palette}}).eq("brand","redacao").eq("updated_at",revision).select("updated_at").maybeSingle();
+  if(saveError||!saved)return {error:"Não foi possível publicar as cores. Confira sua sessão e tente novamente."};
+  revalidateTag("platform-public-design");revalidatePath("/","layout");
+  return {ok:true};
+ }catch(e){return {error:e instanceof Error?e.message:"Não foi possível validar as cores."};}
 }

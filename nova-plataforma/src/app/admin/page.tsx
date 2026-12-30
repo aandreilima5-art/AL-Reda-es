@@ -37,6 +37,7 @@ export default async function AdminDashboardPage() {
       title: "O que os alunos veem",
       description: "Mantenha a plataforma atualizada e fortaleça a experiência dos estudantes.",
       items: [
+        { title: "Cores e contraste", description: "Personalize as cores globais dos modos claro e escuro.", href: "/admin/visual", icon: "◐", accent: "violet" },
         { title: "Personalização e configurações", description: "Edite monogramas, capas públicas, banners, textos e outras configurações.", href: "/admin/personalizacao", icon: "⚙", accent: "violet" },
         { title: "Temas e avisos", description: "Publique temas semanais e comunicados para as turmas.", href: "/admin/conteudo", icon: "✦", accent: "mint" },
         { title: "Central de atendimento", description: "Setores, responsáveis, solicitações e registros do WhatsApp.", href: "/admin/atendimento", icon: "◎", accent: "mint" },

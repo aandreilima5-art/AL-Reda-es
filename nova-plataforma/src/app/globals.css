@@ -31,7 +31,7 @@ html, body {
   min-height: 100vh;
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
-  background: #132232 !important;
+  background: var(--rsa-bg) !important;
   background-image: none !important;
   background-attachment: initial !important;
 }
@@ -51,7 +51,7 @@ body::before {
 }
 body > * { position: relative; z-index: 1; }
 main, main.min-h-screen {
-  background: #132232 !important;
+  background: var(--rsa-bg) !important;
   background-image: none !important;
   color: var(--rsa-text) !important;
 }
@@ -70,7 +70,7 @@ article, [class*="rounded-2xl"][class*="border"],
 }
 main article, main [class*="rounded-2xl"][class*="border"],
 main [class*="rounded-3xl"][class*="border"] {
-  background: linear-gradient(145deg, rgba(27, 50, 65, .97), rgba(19, 39, 52, .97)) !important;
+  background: var(--rsa-surface) !important;
   box-shadow: var(--rsa-shadow);
 }
 
@@ -78,7 +78,7 @@ main [class*="rounded-3xl"][class*="border"] {
 body, main, section, article, aside, label, li, td, th {
   color: var(--rsa-text);
 }
-h1, h2, h3, h4, h5, h6 { color: #f0f4f6; }
+h1, h2, h3, h4, h5, h6 { color: var(--rsa-text); }
 small, [class*="text-gray-"], [class*="text-slate-"],
 [class*="text-[#526"], [class*="text-[#687"], [class*="text-[#758"],
 [class*="text-[#849"], [class*="text-[#477"], [class*="text-[#668"],
@@ -90,7 +90,7 @@ header, nav {
   border-color: var(--rsa-line) !important;
 }
 main header {
-  background: rgba(13, 28, 39, .88) !important;
+  background: var(--rsa-surface) !important;
   backdrop-filter: blur(16px);
 }
 hr, [class*="border-gray"], [class*="border-slate"], [class*="border-[#"] {
@@ -124,18 +124,18 @@ hr, [class*="border-gray"], [class*="border-slate"], [class*="border-[#"] {
 
 /* Campos, seletores, tabelas e estados de foco */
 input, textarea, select {
-  background: #101f2b !important;
-  color: #edf3f6 !important;
+  background: var(--rsa-surface-2) !important;
+  color: var(--rsa-text) !important;
   border: 1px solid rgba(180, 204, 216, .22) !important;
   border-radius: 10px;
 }
-input::placeholder, textarea::placeholder { color: #8297a3 !important; }
+input::placeholder, textarea::placeholder { color: var(--rsa-muted) !important; }
 input:focus, textarea:focus, select:focus {
   outline: 2px solid rgba(71, 123, 145, .42);
   border-color: #6794a8 !important;
 }
 table { color: var(--rsa-text) !important; }
-th { color: #d7e3e9 !important; background: rgba(255,255,255,.025); }
+th { color: var(--rsa-text) !important; background: rgba(255,255,255,.025); }
 td, th { border-color: var(--rsa-line) !important; }
 [class*="shadow"] { --tw-shadow-color: rgba(0, 0, 0, .22); }
 
@@ -146,45 +146,45 @@ td, th { border-color: var(--rsa-line) !important; }
   color: var(--rsa-text) !important;
 }
 .rsa-course-module-trigger, main .rsa-course-module-trigger {
-  background: #203b4c !important;
-  color: #e5edf1 !important;
+  background: var(--rsa-surface-2) !important;
+  color: var(--rsa-text) !important;
 }
 .rsa-course-module-trigger:hover { background: #29495b !important; }
-.rsa-course-module-trigger span { color: #a9c2ce !important; }
+.rsa-course-module-trigger span { color: var(--rsa-muted) !important; }
 .rsa-course-module-content {
-  background: #142936 !important;
+  background: var(--rsa-surface) !important;
   border-color: var(--rsa-line) !important;
   color: var(--rsa-text) !important;
 }
 .rsa-course-lesson {
-  background: #172d3b !important;
+  background: var(--rsa-surface) !important;
   border-color: var(--rsa-line) !important;
 }
 .rsa-course-lesson-heading {
-  background: #203b4c !important;
+  background: var(--rsa-surface-2) !important;
   border-color: var(--rsa-line) !important;
-  color: #eaf0f3 !important;
+  color: var(--rsa-text) !important;
 }
-.rsa-course-lesson-heading h4 { color: #eaf0f3 !important; }
+.rsa-course-lesson-heading h4 { color: var(--rsa-text) !important; }
 .rsa-course-lesson-heading p, .rsa-course-resource p { color: var(--rsa-muted) !important; }
 .rsa-course-curriculum, main .rsa-course-curriculum,
 main .rsa-course-curriculum h2 { color: var(--rsa-text) !important; }
 .rsa-course-kind-badge { background: #29485a !important; color: #d7e5eb !important; }
 .rsa-course-complete-button {
-  background: #477b91 !important;
+  background: var(--rsa-action) !important;
   border-color: #477b91 !important;
   color: white !important;
 }
-.rsa-course-complete-button:hover { background: #568ba1 !important; }
+.rsa-course-complete-button:hover { background: var(--rsa-action) !important; }
 .rsa-course-resource {
-  background: #1a3241 !important;
+  background: var(--rsa-surface) !important;
   border-color: var(--rsa-line) !important;
   color: var(--rsa-text) !important;
 }
-.rsa-course-resource-title { color: #e5edf1 !important; }
+.rsa-course-resource-title { color: var(--rsa-text) !important; }
 .rsa-course-resource-link { color: #9fc0cf !important; text-decoration: underline; }
 .rsa-course-resource-link:hover { color: #d4e4eb !important; }
-.rsa-course-resource iframe { background: #172d3b !important; }
+.rsa-course-resource iframe { background: var(--rsa-surface) !important; }
 
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition-duration: 180ms; }
@@ -197,7 +197,7 @@ main .rsa-course-curriculum h2 { color: var(--rsa-text) !important; }
 
 /* Fundo sólido solicitado: sem gradiente, imagem, textura ou ilustração. */
 html, body, body::before, main, main.min-h-screen, .rsa-marketing-page {
-  background-color: #132232 !important;
+  background-color: var(--rsa-bg) !important;
   background-image: none !important;
 }
 body::before { display: none !important; content: none !important; }
@@ -351,22 +351,22 @@ html[data-theme="light"] body > :not(.rsa-wa-float), html[data-theme="light"] ma
 html[data-theme="light"] main.min-h-screen,
 html[data-theme="light"] .rsa-platform-shell,
 html[data-theme="light"] .rsa-sidebar-main {
-  background-color: #f6f4ee !important;
+  background-color: var(--rsa-bg) !important;
   background-image: none !important;
-  color: #263a40 !important;
+  color: var(--rsa-text) !important;
 }
-html[data-theme="light"] body { background: #f6f4ee !important; }
+html[data-theme="light"] body { background: var(--rsa-bg) !important; }
 html[data-theme="light"] main,
 html[data-theme="light"] main.min-h-screen {
-  color: #263a40 !important;
+  color: var(--rsa-text) !important;
 }
 html[data-theme="light"] main article,
 html[data-theme="light"] main [class*="rounded-2xl"][class*="border"],
 html[data-theme="light"] main [class*="rounded-3xl"][class*="border"],
 html[data-theme="light"] article,
 html[data-theme="light"] section[class*="bg-"] {
-  background: #fffefa !important;
-  color: #263a40 !important;
+  background: var(--rsa-surface) !important;
+  color: var(--rsa-text) !important;
   border-color: rgba(48,76,79,.16) !important;
   box-shadow: 0 10px 28px rgba(42,55,49,.055) !important;
 }
@@ -382,7 +382,7 @@ html[data-theme="light"] main article,
 html[data-theme="light"] main label,
 html[data-theme="light"] main li,
 html[data-theme="light"] main td {
-  color: #263a40 !important;
+  color: var(--rsa-text) !important;
 }
 html[data-theme="light"] small,
 html[data-theme="light"] [class*="text-gray-"],
@@ -391,37 +391,37 @@ html[data-theme="light"] [class*="text-slate-"] {
 }
 html[data-theme="light"] main header,
 html[data-theme="light"] .rsa-mobile-topbar {
-  background: rgba(255,254,250,.94) !important;
-  color: #263a40 !important;
+  background: var(--rsa-surface) !important;
+  color: var(--rsa-text) !important;
   border-color: rgba(48,76,79,.14) !important;
 }
 html[data-theme="light"] .rsa-sidebar-desktop,
 html[data-theme="light"] .rsa-sidebar,
 html[data-theme="light"] .rsa-mobile-sidebar-panel .rsa-sidebar {
-  background: #fffefa !important;
-  color: #263a40 !important;
+  background: var(--rsa-surface) !important;
+  color: var(--rsa-text) !important;
   border-color: rgba(48,76,79,.14) !important;
 }
 html[data-theme="light"] .rsa-sidebar a,
 html[data-theme="light"] .rsa-sidebar button,
 html[data-theme="light"] .rsa-sidebar span {
-  color: #40575b !important;
+  color: var(--rsa-text) !important;
 }
 html[data-theme="light"] .rsa-sidebar a:hover,
 html[data-theme="light"] .rsa-sidebar button:hover {
-  background: #edf1ef !important;
+  background: var(--rsa-surface-2) !important;
   color: #174b5b !important;
 }
 html[data-theme="light"] input,
 html[data-theme="light"] textarea,
 html[data-theme="light"] select {
-  background: #fffefa !important;
-  color: #263a40 !important;
+  background: var(--rsa-surface) !important;
+  color: var(--rsa-text) !important;
   border-color: rgba(48,76,79,.24) !important;
 }
 html[data-theme="light"] input::placeholder,
-html[data-theme="light"] textarea::placeholder { color: #899597 !important; }
-html[data-theme="light"] th { background: #f0f1eb !important; color: #40575b !important; }
+html[data-theme="light"] textarea::placeholder { color: var(--rsa-muted) !important; }
+html[data-theme="light"] th { background: var(--rsa-surface-2) !important; color: var(--rsa-text) !important; }
 html[data-theme="light"] td, html[data-theme="light"] th { border-color: rgba(48,76,79,.14) !important; }
 html[data-theme="light"] .rsa-course-module,
 html[data-theme="light"] main .rsa-course-module,
@@ -430,13 +430,13 @@ html[data-theme="light"] .rsa-course-module-content,
 html[data-theme="light"] .rsa-course-lesson,
 html[data-theme="light"] .rsa-course-lesson-heading,
 html[data-theme="light"] .rsa-course-resource {
-  background: #fffefa !important;
-  color: #263a40 !important;
+  background: var(--rsa-surface) !important;
+  color: var(--rsa-text) !important;
   border-color: rgba(48,76,79,.16) !important;
 }
-html[data-theme="light"] .rsa-course-module-trigger:hover { background: #edf1ef !important; }
+html[data-theme="light"] .rsa-course-module-trigger:hover { background: var(--rsa-surface-2) !important; }
 html[data-theme="light"] .rsa-course-lesson-heading h4,
-html[data-theme="light"] .rsa-course-resource-title { color: #263a40 !important; }
+html[data-theme="light"] .rsa-course-resource-title { color: var(--rsa-text) !important; }
 html[data-theme="light"] .rsa-course-kind-badge { background: #e6eef0 !important; color: #315c70 !important; }
 html[data-theme="light"] .rsa-student-performance-card,
 html[data-theme="light"] main .rsa-student-performance-card,
@@ -540,7 +540,7 @@ html[data-theme="light"] .rsa-course-kind-badge {
   border: 1px solid #aacbd6 !important;
 }
 html[data-theme="light"] .rsa-course-complete-button {
-  background: #477b91 !important;
+  background: var(--rsa-action) !important;
   color: #fff !important;
   border-color: #315c70 !important;
 }
@@ -556,7 +556,7 @@ html[data-theme="light"] .rsa-sidebar a[class*="bg-[#477b91]"] span:first-child 
 .rsa-student-calendar .rsa-calendar-event-label { color: var(--event-color); }
 html[data-theme="light"] .rsa-student-calendar [class*="bg-[#0d2236]"],
 html[data-theme="light"] .rsa-student-calendar [class*="bg-[#10283d]"] {
-  background-color: #f2f4ef !important;
+  background-color: var(--rsa-surface) !important;
 }
 html[data-theme="light"] .rsa-student-calendar [class*="border-white/"] {
   border-color: var(--rsa-line) !important;
@@ -576,7 +576,7 @@ html[data-theme="light"] .rsa-student-calendar button[aria-pressed="true"] {
   border-color: #368b76 !important;
 }
 html[data-theme="light"] .rsa-student-calendar button:disabled {
-  background-color: #eeece4 !important;
+  background-color: var(--rsa-surface-2) !important;
   color: #929a99 !important;
 }
 html[data-theme="light"] .rsa-student-calendar [class*="bg-[#20d6a0]"] {
@@ -593,12 +593,12 @@ html[data-theme="light"] .rsa-student-calendar [class*="text-emerald-200"] {
 .rsa-finance-details > summary::-webkit-details-marker { display: none; }
 .rsa-finance-details[open] > summary > svg:first-child { transform: rotate(90deg); transition: transform .15s; }
 html[data-theme="light"] .rsa-finance .rsa-finance-panel {
-  background: #fffefa !important;
+  background: var(--rsa-surface) !important;
   border-color: var(--rsa-line) !important;
 }
 html[data-theme="light"] .rsa-finance .rsa-finance-inset,
 html[data-theme="light"] .rsa-finance .rsa-finance-nav {
-  background: #f5f5ef !important;
+  background: var(--rsa-surface-2) !important;
   border-color: var(--rsa-line) !important;
   box-shadow: none !important;
 }
@@ -623,13 +623,13 @@ html[data-theme="light"] .rsa-essay-theme [class*="text-[#69f0c4]"] { color:#167
 /* Student home: scoped dashboard hierarchy, retaining the platform's existing
    color modes and performance-card palette. */
 main.rsa-student-dashboard {
-  --dash-surface: #172c3b;
-  --dash-subtle: #122432;
-  --dash-icon: rgba(108, 169, 193, .15);
-  --dash-action: #b5d6e6;
-  --dash-primary: #477b91;
-  --dash-hover: #203c4e;
-  --dash-number: #eaf3f7;
+  --dash-surface: var(--rsa-surface);
+  --dash-subtle: var(--rsa-surface-2);
+  --dash-icon: var(--rsa-accent-soft);
+  --dash-action: var(--rsa-link);
+  --dash-primary: var(--rsa-action);
+  --dash-hover: var(--rsa-surface-2);
+  --dash-number: var(--rsa-text);
 }
 main.rsa-student-dashboard .rsa-dashboard-muted { color: var(--rsa-muted) !important; }
 main.rsa-student-dashboard .rsa-dashboard-surface,
@@ -668,7 +668,7 @@ main.rsa-student-dashboard .rsa-dashboard-link:hover { text-decoration: underlin
 main.rsa-student-dashboard .rsa-dashboard-primary {
   background: var(--dash-primary) !important; color: #fff !important;
 }
-main.rsa-student-dashboard .rsa-dashboard-primary:hover { background: #315c70 !important; }
+main.rsa-student-dashboard .rsa-dashboard-primary:hover { background: var(--rsa-action) !important; }
 main.rsa-student-dashboard .rsa-dashboard-badge {
   background: var(--dash-icon) !important; color: var(--dash-action) !important;
 }
@@ -681,12 +681,12 @@ main.rsa-student-dashboard .rsa-dashboard-goal-done { background: #a68ce0 !impor
 main.rsa-student-dashboard .rsa-dashboard-dialog::backdrop { background: rgba(7,17,27,.72); }
 main.rsa-student-dashboard .rsa-dashboard-dialog:not([open]) { display: none; }
 html[data-theme="light"] main.rsa-student-dashboard {
-  --dash-surface: #fffefa;
-  --dash-subtle: #f2f5f3;
-  --dash-icon: #dcebf0;
-  --dash-action: #315c70;
-  --dash-hover: #edf5f6;
-  --dash-number: #263a40;
+  --dash-surface: var(--rsa-surface);
+  --dash-subtle: var(--rsa-surface-2);
+  --dash-icon: var(--rsa-accent-soft);
+  --dash-action: var(--rsa-link);
+  --dash-hover: var(--rsa-surface-2);
+  --dash-number: var(--rsa-text);
 }
 html[data-theme="light"] main.rsa-student-dashboard .rsa-dashboard-course-cover {
   background: linear-gradient(135deg,#d3e5ec,#c6d7e3) !important; color: #315c70 !important;

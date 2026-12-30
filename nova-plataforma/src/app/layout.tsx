@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "../styles/theme-contrast.css";
+import "../styles/platform-palette.css";
+import {paletteCss} from "@/lib/platform-palette";
 import { Suspense } from "react";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
 import PlatformSidebar from "@/components/platform-sidebar";
@@ -25,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const {design}=await getPublicDesign();
   return (
     <html lang="pt-BR" data-theme="light" data-accent={design.redacao.accent||"default"} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("rsa-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})()` }} /></head>
+      <head><style id="rsa-platform-palette">{paletteCss(design.redacao.palette,design.redacao.accent)}</style><script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("rsa-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})()` }} /></head>
       <body><DesignProvider design={design}>
         <Suspense fallback={<Loading />}><PlatformSidebar>{children}</PlatformSidebar></Suspense>
         <Suspense fallback={null}><WhatsAppFloat /></Suspense>
