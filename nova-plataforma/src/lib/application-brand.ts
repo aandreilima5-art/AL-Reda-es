@@ -6,6 +6,8 @@ export const APPLICATION_BRANDS={
 // The two identities use their own dedicated monograms.
 export type ApplicationBrand=(typeof APPLICATION_BRANDS)[BrandKind];
 const essayAreas=[
+ "/parceria",
+ "/admin/parcerias",
  "/corrector",
  "/student/redacoes",
  "/student/monitoria",

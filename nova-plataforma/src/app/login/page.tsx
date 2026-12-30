@@ -118,6 +118,8 @@ export default function LoginPage() {
         supabase.from("interactive_monitor_profiles").select("is_enabled").eq("profile_id", user.id).maybeSingle(),
       ]);
 
+      const partner=await supabase.from("partner_members").select("user_id").eq("user_id",user.id).maybeSingle();
+      if(partner.data){router.replace("/parceria");router.refresh();return;}
       const requestedNext = new URLSearchParams(window.location.search).get("next");
       const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : null;
       const hasProfessionalArea = profile.role === "mentor"

@@ -4,7 +4,7 @@ const access={role:"admin",corrector:false,monitor:false,interactive:false,instr
 const flatten=groups=>groups.flatMap(g=>g.items.map(i=>i.href));
 const admin=buildNavigation(access);
 assert.equal(admin.length,7);
-for(const href of ["/admin","/admin/cursos","/admin/questoes","/admin/matriculas","/admin/instrutores","/admin/professores/acessos","/admin/professores/disciplinas","/admin/alunos","/admin/conteudo","/admin/personalizacao","/admin/equipe","/admin/redacoes","/admin/corretores","/admin/monitores","/admin/duvidas","/admin/monitoria","/admin/acompanhamento","/admin/mentoria","/admin/financeiro","/admin/planos","/admin/pagamentos","/admin/compras","/admin/creditos","/admin/notificacoes","/admin/atendimento","/notificacoes","/mensagens"])assert.ok(flatten(admin).includes(href),href);
+for(const href of ["/admin","/admin/parcerias","/admin/cursos","/admin/questoes","/admin/matriculas","/admin/instrutores","/admin/professores/acessos","/admin/professores/disciplinas","/admin/alunos","/admin/conteudo","/admin/personalizacao","/admin/equipe","/admin/redacoes","/admin/corretores","/admin/monitores","/admin/duvidas","/admin/monitoria","/admin/acompanhamento","/admin/mentoria","/admin/financeiro","/admin/planos","/admin/pagamentos","/admin/compras","/admin/creditos","/admin/notificacoes","/admin/atendimento","/notificacoes","/mensagens"])assert.ok(flatten(admin).includes(href),href);
 assert.equal(activeNavHref(admin,"/admin/questoes/123"),"/admin/questoes");
 assert.equal(activeNavHref(admin,"/admin/professores/disciplinas"),"/admin/professores/disciplinas");
 const student=buildNavigation({...access,role:"student",unread:12});

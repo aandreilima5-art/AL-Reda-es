@@ -1,4 +1,5 @@
 "use server";
+import {getPartnerMember} from "@/lib/partnerships/server";
 import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {redirect} from "next/navigation";
@@ -7,6 +8,7 @@ const pages:Record<string,string>={essay:"/student/monitoria",simulado:"/student
 export async function changeStudentBooking(fd:FormData){
  const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
  const service=String(fd.get("service")||"");const id=String(fd.get("booking_id")||"");const next=String(fd.get("new_slot")||"").trim();const move=fd.get("operation")==="reschedule";
+ const partner=await getPartnerMember(user.id);if(partner&&service!=="essay")throw new Error("Serviço não contratado pela instituição.");
  if(!pages[service]||!id||(move&&!next))throw new Error("Confira o agendamento e o novo horário.");
  let result;
  if(service==="essay")result=await s.rpc("student_change_monitoring_booking",{target_slot_id:id,new_slot_id:move?next:null});
@@ -19,6 +21,7 @@ export async function changeStudentBooking(fd:FormData){
  }
  if(result.error)throw new Error(result.error.message);
  scheduleProfessionalNotificationDelivery();
+ revalidatePath("/parceria","layout");
  for(const path of ["/student","/student/calendario","/student/planos-creditos","/student/historico",pages[service],"/corrector/monitoria","/mentor","/mentor/agenda","/acompanhamento-monitor","/professor"])revalidatePath(path);
 }
 

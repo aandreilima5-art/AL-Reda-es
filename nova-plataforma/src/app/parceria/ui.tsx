@@ -1,0 +1,18 @@
+import Link from "next/link";
+import type {ReactNode,CSSProperties} from "react";
+import type {Institution} from "@/lib/partnerships/server";
+import type {Result} from "@/lib/partnerships/results";
+export const card="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-5";
+export const action="inline-flex items-center justify-center rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white";
+export function Portal({institution,children}:{institution:Institution;children:ReactNode}){
+ return <main style={{"--partner-accent":institution.accent} as CSSProperties} className="mx-auto max-w-6xl space-y-6 p-5 sm:p-8 text-[var(--rsa-text)]">
+ <header className="relative overflow-hidden rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)]">
+ {institution.banner_url&&<div className="h-24 bg-cover bg-center sm:h-36" style={{backgroundImage:'url('+JSON.stringify(institution.banner_url)+')'}}/>}
+ <div className="flex items-center gap-4 border-l-4 p-5" style={{borderColor:institution.accent}}>
+ {institution.logo_url&&<img referrerPolicy="no-referrer" className="h-16 w-16 rounded-xl border border-[var(--rsa-line)] object-contain" src={institution.logo_url} alt={institution.name}/>}
+ <div className="min-w-0"><p className="text-xs font-medium opacity-70">Redações S.A. · Parceria educacional</p><h1 className="mt-1 text-xl font-bold sm:text-2xl">{institution.welcome_title||institution.name}</h1><p className="text-sm opacity-70">{institution.name}</p>{institution.welcome_text&&<p className="mt-2 whitespace-pre-wrap text-sm opacity-80">{institution.welcome_text}</p>}</div>
+ </div></header>{children}</main>;
+}
+export function Suspended({institution}:{institution:Institution}){return <Portal institution={institution}><section className={card}><h2 className="text-xl font-semibold">Acesso temporariamente indisponível</h2><p className="mt-2 text-sm opacity-70">Seu vínculo ou contrato está suspenso. Procure a coordenação da instituição.</p>{institution.contact_email&&<a className="mt-4 block text-[var(--rsa-link)] underline" href={"mailto:"+institution.contact_email}>{institution.contact_email}</a>}</section></Portal>;}
+export function Metric({label,value,detail}:{label:string;value:ReactNode;detail?:string}){return <div className={card}><p className="text-sm opacity-70">{label}</p><p className="mt-2 text-2xl font-bold tabular-nums sm:text-3xl">{value}</p>{detail&&<p className="mt-1 text-xs opacity-70">{detail}</p>}</div>;}
+export function History({results,student=false}:{results:Result[];student?:boolean}){return <div className="divide-y divide-[var(--rsa-line)]">{!results.length&&<p className="py-4 text-sm opacity-70">Nenhuma devolutiva publicada ainda.</p>}{[...results].reverse().map(r=><article key={r.type+r.id} className="py-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{r.title}</p><p className="text-xs opacity-70">{new Date(r.date).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})} · {r.type==="video"?"Por vídeo":"Correção escrita"}</p></div><strong className="tabular-nums">{r.score}/{r.maximum}</strong></div>{r.criteria.length>0&&<div className="mt-2 flex flex-wrap gap-1">{r.criteria.map((c,j)=><span key={j} className="rounded-lg border border-[var(--rsa-line)] px-2 py-1 text-xs">{c.title}: {c.score}/{c.max}</span>)}</div>}{r.feedback&&<p className="mt-2 whitespace-pre-wrap text-sm opacity-80">{r.feedback}</p>}{student&&<Link href={r.type==="written"?"/parceria/redacoes/"+r.id:"/parceria/redacoes/monitoria/"+r.id} className="mt-2 inline-block text-sm font-semibold text-[var(--rsa-link)]">Abrir devolutiva completa →</Link>}</article>)}</div>;}

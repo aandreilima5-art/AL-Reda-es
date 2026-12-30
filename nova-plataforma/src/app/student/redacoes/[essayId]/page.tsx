@@ -1,3 +1,4 @@
+import {getPartnerMember} from "@/lib/partnerships/server";
 import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import type {CSSProperties} from "react";
@@ -15,11 +16,13 @@ export default async function StudentEssayResultPage({params,searchParams}:{para
   if(!user) redirect("/login");
   const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student") redirect("/");
+  const partner=await getPartnerMember(user.id);
+  const base=partner?"/parceria/redacoes":"/student/redacoes";
   const {data:essay,error}=await supabase.from("essays")
     .select("id,title,status,submission_text,storage_path,submitted_at,created_at,course_id,essay_prompts(id,title,statement,support_pdf_name,answer_sheet_pdf_name)")
     .eq("id",essayId).eq("student_id",user.id).single();
   if(error||!essay) notFound();
-  if(essay.status==="cancelled")return <main className="mx-auto max-w-2xl space-y-4 p-6 text-[var(--rsa-text)]"><Link href="/student/historico" className="text-sm font-semibold text-[var(--rsa-link)]">← Voltar ao histórico</Link><h1 className="text-2xl font-semibold">Envio cancelado</h1><p>Esta redação foi retirada da fila de correção. Consulte Planos e créditos para conferir o estorno registrado.</p><Link href="/student/planos-creditos" className="text-sm font-semibold text-[var(--rsa-link)] underline">Consultar créditos</Link></main>;
+  if(essay.status==="cancelled")return <main className="mx-auto max-w-2xl space-y-4 p-6 text-[var(--rsa-text)]"><Link href={partner?base:"/student/historico"} className="text-sm font-semibold text-[var(--rsa-link)]">← Voltar ao histórico</Link><h1 className="text-2xl font-semibold">Envio cancelado</h1><p>Esta redação foi retirada da fila de correção. Consulte Planos e créditos para conferir o estorno registrado.</p><Link href={partner?"/parceria":"/student/planos-creditos"} className="text-sm font-semibold text-[var(--rsa-link)] underline">Consultar créditos</Link></main>;
   const prompt=Array.isArray(essay.essay_prompts)?essay.essay_prompts[0]:essay.essay_prompts;
   const [{data:correction},queryParams]=await Promise.all([
     supabase.from("essay_corrections").select("id,status,score,general_feedback,criterion_scores,rubric_snapshot,c1_score,c2_score,c3_score,c4_score,c5_score,correction_storage_path,completed_at,corrector_id,created_at,digital_feedback,audio_storage_path").eq("essay_id",essayId).order("created_at",{ascending:false}).limit(1).maybeSingle(),
@@ -38,7 +41,7 @@ export default async function StudentEssayResultPage({params,searchParams}:{para
     completed&&correction?.audio_storage_path?supabase.storage.from("essay-correction-audio").createSignedUrl(correction.audio_storage_path,3600):Promise.resolve({data:null})
   ]);
   const digitalSource:DocumentSource|null=digital?.source.kind==="text"?{kind:"text",text:digital.source.text}:digital?.source.kind==="file"&&originalDigital?.signedUrl?{kind:"file",url:originalDigital.signedUrl}:null;
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href="/student/redacoes" className="text-sm font-semibold text-[#477763]">← Minhas redações</Link><span className="text-sm text-[#68756d]">{profile.full_name||"Estudante"}</span></div></header>
+  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]"><header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href={base} className="text-sm font-semibold text-[#477763]">← Minhas redações</Link><span className="text-sm text-[#68756d]">{profile.full_name||"Estudante"}</span></div></header>
     <div className="mx-auto max-w-5xl px-6 py-9">{queryParams.resent==="1"?<p role="status" className="mb-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Redação atualizada e reenviada. Um novo crédito foi utilizado.</p>:null}<p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acompanhamento</p><div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-semibold text-[#173f33]">{essay.title}</h1><span className="rounded-full bg-[#e8efe8] px-3 py-1.5 text-xs font-semibold text-[#477763]">{statusLabels[essay.status]||essay.status}</span></div>
       {prompt&&<details className="mt-5 rounded-xl border border-[#dce4dc] bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-[#174638]">Tema escolhido: {prompt.title}</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#34483d]">{prompt.statement}</p><EssayThemeDownloads themeId={prompt.id} supportName={prompt.support_pdf_name} sheetName={prompt.answer_sheet_pdf_name}/></details>}
       {!digital&&<section className="mt-7 rounded-2xl border border-[#e1e7df] bg-white p-6"><h2 className="font-semibold text-[#174638]">Sua redação</h2>{essay.submission_text?<p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#34483d]">{essay.submission_text}</p>:essay.storage_path?<p className="mt-3 text-sm text-[#68756d]">Você enviou um arquivo para correção.</p>:<p className="mt-3 text-sm text-[#68756d]">Nenhum texto disponível.</p>}</section>}

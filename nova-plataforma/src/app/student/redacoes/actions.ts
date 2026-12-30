@@ -1,6 +1,7 @@
 "use server";
 import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
+import {getPartnerMember} from "@/lib/partnerships/server";
 import { randomUUID, createHash } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
@@ -29,6 +30,11 @@ export async function submitEssay(formData:FormData) {
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="student") throw new Error("Ação exclusiva para alunos.");
+  const partner=await getPartnerMember(user.id);
+  const essayHome=partner?"/parceria/redacoes":"/student/redacoes";
+  const partnerThemeId=String(formData.get("partner_theme_id")||"").trim()||null;
+  if(partner&&(courseId||weeklyTopicId))throw new Error("A conta institucional não utiliza cursos convencionais.");
+  if(partnerThemeId&&(!partner||!/^[0-9a-f-]{36}$/i.test(partnerThemeId)))throw new Error("Tema institucional inválido.");
 
   const now=new Date().toISOString();
   if(weeklyTopicId){
@@ -55,10 +61,10 @@ export async function submitEssay(formData:FormData) {
   const suppliedId=String(formData.get("submission_request_id")||"");
   const essayId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(suppliedId)?suppliedId:randomUUID();
   const fileHash=file?createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex"):null;
-  const fingerprint=createHash("sha256").update(JSON.stringify([title,textValue,courseId,promptId,preferredRubricId,fileHash])).digest("hex");
+  const fingerprint=createHash("sha256").update(JSON.stringify(partnerThemeId?[title,textValue,courseId,promptId,preferredRubricId,fileHash,partnerThemeId]:[title,textValue,courseId,promptId,preferredRubricId,fileHash])).digest("hex");
   const {error:insertError}=await supabase.from("essays").upsert({
     id:essayId,student_id:user.id,course_id:courseId,prompt_id:promptId,
-    title,submission_text:textValue||"",status:"draft",preferred_rubric_id:preferredRubricId,submission_fingerprint:fingerprint
+    title,submission_text:textValue||"",status:"draft",preferred_rubric_id:preferredRubricId,submission_fingerprint:fingerprint,...(partnerThemeId?{partner_theme_id:partnerThemeId}:{})
   },{onConflict:"id",ignoreDuplicates:true});
   if(insertError) throw new Error(`Não foi possível criar a redação: ${insertError.message}`);
 
@@ -66,7 +72,7 @@ export async function submitEssay(formData:FormData) {
   if(existingError||!existing)throw new Error("Não foi possível confirmar o envio.");
   if(existing.submission_fingerprint!==fingerprint)throw new Error("O conteúdo foi alterado após uma tentativa de envio. Atualize a página para iniciar um novo envio.");
   if(existing.status==="cancelled")throw new Error("Este envio foi cancelado. Atualize a página para iniciar outro.");
-  if(existing.status!=="draft")redirect("/student/redacoes?submitted=1");
+  if(existing.status!=="draft")redirect(essayHome+"?submitted=1");
   if(file&&!existing.storage_path){
     const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"redacao";
     const storagePath=`${user.id}/${essayId}/${fileHash}-${safeName}`;
@@ -89,7 +95,7 @@ export async function submitEssay(formData:FormData) {
   });
   if(submitError){
     const {data:current}=await supabase.from("essays").select("status,submission_fingerprint").eq("id",essayId).eq("student_id",user.id).maybeSingle();
-    if(current?.submission_fingerprint===fingerprint&&["submitted","assigned","in_review","returned"].includes(current.status))redirect("/student/redacoes?submitted=1");
+    if(current?.submission_fingerprint===fingerprint&&["submitted","assigned","in_review","returned"].includes(current.status))redirect(essayHome+"?submitted=1");
     throw new Error(submitError.message.includes("créditos disponíveis")
       ?"Você não possui créditos disponíveis. Adquira um pacote ou assinatura para enviar a redação."
       :`Não foi possível concluir o envio: ${submitError.message}`);
@@ -97,11 +103,12 @@ export async function submitEssay(formData:FormData) {
 
   scheduleProfessionalNotificationDelivery();
   revalidatePath("/student/redacoes");
+  revalidatePath("/parceria","layout");
   revalidatePath("/student/historico");
   revalidatePath("/admin/redacoes");
   revalidatePath("/student");
   revalidatePath("/corrector");
-  redirect("/student/redacoes?submitted=1");
+  redirect(essayHome+"?submitted=1");
 }
 
 
@@ -119,6 +126,8 @@ export async function resubmitReturnedEssay(formData:FormData) {
   if(!user) redirect("/login");
   const {data:profile}=await supabase.from("profiles").select("role").eq("id",user.id).single();
   if(profile?.role!=="student") throw new Error("Ação exclusiva para alunos.");
+  const partner=await getPartnerMember(user.id);
+  const essayHome=partner?"/parceria/redacoes":"/student/redacoes";
   const {data:essay,error:essayError}=await supabase.from("essays").select("id,status,course_id")
     .eq("id",essayId).eq("student_id",user.id).eq("status","returned").single();
   if(essayError||!essay) throw new Error("Somente redações devolvidas podem ser reenviadas.");
@@ -141,9 +150,10 @@ export async function resubmitReturnedEssay(formData:FormData) {
     :`Não foi possível reenviar: ${submitError.message}`);
   scheduleProfessionalNotificationDelivery();
   revalidatePath("/student/redacoes");
+  revalidatePath("/parceria","layout");
   revalidatePath("/student/historico");
   revalidatePath("/admin/redacoes");
   revalidatePath(`/student/redacoes/${essayId}`);
   revalidatePath("/corrector");
-  redirect(`/student/redacoes/${essayId}?resent=1`);
+  redirect(`${essayHome}/${essayId}?resent=1`);
 }

@@ -12,7 +12,7 @@ import { activeNavHref, workspaceForPath, workspaceHome, type NavGroup, type Nav
 const icons:Record<NavIcon,LucideIcon>={
  home:House,book:BookOpen,questions:LayoutList,write:PenLine,calendar:CalendarDays,students:GraduationCap,people:UsersRound,study:GraduationCap,wallet:Wallet,chat:MessageCircle,bell:Bell,support:LifeBuoy,settings:Settings,"sign-in":LogIn,"user-plus":UserRoundPlus,history:History,chart:ChartNoAxesCombined,clipboard:ClipboardList,briefcase:BriefcaseBusiness,layers:Layers,
 };
-const roleNames:Record<string,string>={admin:"Administração",student:"Área do aluno",corrector:"Corretor de redações",instructor:"Instrutor",mentor:"Mentor",guest:"Visitante"};
+const roleNames:Record<string,string>={admin:"Administração",student:"Área do aluno",corrector:"Corretor de redações",instructor:"Instrutor",mentor:"Mentor",guest:"Visitante",partner_student:"Aluno da parceria",partner_staff:"Equipe da instituição"};
 const countLabel=(n:number)=>n>99?"99+":String(n);
 function Icon({name,size=18}:{name:NavIcon;size?:number}){const C=icons[name];return <C size={size} strokeWidth={1.8} aria-hidden/>;}
 function LogoutButton({switchAccount=false}:{switchAccount?:boolean}){
@@ -99,7 +99,7 @@ export default function PlatformSidebarClient({children,name,role,groups,homeAre
  const closeMenu=()=>{setOpen(false);setAccountOpen(false);};
  const homeRoute=pathname==="/";
  const publicRoute=["/login","/cadastro","/recuperar-senha","/redefinir-senha"].includes(pathname)||pathname.startsWith("/planos");
- const show=!publicRoute&&(homeRoute||["/admin","/student","/corrector","/instructor","/mentor","/professor","/profissional","/acompanhamento-monitor","/conta","/atendimento","/mensagens","/notificacoes","/monitoria-interativa"].some(v=>pathname===v||pathname.startsWith(v+"/")));
+ const show=!publicRoute&&(homeRoute||["/parceria","/admin","/student","/corrector","/instructor","/mentor","/professor","/profissional","/acompanhamento-monitor","/conta","/atendimento","/mensagens","/notificacoes","/monitoria-interativa"].some(v=>pathname===v||pathname.startsWith(v+"/")));
  if(!show)return <>{children}</>;
  const navLink=(it:NavItem,rail:boolean,nested=false)=>(
   <Link key={it.href} href={it.href} prefetch={prefetchHref===it.href?null:false} onMouseEnter={()=>intentPrefetch(it.href)} onMouseLeave={stopPrefetch} onFocus={()=>intentPrefetch(it.href)} onBlur={stopPrefetch} onClick={closeMenu} aria-current={activeHref===it.href?"page":undefined} title={rail?it.label:undefined} aria-label={rail?it.label:undefined}

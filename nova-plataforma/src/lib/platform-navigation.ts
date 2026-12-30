@@ -22,7 +22,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    direct("dashboard","Painel geral","/admin","home"),
    direct("questions","Banco de questões","/admin/questoes","questions"),
    group("academic","Ensino","book",[
-    item("Cursos","/admin/cursos"),item("Turmas","/admin/turmas"),item("Matrículas","/admin/matriculas"),
+    item("Parcerias","/admin/parcerias"),item("Cursos","/admin/cursos"),item("Turmas","/admin/turmas"),item("Matrículas","/admin/matriculas"),
     item("Banco de temas e eixos","/admin/temas"),item("Conteúdo e avisos","/admin/conteudo"),item("Personalização e configurações","/admin/personalizacao"),item("Inteligência pedagógica","/admin/inteligencia-pedagogica")
    ]),
    group("services","Serviços","study",[

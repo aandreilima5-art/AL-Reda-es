@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {getPartnerMember} from "@/lib/partnerships/server";
 import MonitoringCriterionResults from "@/components/pedagogy/monitoring-criterion-results";
 import {notFound,redirect} from "next/navigation";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ export default async function MonitoringFeedbackPage({params}:{params:Promise<{b
  if(!/^[0-9a-f-]{36}$/i.test(bookingId))notFound();
  const s=await createSupabaseServerClient();
  const user=await getRequestUser();if(!user)redirect("/login");
+ const partner=await getPartnerMember(user.id);
  const {data:result,error}=await s.from("essay_monitoring_feedback")
   .select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at,rubric_snapshot,criterion_scores,corrected_pdf_path")
   .eq("student_id",user.id).eq("booking_id",bookingId).eq("published",true).maybeSingle();
@@ -16,7 +18,7 @@ export default async function MonitoringFeedbackPage({params}:{params:Promise<{b
  const pdfUrl=signed?.signedUrl;
  const sections=[["Parecer do monitor",result.feedback],["Pontos de melhoria",result.improvements],["Orientações e próximos passos",result.next_steps]];
  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
- <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto max-w-5xl px-6 py-5"><Link href="/student/historico#redacoes" className="text-sm font-semibold text-[#477763]">← Histórico de redações</Link></div></header>
+ <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto max-w-5xl px-6 py-5"><Link href={partner?"/parceria":"/student/historico#redacoes"} className="text-sm font-semibold text-[#477763]">← Histórico de redações</Link></div></header>
  <div className="mx-auto max-w-5xl px-6 py-9"><p className="text-sm font-semibold text-[#477763]">Monitoria de redação</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{result.title||"Devolutiva da monitoria"}</h1>
  <p className="mt-2 text-sm text-[#68756d]">Disponibilizada em {new Date(result.published_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p>
  <section className="mt-6 rounded-2xl border border-[#cbdccf] bg-white p-6">

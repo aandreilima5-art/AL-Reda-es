@@ -1,6 +1,7 @@
 "use server";
 import {scheduleProfessionalNotificationDelivery} from "@/lib/notifications/delivery";
 
+import {getPartnerMember} from "@/lib/partnerships/server";
 import {randomUUID} from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -53,7 +54,9 @@ export async function bookMonitoringSlot(_previous:{error?:string},formData:Form
  revalidatePath("/student/historico");
  revalidatePath("/student/calendario");
  revalidatePath("/corrector/monitoria");
- redirect("/student/monitoria?booked=1#minhas-monitorias");
+ const partner=await getPartnerMember(user.id);
+ revalidatePath("/parceria","layout");
+ redirect((partner?"/parceria/monitoria":"/student/monitoria")+"?booked=1#minhas-monitorias");
 }
 
 export async function updateMonitoringPdf(_previous:{error?:string;success?:boolean},formData:FormData):Promise<{error?:string;success?:boolean}>{

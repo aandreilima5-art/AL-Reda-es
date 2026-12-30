@@ -13,5 +13,7 @@ export async function GET(request: NextRequest) {
     console.error("[Mentorship credit release]", error);
     return NextResponse.json({ error: "Could not release scheduled mentorship credits" }, { status: 500 });
   }
-  return NextResponse.json({ success: true, released: Number(data || 0) });
+  const partners=await supabase.rpc("partner_release_automatic");
+  if(partners.error&&partners.error.code!=="PGRST202")console.error("[Institutional credit release]",partners.error.message);
+  return NextResponse.json({ success: true, released: Number(data || 0), institutional:partners.error?"unavailable":partners.data });
 }

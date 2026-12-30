@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {applicationBrand,APPLICATION_BRANDS} from "../src/lib/application-brand.ts";
-for(const path of ["/","/corrector","/corrector/monitoria","/corrector/redacoes/abc","/student/redacoes","/student/redacoes/abc","/student/redacoes/monitoria/abc","/student/monitoria","/admin/redacoes","/admin/corretores","/admin/monitoria","/admin/modelos-correcao","/admin/temas","/planos/curso/enem"]){
+for(const path of ["/","/parceria","/parceria/redacoes","/admin/parcerias","/corrector","/corrector/monitoria","/corrector/redacoes/abc","/student/redacoes","/student/redacoes/abc","/student/redacoes/monitoria/abc","/student/monitoria","/admin/redacoes","/admin/corretores","/admin/monitoria","/admin/modelos-correcao","/admin/temas","/planos/curso/enem"]){
  assert.equal(applicationBrand(path).name,"Redações S.A.",path);
 }
 for(const path of ["/student","/student/cursos/enem","/student/calendario","/student/mentoria","/student/questoes","/student/monitoria-interativa","/student/acompanhamento","/student/aulas","/student/planos-creditos","/admin","/admin/questoes","/admin/mentoria","/admin/monitores","/admin/acompanhamento","/mentor","/professor","/instructor","/acompanhamento-monitor","/monitoria-interativa","/profissional","/mensagens","/conta","/mentoria","/planos/mentoria"]){
