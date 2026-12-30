@@ -30,3 +30,6 @@
 - O resumo usa as carteiras compartilhadas reais: débitos brutos do período, saldo **atual** (incluindo estornos), pendências **atuais**, envios e devolutivas no período. Não soma vídeo e escrita como se fossem créditos independentes quando ambos são debitados. Uma devolutiva sem nota aparece no histórico, mas não distorce médias.
 - O aluno vê seu extrato institucional e acompanha o status da fila geral. A instituição vê devolutivas publicadas; o compartilhamento de parecer textual segue a configuração, sem exposição de arquivos originais, áudio ou rascunhos.
 - Teste transacional `supabase/tests/partner_shared_queue.sql`: prova envio de aluno avulso e institucional pelo RPC normal, dois itens no mesmo listador, aceite pelo mesmo corretor, débito único; tudo revertido.
+
+## Temas semanais gerais
+Os alunos institucionais veem automaticamente o tema semanal geral e até três propostas semanais recentes publicadas na plataforma, com PDFs do banco quando disponíveis. Eles também podem escolher temas próprios da instituição ou um tema avulso. A seleção é vinculada ao mesmo prompt do banco, sem matrícula em curso convencional, e usa a fila geral de correção. Publicações vinculadas exclusivamente a cursos não são exibidas neste portal.

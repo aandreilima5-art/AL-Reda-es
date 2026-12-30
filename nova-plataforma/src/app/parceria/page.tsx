@@ -2,17 +2,20 @@ import Link from "next/link";
 import {PenLine,Video,Users,FileChartColumn} from "lucide-react";
 import {requirePartner,getScopedStudents,getScopedClasses} from "@/lib/partnerships/server";
 import {loadResults,summarize,loadCredits} from "@/lib/partnerships/results";
+import {loadPartnerWeeklyTopics} from "@/lib/partnerships/weekly-topics";
+import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import {Portal,Suspended,Metric,History,card,action} from "./ui";
 export default async function PartnerHome(){
  const ctx=await requirePartner();const {member,institution,active,db}=ctx;if(!active)return <Suspended institution={institution}/>;
  const classes=await getScopedClasses(ctx);
  if(member.role==="student"){
-  const [wallet,plan,results,themes,teachers]=await Promise.all([
+  const [wallet,plan,results,themes,teachers,weekly]=await Promise.all([
    loadCredits(db,[member.user_id]),
    db.from("partner_plans").select("name,essay_credits,monitoring_credits,active").eq("institution_id",institution.id).eq("id",member.plan_id).single(),
    loadResults(db,[member.user_id],true),
    db.from("partner_themes").select("id,title,description,due_date,kind").eq("institution_id",institution.id).eq("active",true).or("class_id.is.null,class_id.eq."+member.class_id).order("created_at",{ascending:false}).limit(5),
-   db.from("partner_class_teachers").select("teacher_id").eq("institution_id",institution.id).eq("class_id",member.class_id)
+   db.from("partner_class_teachers").select("teacher_id").eq("institution_id",institution.id).eq("class_id",member.class_id),
+   loadPartnerWeeklyTopics()
   ]);
   if([plan,themes,teachers].some(r=>r.error))throw Error("Falha ao carregar seu painel.");
   const teacherIds=(teachers.data||[]).map(t=>t.teacher_id);
@@ -23,6 +26,9 @@ export default async function PartnerHome(){
   {!canStudy&&<p className="rounded-lg border border-amber-300 p-3 text-sm">Sua turma ou plano está temporariamente inativo. Consulte a coordenação.</p>}
   <div className="grid gap-3 sm:grid-cols-3"><Metric label="Correções disponíveis" value={wallet.essays.reduce((s,r)=>s+r.amount_delta,0)}/><Metric label="Monitorias disponíveis" value={wallet.monitoring.reduce((s,r)=>s+r.amount_delta,0)}/><Metric label="Última nota" value={last?last.score+"/"+last.maximum:"—"}/></div>
   {canStudy&&<div className="grid gap-3 sm:grid-cols-2"><Link href="/parceria/redacoes" className={card+" flex items-center gap-3 hover:border-[#174638]"}><PenLine size={26}/><div><strong>Minhas redações</strong><p className="text-sm opacity-70">Enviar texto e consultar correções</p></div></Link><Link href="/parceria/monitoria" className={card+" flex items-center gap-3 hover:border-[#174638]"}><Video size={26}/><div><strong>Monitoria de redação</strong><p className="text-sm opacity-70">Agendar e acompanhar encontros</p></div></Link></div>}
+  {canStudy&&<section className={card}><h2 className="text-lg font-semibold">Temas semanais da Redações S.A.</h2><p className="mt-1 text-sm opacity-70">As mesmas propostas gerais da plataforma, disponíveis no seu ambiente institucional.</p>
+  {weekly.topicsError?<p className="mt-3 text-sm opacity-70">Não foi possível carregar os temas semanais. Atualize a página.</p>:!weekly.topics.length?<p className="mt-3 text-sm opacity-70">Ainda não há temas semanais publicados.</p>:weekly.topics.map(t=><details key={t.id} open={t.is_current} className="border-b border-[var(--rsa-line)] py-3 last:border-0"><summary className="cursor-pointer font-medium">{t.is_current&&<span className="mr-2 rounded-full bg-[#174638] px-2 py-1 text-xs text-white">Tema da semana</span>}{t.title}</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm opacity-80">{t.body}</p>{t.materials&&<EssayThemeDownloads themeId={t.materials.prompt_id} supportName={t.materials.support_pdf_name} sheetName={t.materials.answer_sheet_pdf_name}/>}<Link href={"/parceria/redacoes?weekly="+t.id} className="mt-3 inline-block text-sm font-semibold text-[var(--rsa-link)]">Enviar redação deste tema →</Link></details>)}
+  {weekly.materialsError&&<p className="mt-2 text-xs opacity-70">Os PDFs dos temas estão temporariamente indisponíveis.</p>}</section>}
   <section className={card}><h2 className="mb-3 text-lg font-semibold">Temas da instituição</h2>{!themes.data?.length&&<p className="text-sm opacity-70">Ainda não há temas publicados.</p>}{(themes.data||[]).map(t=><details key={t.id} className="border-b border-[var(--rsa-line)] py-3"><summary className="cursor-pointer font-medium">{t.kind==="simulation"?"Simulado · ":""}{t.title} {t.due_date&&<span className="text-xs opacity-70"> · Até {t.due_date.split("-").reverse().join("/")}</span>}</summary><p className="mt-2 whitespace-pre-wrap text-sm opacity-80">{t.description}</p>{canStudy&&<Link className="mt-3 inline-block text-sm font-semibold text-[var(--rsa-link)]" href={"/parceria/redacoes?theme="+t.id}>Enviar redação deste tema →</Link>}</details>)}</section>
   <section className={card}><div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-semibold">Meu desempenho</h2><Link href="/parceria/creditos" className="text-sm font-semibold text-[var(--rsa-link)]">Ver extrato de créditos →</Link></div><History results={results.results} student/></section>
   </Portal>;

@@ -37,7 +37,8 @@ export async function middleware(request: NextRequest) {
     if(membership.error&&!["42P01","PGRST205"].includes(membership.error.code))return new NextResponse("Não foi possível verificar seu acesso. Tente novamente.",{status:503});
     if(membership.data){
       const path=request.nextUrl.pathname;
-      const allowed=path==="/parceria"||path.startsWith("/parceria/")||path==="/conta"||path.startsWith("/conta/")||path==="/login"||path==="/redefinir-senha"||path==="/recuperar-senha"||path.startsWith("/auth/");
+      const themeDownload=(request.method==="GET"||request.method==="HEAD")&&/^\/api\/essay-theme-files\/[0-9a-f-]{36}\/(support|sheet)$/.test(path);
+      const allowed=themeDownload||path==="/parceria"||path.startsWith("/parceria/")||path==="/conta"||path.startsWith("/conta/")||path==="/login"||path==="/redefinir-senha"||path==="/recuperar-senha"||path.startsWith("/auth/");
       if(!allowed){
         if(request.method!=="GET"&&request.method!=="HEAD")return new NextResponse("Acesso exclusivamente institucional.",{status:403});
         const url=request.nextUrl.clone();url.pathname="/parceria";url.search="";

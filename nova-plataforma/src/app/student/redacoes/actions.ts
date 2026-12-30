@@ -33,14 +33,16 @@ export async function submitEssay(formData:FormData) {
   const partner=await getPartnerMember(user.id);
   const essayHome=partner?"/parceria/redacoes":"/student/redacoes";
   const partnerThemeId=String(formData.get("partner_theme_id")||"").trim()||null;
-  if(partner&&(courseId||weeklyTopicId))throw new Error("A conta institucional não utiliza cursos convencionais.");
+  if(partner&&courseId)throw new Error("A conta institucional não utiliza cursos convencionais.");
   if(partnerThemeId&&(!partner||!/^[0-9a-f-]{36}$/i.test(partnerThemeId)))throw new Error("Tema institucional inválido.");
 
+  if(weeklyTopicId&&partnerThemeId)throw new Error("Selecione apenas um tema por redação.");
   const now=new Date().toISOString();
   if(weeklyTopicId){
     const {data,error}=await supabase.rpc("resolve_student_weekly_essay_topic",{target_topic_id:weeklyTopicId});
     const topic=Array.isArray(data)?data[0]:data;
     if(error||!topic?.prompt_id) throw new Error("O tema semanal escolhido não está mais disponível. Atualize a página e selecione outro.");
+    if(partner&&topic.course_id)throw new Error("A conta institucional utiliza apenas os temas semanais gerais.");
     if(topic.course_id&&courseId&&courseId!==topic.course_id) throw new Error("Selecione o curso relacionado ao tema da semana.");
     courseId=topic.course_id||courseId;
     promptId=topic.prompt_id;
