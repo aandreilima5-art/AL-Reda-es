@@ -13,7 +13,7 @@ function optionLabel(row:FilterOptionRow,key:FilterKey){
   default:return filterValue(row,key);
  }
 }
-export default function QuestionFilterForm({rows,initial,root,tab,mode,status,statusLabels,error=false}:{rows:FilterOptionRow[];initial:Filters;root:string;tab:string;mode?:string;status?:string;statusLabels?:Record<string,string>;error?:boolean}){
+export default function QuestionFilterForm({rows,initial,root,tab,mode,status,statusLabels,error=false,compact=false}:{rows:FilterOptionRow[];initial:Filters;root:string;tab:string;mode?:string;status?:string;statusLabels?:Record<string,string>;error?:boolean;compact?:boolean}){
  const [selected,setSelected]=useState(initial);
  const [currentStatus,setStatus]=useState(status);
  const count=matchingRows(rows,selected,currentStatus).reduce((n,r)=>n+Number(r.question_count),0);
@@ -29,7 +29,7 @@ export default function QuestionFilterForm({rows,initial,root,tab,mode,status,st
  return <form className="mt-4 space-y-3" action={root} method="get">
   <input type="hidden" name="tab" value={tab}/>
   {error&&<p role="alert" className="text-sm text-[var(--rsa-danger)]">Não foi possível carregar as opções dos filtros. Recarregue a página.</p>}
-  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <div className={compact?"grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,140px),1fr))]":"grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
    {statusLabels&&<label className="text-xs font-medium">Situação<select name="status" className={field+" mt-1"} value={currentStatus||"all"} onChange={e=>{setStatus(e.target.value);setSelected(prev=>validFilters(rows,prev,e.target.value));}}>{Object.entries(statusLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
    {filterKeys.map(key=>{
     const candidates=matchingRows(rows,prefixFilters(selected,key),currentStatus);

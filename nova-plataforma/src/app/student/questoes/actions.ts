@@ -1,5 +1,7 @@
 "use server";
 import {revalidatePath} from "next/cache";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {recifeToday,validMonth,type ActivityDay} from "@/lib/question-bank/heatmap";
 import {questionClient} from "@/lib/question-bank/server";
 import type {Feedback,Filters,Result} from "@/lib/question-bank/types";
 const message=(e:unknown)=>e instanceof Error?e.message:"Não foi possível concluir. Tente novamente.";
@@ -18,4 +20,10 @@ export async function finishQuestionExam(id:string,answers:Record<string,string>
 
 export async function reportQuestion(id:string,reason:string,description:string){
  try{const {s}=await questionClient();const {data,error}=await s.rpc("qb_report_question",{p_question:id,p_reason:reason,p_description:description});if(error)throw new Error(error.message);revalidatePath("/admin/questoes");revalidatePath("/profissional/questoes");revalidatePath("/monitoria-interativa");return {ok:true,duplicate:!!data?.duplicate};}catch(e){return {error:message(e)};}
+}
+
+// Only the authenticated account can request its own aggregate activity.
+export async function loadQuestionHeatmap(month:string):Promise<{rows?:ActivityDay[];error?:string}>{
+ if(!validMonth(month)||month>recifeToday().slice(0,7))return {error:"Mês inválido."};
+ try{const s=await createSupabaseServerClient();const {data,error}=await s.rpc("qb_activity_month",{p_month:month+"-01"});if(error)return {error:"Não foi possível carregar sua atividade."};return {rows:(data||[]) as ActivityDay[]};}catch{return {error:"Não foi possível carregar sua atividade."};}
 }

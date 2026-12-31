@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {recifeToday,shiftMonth,validMonth,calendarDays,activityIntensity} from "../src/lib/question-bank/heatmap.ts";
+import {defaultPalettes,readPalettes,validatePalettes,paletteCss} from "../src/lib/platform-palette.ts";
+
+// UTC crosses midnight three hours earlier than Recife.
+assert.equal(recifeToday(new Date("2026-12-31T01:30:00Z")),"2026-12-30");
+assert.equal(recifeToday(new Date("2026-12-31T03:00:00Z")),"2026-12-31");
+assert.equal(shiftMonth("2026-12",1),"2027-01");
+assert.equal(shiftMonth("2027-01",-1),"2026-12");
+assert(!validMonth("2026-13"));
+assert(!validMonth("2026-12-01"));
+assert(validMonth("2026-12"));
+const dec=calendarDays("2026-12",[{day:"2026-12-01",question_count:180},{day:"2026-12-03",question_count:45},{day:"2026-12-31",question_count:500}],"2026-12-30");
+assert.equal(dec.days.length,31);
+assert.equal(dec.days[0].weekday,1); // Tuesday
+assert.equal(dec.days[0].week,0);
+assert.equal(dec.days[30].future,true);
+assert.equal(dec.days[30].count,0);
+assert.equal(dec.max,180);
+assert.equal(activityIntensity(180,180),100);
+assert.equal(activityIntensity(45,180),36);
+assert.equal(activityIntensity(0,180),0);
+assert.equal(activityIntensity(0,0),0);
+assert.equal(activityIntensity(40,40),100);
+assert.equal(calendarDays("2024-02",[],"2026-12-30").days.length,29);
+assert.equal(calendarDays("2027-02",[],"2027-02-28").weeks,4);
+assert.equal(calendarDays("2026-08",[],"2026-12-30").weeks,6);
+assert.equal(calendarDays("2026-08",[],"2026-12-30").max,0);
+const old=defaultPalettes();
+delete old.light.heatmap;
+delete old.dark.heatmap;
+const palette=readPalettes(old);
+assert.equal(palette.light.heatmap,"#a3f000");
+palette.dark.heatmap="#39ff14";
+assert.doesNotThrow(()=>validatePalettes(palette));
+assert(paletteCss(palette).includes("--rsa-palette-heatmap:#39ff14"));
+palette.dark.heatmap="url(javascript:bad)";
+assert.throws(()=>validatePalettes(palette),/Cor inválida/);
+assert(!paletteCss(palette).includes("javascript"));
+console.log("Heatmap: Recife dates, leap years, calendar alignment, individual maximum, future dates, palette fallback and validation passed.");

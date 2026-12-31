@@ -3,14 +3,14 @@ export type PaletteMode=typeof PALETTE_MODES[number];
 export const PALETTE_FIELDS=[
  ["background","Fundo da plataforma"],["text","Texto principal da página"],["muted","Texto secundário da página"],["link","Links da página"],
  ["card","Fundo dos cards"],["cardText","Texto dos cards"],["cardMuted","Texto secundário dos cards"],["cardLink","Links dos cards"],["inset","Fundo de campos e blocos internos"],["border","Bordas e divisórias"],
- ["action","Botões e itens selecionados"],["actionText","Texto dos botões"],["highlight","Cards de destaque"],["highlightText","Texto dos destaques"]
+ ["action","Botões e itens selecionados"],["actionText","Texto dos botões"],["highlight","Cards de destaque"],["highlightText","Texto dos destaques"],["heatmap","Cor da constância (heatmap)"]
 ] as const;
 export type PaletteKey=typeof PALETTE_FIELDS[number][0];
 export type PlatformPalette=Record<PaletteKey,string>;
 export type PlatformPalettes=Record<PaletteMode,PlatformPalette>;
 export const DEFAULT_PALETTES:PlatformPalettes={
- light:{background:"#f6f4ee",text:"#20383f",muted:"#4d6066",link:"#24576a",card:"#fffefa",cardText:"#20383f",cardMuted:"#4d6066",cardLink:"#24576a",inset:"#f1f0e9",border:"#a1b2b4",action:"#265b70",actionText:"#ffffff",highlight:"#153945",highlightText:"#ffffff"},
- dark:{background:"#132232",text:"#edf4f7",muted:"#b9c9d2",link:"#a9daea",card:"#172936",cardText:"#edf4f7",cardMuted:"#b9c9d2",cardLink:"#a9daea",inset:"#1b3241",border:"#607887",action:"#32677c",actionText:"#ffffff",highlight:"#244a60",highlightText:"#ffffff"}
+ light:{background:"#f6f4ee",text:"#20383f",muted:"#4d6066",link:"#24576a",card:"#fffefa",cardText:"#20383f",cardMuted:"#4d6066",cardLink:"#24576a",inset:"#f1f0e9",border:"#a1b2b4",action:"#265b70",actionText:"#ffffff",highlight:"#153945",highlightText:"#ffffff",heatmap:"#a3f000"},
+ dark:{background:"#132232",text:"#edf4f7",muted:"#b9c9d2",link:"#a9daea",card:"#172936",cardText:"#edf4f7",cardMuted:"#b9c9d2",cardLink:"#a9daea",inset:"#1b3241",border:"#607887",action:"#32677c",actionText:"#ffffff",highlight:"#244a60",highlightText:"#ffffff",heatmap:"#a3f000"}
 };
 export function defaultPalettes(accent?:string):PlatformPalettes{
  const p={light:{...DEFAULT_PALETTES.light},dark:{...DEFAULT_PALETTES.dark}};
