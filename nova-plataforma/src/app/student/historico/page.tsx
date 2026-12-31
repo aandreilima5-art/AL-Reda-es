@@ -29,9 +29,9 @@ export default async function StudentHistoryPage(){
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href="/student" className="text-sm font-semibold text-[#477763]">← Área do aluno</Link><span className="text-sm text-[#68756d]">{profile.full_name||"Estudante"}</span></div></header>
     <div className="mx-auto max-w-6xl px-6 py-9">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Minha conta</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Minha conta</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Histórico do aluno</h1>
-      <p className="mt-2 text-sm text-[#68756d]">Acompanhe suas redações e devolutivas.</p>
+      <p className="mt-2 text-sm text-[#68756d]">Acompanhe suas redações e devolutivas.</p></div>
       <section id="redacoes" className="mt-7 scroll-mt-6 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold text-[#174638]">Histórico de redações</h2><p className="mt-1 text-sm text-[#68756d]">Correções e devolutivas de monitoria em um só lugar.</p></div><span className="rounded-full bg-[#edf2ec] px-3 py-1 text-xs font-semibold text-[#477763]">{history.length} registro(s)</span></div>
         {monitoringError&&<p role="alert" className="mt-3 text-sm text-red-700">Não foi possível carregar as devolutivas de monitoria.</p>}

@@ -69,7 +69,7 @@ export default async function StudentInteractiveMonitoringPage({searchParams}:{s
  return <main className="min-h-screen bg-[#071827] px-4 py-8 text-slate-100 sm:px-8">
  <div className="mx-auto max-w-7xl">
    <Link href={area?root:"/student"} className="inline-flex items-center gap-1 text-sm font-semibold text-[#69f0c4]"><ChevronLeft size={16}/>{area?"Todas as áreas":"Área do aluno"}</Link>
-   <section className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#123c48] via-[#102c42] to-[#292647] p-6 sm:p-9">
+   <section data-rsa-page-title="group" className="mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#123c48] via-[#102c42] to-[#292647] p-6 sm:p-9">
     <div><h1 className="text-3xl font-black sm:text-4xl">{current?current.label:"Monitoria"}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">{current?"Consulte o cronograma, participe dos encontros ao vivo e acompanhe suas dúvidas.":"Escolha uma das quatro áreas para acompanhar as monitorias interativas, tirar dúvidas e consultar a programação."}</p></div>
    </section>
    {params.sent?<p role="status" className="mt-4 rounded-xl bg-emerald-500/15 p-4 text-sm text-emerald-200">Pergunta enviada para a sessão. Um crédito foi utilizado.</p>:null}

@@ -57,11 +57,11 @@ export default async function InstructorDashboardPage() {
       </header>
 
       <div className="mx-auto max-w-7xl px-6 py-12">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Área de ensino</p>
+        <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Área de ensino</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Olá, {displayName}.</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#68756d]">
           Aqui estão os cursos aos quais você foi associado. Você poderá organizar e publicar conteúdos dentro desses cursos.
-        </p>
+        </p></div>
 
         {error ? (
           <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">

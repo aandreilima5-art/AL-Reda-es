@@ -70,9 +70,9 @@ export default async function StudentMentorshipPage(){
  const requestStatus:any={pending:"Aguardando confirmação",approved:"Confirmada",rejected:"Recusada",cancelled:"Cancelada"};
  return <main className="min-h-screen px-5 py-10"><div className="mx-auto max-w-5xl">
   <Link href="/student" className="text-sm">← Área do aluno</Link>
-  <p className="mt-7 text-xs uppercase tracking-widest text-[#20d6a0]">Acompanhamento individual</p>
+  <div data-rsa-page-title="cluster"><p className="mt-7 text-xs uppercase tracking-widest text-[#20d6a0]">Acompanhamento individual</p>
   <h1 className="mt-2 text-3xl font-bold tracking-tight">Minha mentoria</h1>
-  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Seu espaço de acompanhamento: consulte sua rotina, acompanhe suas metas e organize os próximos encontros com seu mentor.</p>
+  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Seu espaço de acompanhamento: consulte sua rotina, acompanhe suas metas e organize os próximos encontros com seu mentor.</p></div>
   <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
    <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#edf2ff] to-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#5369a5]">Metas concluídas</p><p className="mt-2 text-3xl font-bold text-slate-900">{goals.filter(g=>g.status==="completed").length}<span className="ml-1 text-sm font-medium text-slate-400">/ {goals.length}</span></p><p className="mt-1 text-xs text-slate-500">Objetivos alcançados</p></div>
    <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-[#f3edff] to-white p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#8068b4]">Em andamento</p><p className="mt-2 text-3xl font-bold text-slate-900">{goals.filter(g=>g.status==="in_progress"||g.status==="pending").length}</p><p className="mt-1 text-xs text-slate-500">Metas para trabalhar</p></div>

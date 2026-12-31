@@ -49,9 +49,9 @@ export default async function StudentMonitoringPage({searchParams}:{searchParams
       <Link href={home} className="text-sm font-medium text-[#547365]">Voltar ao painel</Link>
     </div></header>
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acompanhamento individual</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acompanhamento individual</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Agendar monitoria de redação</h1><Link href={partner?"/parceria":"/student/historico#redacoes"} className="mt-3 inline-block rounded-lg border border-[#477763]/30 px-4 py-2 text-sm font-semibold text-[#477763]">Ver minhas devolutivas e notas</Link>
-      <p className="mt-2 text-sm">Cada agendamento, de qualquer tipo, consome 1 crédito de correção de redação e 1 de monitoria. <Link href={partner?"/parceria":"/student/planos-creditos"} className="underline">Consultar planos e créditos</Link>.</p>
+      <p className="mt-2 text-sm">Cada agendamento, de qualquer tipo, consome 1 crédito de correção de redação e 1 de monitoria. <Link href={partner?"/parceria":"/student/planos-creditos"} className="underline">Consultar planos e créditos</Link>.</p></div>
       {!balancesResult.error&&<div className="mt-5 grid grid-cols-2 gap-3 max-w-lg"><div className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="text-sm">Créditos de correção</p><p className="text-2xl font-bold tabular-nums">{totalBalance}</p></div><div className="rounded-xl border border-[#dce5dc] bg-white p-4"><p className="text-sm">Créditos de monitoria de redação</p><p className="text-2xl font-bold tabular-nums">{monitoringBalance}</p></div></div>}
       {params.booked==="1"&&<p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Monitoria agendada. Foi utilizado 1 crédito de correção e 1 crédito de monitoria. Confira os saldos acima e o extrato de créditos.</p>}
       {slotsResult.error || balancesResult.error || limitResult.error || intakesError ? <p className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar a agenda e seus créditos. Tente novamente mais tarde.</p> : null}

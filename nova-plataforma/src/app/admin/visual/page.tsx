@@ -10,7 +10,7 @@ export default async function AdminVisualPage({searchParams}:{searchParams:Promi
  if(admin.status!==200)return <main className="mx-auto max-w-4xl p-8"><p role="alert">{admin.error}</p></main>;
  const {data,error}=await admin.db.from("platform_brand_content").select("config,updated_at").eq("brand","redacao").single();
  return <main className="mx-auto max-w-7xl space-y-6 px-4 py-7 sm:px-8">
-  <header className="rsa-palette-editor-heading space-y-2 rounded-2xl p-5">
+  <header data-rsa-page-title="group" className="rsa-palette-editor-heading space-y-2 rounded-2xl p-5">
    <Link href="/admin/personalizacao" className="text-sm font-semibold text-[var(--rsa-link)]">← Personalização</Link>
    <h1 className="text-3xl font-bold tracking-tight">Cores e contraste da plataforma</h1>
    <p className="text-sm leading-6 text-[var(--rsa-muted)]">Uma identidade global para as áreas de aluno, professor, corretor, mentoria, administração e parcerias. Configure os dois modos de visualização sem editar cada página.</p>

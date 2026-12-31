@@ -37,9 +37,9 @@ export default async function PixPurchasePage({ params, searchParams }: { params
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-12 text-[#20382d]"><div className="mx-auto max-w-2xl">
     <Link href="/planos/mentoria" className="text-sm font-semibold text-[#477763]">← Voltar às modalidades</Link>
     <section className="mt-7 rounded-3xl border border-[#e1e7df] bg-white p-7 sm:p-9">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">{option ? "Modalidade selecionada" : "Escolha como deseja pagar"}</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">{option ? "Modalidade selecionada" : "Escolha como deseja pagar"}</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{product.title}</h1>
-      {product.description ? <p className="mt-2 text-sm text-[#68756d]">{product.description}</p> : null}
+      {product.description ? <p className="mt-2 text-sm text-[#68756d]">{product.description}</p> : null}</div>
       {option ? <div className="mt-5 rounded-2xl border border-[#e5d9f0] bg-[#fcf9ff] p-5">
         <p className="font-semibold text-[#50386A]">{option.title}</p>
         <p className="mt-1 text-sm text-[#756B83]">{option.code === "monthly_recurring" ? "Cobrança mensal recorrente, sem fidelidade." : option.code === "annual_recurring" ? "Cobrança mensal recorrente com compromisso de 12 meses." : option.code === "annual_installment" ? "Compra anual fechada, parcelada no cartão e sem renovação automática." : "Compra anual fechada, paga à vista e sem renovação automática."}</p>

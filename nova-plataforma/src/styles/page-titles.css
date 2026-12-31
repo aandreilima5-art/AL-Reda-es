@@ -1,0 +1,125 @@
+/* The page title is a distinct, reusable visual island. Only marked headings
+   use it; public home compositions and ordinary content headings are untouched.
+   Keep the ink paired with its own administrator-selected background. */
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] {
+ --rsa-title-bg:var(--rsa-palette-pageTitle,var(--rsa-highlight,#153945));
+ --rsa-title-ink:var(--rsa-palette-pageTitleText,var(--rsa-highlight-text,#fff));
+ --rsa-title-border:color-mix(in srgb,var(--rsa-title-ink) 24%,var(--rsa-title-bg));
+ --rsa-text:var(--rsa-title-ink);
+ --rsa-muted:var(--rsa-title-ink);
+ --rsa-link:var(--rsa-title-ink);
+ box-sizing:border-box;
+ min-width:0;
+ max-width:100%;
+ background:var(--rsa-title-bg)!important;
+ background-image:none!important;
+ color:var(--rsa-title-ink)!important;
+ border:1px solid var(--rsa-title-border)!important;
+ border-radius:18px!important;
+ padding:clamp(1rem,2.1vw,1.55rem)!important;
+ box-shadow:0 4px 16px color-mix(in srgb,var(--rsa-title-bg) 12%,transparent)!important;
+ backdrop-filter:none!important;
+ font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+html[data-theme][data-accent] body [data-rsa-page-title="cluster"] {
+ margin-block-start:.85rem;
+ margin-block-end:1rem;
+}
+html[data-theme][data-accent] body [data-rsa-page-title="cluster"]:first-child {margin-block-start:0;}
+html[data-theme][data-accent] body [data-rsa-page-title][class~="flex"] {
+ flex-wrap:wrap;
+ align-items:center;
+ gap:.9rem;
+}
+html[data-theme][data-accent] body [data-rsa-page-title] > div:has(h1) {
+ min-width:0;
+ max-width:100%;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(h1,h2) {
+ font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:clamp(1.55rem,2.4vw,2rem)!important;
+ line-height:1.16!important;
+ font-weight:750!important;
+ letter-spacing:-.032em!important;
+ color:var(--rsa-title-ink)!important;
+ margin:0!important;
+ overflow-wrap:anywhere;
+ text-wrap:pretty;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(h1,h2) :is(span,svg) {
+ color:var(--rsa-title-ink)!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] p:not([role="alert"],[role="status"]) {
+ color:var(--rsa-title-ink)!important;
+ opacity:1!important;
+ font-weight:400;
+ line-height:1.55!important;
+ font-size:.875rem!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title] p:is([class~="uppercase"],[class*="tracking-"]):has(+ h1) {
+ font-weight:600!important;
+ font-size:.68rem!important;
+ letter-spacing:.075em!important;
+ margin:0 0 .45rem!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title] :is(h1,h2)+p {
+ margin:.45rem 0 0!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title] :is(h1,h2):not(:first-child) {
+ margin-block-start:.2rem!important;
+}
+/* Existing header actions keep the global button pair. Simple links and outline
+   actions use the title pair instead, including in the two editable themes. */
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(a,button):not(:is(.rsa-action,[class^="bg-"],[class*=" bg-"])) {
+ --rsa-text:var(--rsa-title-ink);--rsa-muted:var(--rsa-title-ink);--rsa-link:var(--rsa-title-ink);
+ color:var(--rsa-title-ink)!important;
+ border-color:var(--rsa-title-border)!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(a,button):not(:is(.rsa-action,[class^="bg-"],[class*=" bg-"]))[class~="border"] {
+ background:transparent!important;
+ border-radius:10px!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(a,button):not(:is(.rsa-action,[class^="bg-"],[class*=" bg-"])):hover {
+ background:transparent!important;
+ color:var(--rsa-title-ink)!important;
+ text-decoration:underline;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(a,button):is(.rsa-action,[class^="bg-"],[class*=" bg-"]) {
+ --rsa-text:var(--rsa-palette-actionText);--rsa-muted:var(--rsa-palette-actionText);--rsa-link:var(--rsa-palette-actionText);
+ background:var(--rsa-palette-action)!important;color:var(--rsa-palette-actionText)!important;
+ border:1px solid var(--rsa-title-border)!important;border-radius:10px!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(a,button) :is(span,svg) {
+ color:inherit!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title] :is(a,button):focus-visible {outline:2px solid var(--rsa-title-ink);outline-offset:3px;}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] > div[class~="bg-[var(--rsa-accent-soft)]"] {
+ background:var(--rsa-palette-inset)!important;color:var(--rsa-palette-cardText)!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] span[class~="rounded-full"]:not([data-rsa-title-status],a *,button *) {
+ color:var(--rsa-title-ink)!important;background:transparent!important;border:1px solid var(--rsa-title-border)!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title] > div[class~="pointer-events-none"][class~="absolute"] {display:none!important;}
+/* Branded portal banners retain their exact image and accent edge. Only the
+   surrounding title surface changes. Course photos remain outside the island. */
+html[data-theme][data-accent] body [data-rsa-page-title="partner"][data-rsa-page-title] {padding:0!important;overflow:hidden;}
+html[data-theme][data-accent] body [data-rsa-page-title="partner"] > div[class~="flex"] {padding:clamp(1rem,2.1vw,1.55rem)!important;}
+html[data-theme][data-accent] body [data-rsa-page-title="partner"] > div[class~="bg-cover"] {background-color:transparent!important;}
+/* A simple future page without a marked title still receives an island
+   on its main h1; the public homepage and home editor canvas are excluded. */
+html[data-theme][data-accent] body .rsa-shell-v2:not(.rsa-shell-home) .rsa-sidebar-main h1:not(:where([data-rsa-page-title] *, .rsa-canvas-stage *, .rsa-palette-preview *, .rsa-home-composer *)) {
+ color:var(--rsa-palette-pageTitleText)!important;background:var(--rsa-palette-pageTitle)!important;
+ font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ font-size:clamp(1.55rem,2.4vw,2rem);font-weight:750;line-height:1.16;letter-spacing:-.032em;
+ padding:1rem 1.4rem;border:1px solid var(--rsa-line);border-radius:18px;overflow-wrap:anywhere;
+}
+html[data-theme][data-accent] body .rsa-palette-preview .rsa-preview-title-island {
+ background:var(--preview-pageTitle)!important;color:var(--preview-pageTitleText)!important;
+ border-color:color-mix(in srgb,var(--preview-pageTitleText) 24%,var(--preview-pageTitle))!important;
+ font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+@media(max-width:640px) {
+ html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] {border-radius:14px!important;padding:1rem!important;}
+ html[data-theme][data-accent] body [data-rsa-page-title="partner"][data-rsa-page-title] {padding:0!important;}
+ html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(h1,h2) {font-size:1.45rem!important;}
+}

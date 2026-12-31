@@ -76,7 +76,7 @@ export default async function MentorDashboard({searchParams}:{searchParams:Promi
     <ProfessionalAreaSwitcher current="mentoria"/>
    </div>
    <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#527f8b]">Área do mentor</p>
-   <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+   <div data-rsa-page-title="group" className="mt-2 flex flex-wrap items-end justify-between gap-4">
     <div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{selected?"Acompanhamento do aluno":"Olá, "+(p.full_name||"mentor")+"."}</h1>
      <p className="mt-2 max-w-2xl text-sm text-[#6b797b]">{selected?"Organize o plano, acompanhe as metas e registre a evolução deste aluno.":"Sua central de acompanhamento: acompanhe sua carteira, organize estudos e conduza a evolução de cada aluno."}</p>
     </div>

@@ -28,9 +28,9 @@ export default async function AdminPasswordPage({ searchParams }: { searchParams
         </div>
       </header>
       <div className="mx-auto max-w-2xl px-6 py-12">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acesso administrativo</p>
+        <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Acesso administrativo</p>
         <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Redefinir senha de aluno</h1>
-        <p className="mt-3 text-sm leading-6 text-[#68756d]">Use esta ferramenta quando o aluno não conseguir acessar a conta ou não receber o e-mail de recuperação. A alteração é imediata.</p>
+        <p className="mt-3 text-sm leading-6 text-[#68756d]">Use esta ferramenta quando o aluno não conseguir acessar a conta ou não receber o e-mail de recuperação. A alteração é imediata.</p></div>
         {status && messages[status] && (
           <p role="status" className={`mt-6 rounded-xl border p-4 text-sm ${status === "success" ? "border-green-200 bg-green-50 text-green-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>{messages[status]}</p>
         )}

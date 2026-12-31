@@ -5,7 +5,7 @@ import {PALETTE_FIELDS,PALETTE_MODES,isHex,paletteChecks,improvePalette,type Pal
 import {savePlatformPalette} from "./actions";
 
 const groupClasses="rsa-work-panel rounded-2xl border border-[var(--rsa-line)] p-4 sm:p-5";
-const groups=[["Página",PALETTE_FIELDS.slice(0,4)],["Cards e campos",PALETTE_FIELDS.slice(4,10)],["Ações e destaques",PALETTE_FIELDS.slice(10,14)],["Banco de questões",PALETTE_FIELDS.slice(14)]] as const;
+const groups=[["Página",PALETTE_FIELDS.slice(0,4)],["Cards e campos",PALETTE_FIELDS.slice(4,10)],["Ações e destaques",PALETTE_FIELDS.slice(10,14)],["Banco de questões",PALETTE_FIELDS.slice(14,15)],["Títulos das páginas",PALETTE_FIELDS.slice(15)]] as const;
 function Preview({palette:p}:{palette:PlatformPalette}){
  const style=Object.fromEntries(PALETTE_FIELDS.map(([key])=>["--preview-"+key,isHex(p[key])?p[key]:"#808080"])) as CSSProperties;
  return <div className="rsa-palette-preview overflow-hidden rounded-2xl border" style={style}>
@@ -17,7 +17,7 @@ function Preview({palette:p}:{palette:PlatformPalette}){
     <span className="flex items-center gap-1 px-1 py-2"><BarChart3 size={14}/> Resultados</span>
    </aside>
    <div className="space-y-3 p-3 sm:p-4">
-    <div><div className="rsa-preview-title text-lg font-bold">Olá, estudante!</div><div className="rsa-preview-muted text-xs">Acompanhe sua evolução.</div></div>
+    <div className="rsa-preview-title-island rounded-xl border p-3 sm:p-4"><div className="text-lg font-bold tracking-tight">Olá, estudante!</div><div className="mt-1 text-xs leading-relaxed">Acompanhe sua evolução.</div></div>
     <div className="rsa-preview-highlight rounded-xl p-4"><div className="text-xs font-medium">Sua última nota</div><div className="mt-2 text-3xl font-bold">920</div><div className="mt-1 text-xs">+80 pontos de evolução</div></div>
     <div className="rsa-preview-card rounded-xl border p-3"><div className="font-bold text-sm">Minhas redações</div><div className="rsa-preview-card-muted mt-1 text-xs">2 correções disponíveis</div><div className="rsa-preview-inset mt-3 rounded-md border p-2 text-xs">Tema desta semana</div><div className="rsa-preview-button mt-3 flex items-center justify-center gap-1 rounded-md px-2 py-2 text-xs font-bold">Enviar redação <ChevronRight size={13}/></div><div className="rsa-preview-card-link mt-2 text-xs underline">Ver histórico</div></div>
     <div className="rsa-preview-card rounded-xl border p-3"><div className="font-bold text-xs">Minha constância</div><div className="mt-2 flex gap-1">{[0,20,40,70,100].map(v=><span key={v} className="h-4 w-4 rounded-[3px] border border-black/15" style={{background:v?"color-mix(in srgb, var(--preview-heatmap) "+v+"%, #fff)":"#fff"}}/>)}</div></div><div className="rsa-preview-link text-xs underline">Todos os resultados</div>

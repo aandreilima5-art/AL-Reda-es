@@ -13,7 +13,7 @@ export default async function PartnerEssays({searchParams}:{searchParams:Promise
  if([essays,rubrics,themes].some(r=>r.error))throw Error("Não foi possível carregar as redações.");
  const balance=credits.essays.reduce((s,r)=>s+r.amount_delta,0);
  const unavailable=!!(weekly&&!weeklyTopics.topics.some(t=>t.id===weekly)||theme&&!themes.data?.some(t=>t.id===theme));
- return <Portal institution={ctx.institution}><Link href="/parceria" className="text-sm text-[var(--rsa-link)]">← Meu painel</Link><h2 className="text-2xl font-bold">Minhas redações</h2><p className="text-sm opacity-70">{balance} créditos disponíveis · Cada envio utiliza uma correção e entra na mesma fila geral da Redações S.A.</p>
+ return <Portal institution={ctx.institution}><Link href="/parceria" className="text-sm text-[var(--rsa-link)]">← Meu painel</Link><div data-rsa-page-title="cluster"><h2 className="text-2xl font-bold">Minhas redações</h2><p className="text-sm opacity-70">{balance} créditos disponíveis · Cada envio utiliza uma correção e entra na mesma fila geral da Redações S.A.</p></div>
  {submitted==="1"&&<p role="status" className="rounded-lg bg-green-100 p-3 text-green-800">Redação enviada à fila de correção.</p>}
  <section className={card}><h3 className="text-lg font-semibold">Enviar uma redação</h3>
  {unavailable&&<p className="mt-3 text-sm opacity-70" role="status">O tema selecionado não está mais disponível. Escolha outro.</p>}

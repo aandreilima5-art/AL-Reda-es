@@ -24,7 +24,7 @@ export default function ResetPasswordPage() {
     finally{setLoading(false);}
   }
   return <main className="flex min-h-screen items-center justify-center bg-[#f5f6f1] px-5 py-12"><section className="w-full max-w-md rounded-3xl border border-[#e1e7df] bg-white p-8 shadow-sm">
-    <Link href="/login" className="text-sm font-semibold text-[#477763]">← Login</Link><h1 className="mt-7 text-2xl font-semibold text-[#173f33]">Criar nova senha</h1>
+    <Link href="/login" className="text-sm font-semibold text-[#477763]">← Login</Link><div data-rsa-page-title="cluster"><h1 className="mt-7 text-2xl font-semibold text-[#173f33]">Criar nova senha</h1></div>
     <form onSubmit={submit} className="mt-6 space-y-4">
       <label className="block text-sm font-medium text-[#34483d]">Nova senha<input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm"/></label>
       <label className="block text-sm font-medium text-[#34483d]">Confirmar nova senha<input type="password" required minLength={8} autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dce4dc] px-4 py-3 text-sm"/></label>

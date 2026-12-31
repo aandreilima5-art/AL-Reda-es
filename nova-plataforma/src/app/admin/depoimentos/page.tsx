@@ -16,8 +16,8 @@ export default async function AdminTestimonialsPage({ searchParams }: { searchPa
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5"><Link href="/admin" className="text-sm font-semibold text-[#174638]">← Painel administrativo</Link><span className="text-sm text-[#68756d]">Redações S.A.</span></div></header>
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Prova social</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Depoimentos de alunos</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#68756d]">Cadastre fotos, feedbacks e notas/conquistas. Escolha onde cada depoimento aparecerá e publique quando estiver pronto.</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[.2em] text-[#668173]">Prova social</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Depoimentos de alunos</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#68756d]">Cadastre fotos, feedbacks e notas/conquistas. Escolha onde cada depoimento aparecerá e publique quando estiver pronto.</p></div>
       {params.saved ? <p className="mt-5 rounded-xl bg-[#e7f1e9] p-3 text-sm text-[#276044]">Depoimento cadastrado.</p> : null}
       {params.deleted ? <p className="mt-5 rounded-xl bg-[#e7f1e9] p-3 text-sm text-[#276044]">Depoimento removido.</p> : null}
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">

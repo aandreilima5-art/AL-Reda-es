@@ -18,7 +18,7 @@ export default async function AdminRemunerationPage() {
     .order("earned_at", { ascending: false });
 
   if (error) {
-    return <main className="min-h-screen bg-[#f5f6f1] p-8 text-[#20382d]"><Link href="/admin" className="text-sm text-[#547365]">← Painel administrativo</Link><h1 className="mt-6 text-3xl font-semibold">Remuneração da equipe</h1><p className="mt-4 rounded-xl bg-white p-5 text-sm text-red-700">Não foi possível carregar os lançamentos: {error.message}. Verifique se a migration de controle de pagamentos foi aplicada.</p></main>;
+    return <main className="min-h-screen bg-[#f5f6f1] p-8 text-[#20382d]"><Link href="/admin" className="text-sm text-[#547365]">← Painel administrativo</Link><div data-rsa-page-title="cluster"><h1 className="mt-6 text-3xl font-semibold">Remuneração da equipe</h1></div><p className="mt-4 rounded-xl bg-white p-5 text-sm text-red-700">Não foi possível carregar os lançamentos: {error.message}. Verifique se a migration de controle de pagamentos foi aplicada.</p></main>;
   }
 
   const rows = earnings || [];
@@ -45,7 +45,7 @@ export default async function AdminRemunerationPage() {
   return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/admin" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel administrativo</span></Link><Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link></div></header>
     <div className="mx-auto max-w-7xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Financeiro · Equipe</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Remuneração dos contribuintes</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Acompanhe os valores gerados por correções concluídas, confira o saldo de cada corretor e registre cada pagamento realizado. Os valores são preservados conforme a tarifa vigente na conclusão.</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Financeiro · Equipe</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Remuneração dos contribuintes</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Acompanhe os valores gerados por correções concluídas, confira o saldo de cada corretor e registre cada pagamento realizado. Os valores são preservados conforme a tarifa vigente na conclusão.</p></div>
       <section className="mt-8 grid gap-4 sm:grid-cols-3">
         <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-xs font-medium text-[#718077]">A pagar</p><p className="mt-2 text-2xl font-semibold text-[#174638]">{money(pendingTotal)}</p><p className="mt-1 text-xs text-[#849087]">{pending.length} correções pendentes</p></article>
         <article className="rounded-2xl border border-[#e1e7df] bg-white p-5"><p className="text-xs font-medium text-[#718077]">Já pago</p><p className="mt-2 text-2xl font-semibold text-[#315e49]">{money(paidTotal)}</p><p className="mt-1 text-xs text-[#849087]">{paid.length} pagamentos registrados</p></article>

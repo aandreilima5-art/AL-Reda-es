@@ -93,9 +93,9 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
       </header>
 
       <div className="mx-auto max-w-7xl px-6 py-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Conteúdo do curso</p>
+        <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Conteúdo do curso</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">{course.title}</h1>
-        <p className="mt-2 text-sm text-[#68756d]">Organize a estrutura didática em módulos e aulas. Instrutores associados também poderão publicar conteúdos dentro das permissões definidas.</p>
+        <p className="mt-2 text-sm text-[#68756d]">Organize a estrutura didática em módulos e aulas. Instrutores associados também poderão publicar conteúdos dentro das permissões definidas.</p></div>
 
         <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-[#174638]">Adicionar módulo</h2>

@@ -17,9 +17,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <section className="mx-auto max-w-2xl px-5 py-12">
         <Link href="/" className="text-sm font-semibold text-[#087F9B] hover:underline">← Voltar ao início</Link>
         <div className="mt-5 rounded-3xl border border-[#D4E8ED] bg-white p-6 shadow-sm sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#087F9B]">Minha conta</p>
+          <div data-rsa-page-title="cluster"><p className="text-xs font-bold uppercase tracking-wider text-[#087F9B]">Minha conta</p>
           <h1 className="mt-2 text-2xl font-bold">Editar meus dados</h1>
-          <p className="mt-2 text-sm text-slate-600">Atualize suas informações de acesso e contato.</p>
+          <p className="mt-2 text-sm text-slate-600">Atualize suas informações de acesso e contato.</p></div>
           {params.salvo === "1" ? <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Dados atualizados. Se você alterou o e-mail, confirme a alteração pelo link enviado ao novo endereço.</p> : null}
           {params.erro ? <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{params.erro === "campos" ? "Preencha nome e e-mail." : "Não foi possível salvar. Confira os dados e tente novamente."}</p> : null}
           <form action={updateAccount} className="mt-6 space-y-5">

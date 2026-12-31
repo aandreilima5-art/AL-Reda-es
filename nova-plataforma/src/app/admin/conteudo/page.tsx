@@ -50,8 +50,8 @@ export default async function AdminContentPage({ searchParams }: { searchParams:
   const courses = (courseRows || []) as Course[];
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]"><div className="mx-auto max-w-5xl">
     <Link href="/admin" className="text-sm font-semibold text-[#477763]">← Painel administrativo</Link>
-    <h1 className="mt-7 text-3xl font-semibold text-[#173f33]">Temas e avisos</h1>
-    <p className="mt-2 text-sm leading-6 text-[#68756d]">Publique o tema semanal e mantenha os alunos informados sobre marcações, prazos e novidades.</p>
+    <div data-rsa-page-title="cluster"><h1 className="mt-7 text-3xl font-semibold text-[#173f33]">Temas e avisos</h1>
+    <p className="mt-2 text-sm leading-6 text-[#68756d]">Publique o tema semanal e mantenha os alunos informados sobre marcações, prazos e novidades.</p></div>
     {params.saved ? <p className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Publicação salva.</p> : null}
     {params.deleted ? <p className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Publicação excluída.</p> : null}
     {error ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar as publicações: {error.message}</p> : null}

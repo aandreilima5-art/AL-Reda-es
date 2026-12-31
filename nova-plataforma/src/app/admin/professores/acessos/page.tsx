@@ -30,9 +30,9 @@ export default async function TeacherAccessAdminPage({ searchParams }: { searchP
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]">
     <div className="mx-auto max-w-5xl">
       <Link href="/admin" className="text-sm font-semibold text-[#26745a]">← Administração</Link>
-      <p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Gestão de permissões</p>
+      <div data-rsa-page-title="cluster"><p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Gestão de permissões</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Acesso de professores</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#68756d]">Habilite a função de professor e selecione, nesta mesma tela, as disciplinas que cada pessoa poderá oferecer. As demais funções da conta são preservadas.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#68756d]">Habilite a função de professor e selecione, nesta mesma tela, as disciplinas que cada pessoa poderá oferecer. As demais funções da conta são preservadas.</p></div>
       {params.saved === "1" ? <p className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Acesso e disciplinas atualizados.</p> : null}
       {params.saved === "access_only" ? <p className="mt-5 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Acesso de professor habilitado. O catálogo de disciplinas ainda precisa ser configurado; você pode fazer isso depois sem perder a habilitação.</p> : null}
       {params.error ? <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800">Não foi possível habilitar o professor. {params.error === "access" ? "A tabela de permissões de professor não está disponível ou houve uma falha de acesso no banco. Confira a migration 202612170001_multi_professional_areas.sql." : "Confira os dados e as migrations do banco e tente novamente."}</p> : null}

@@ -110,7 +110,7 @@ export default async function AdminDashboardPage() {
       </header>
 
       <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
-        <section className="rsa-work-panel rounded-2xl border p-6 sm:p-8">
+        <section data-rsa-page-title="group" className="rsa-work-panel rounded-2xl border p-6 sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Olá, {displayName}.</h1>
           <p className="mt-2 text-sm">Central administrativa da Mentoria S.A.</p>
         </section>

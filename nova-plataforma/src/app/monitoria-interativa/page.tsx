@@ -82,7 +82,7 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
       </div>
     </header>
     <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-      <section className="overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#123c48] via-[#102c42] to-[#292647] p-6 sm:p-9">
+      <section data-rsa-page-title="group" className="overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#123c48] via-[#102c42] to-[#292647] p-6 sm:p-9">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#69f0c4]">Meu painel</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">Olá, {name.split(/\s+/)[0]}!</h1>
         <div className="mt-4 flex flex-wrap gap-2">{subjects.length ? subjects.map(d=><span key={d.id} className="rounded-full bg-[#20d6a0]/15 px-4 py-2 text-sm font-bold text-[#8af5d2]">{d.name}</span>):<span className="text-sm text-slate-300">Monitoria interativa{independent?" · Nenhuma disciplina ativa":""}</span>}</div>
       </section>

@@ -53,9 +53,9 @@ export default async function InstructorCoursePage({ params }: { params: Promise
       <span className="text-sm text-[#68756d]">Gestão de conteúdo</span>
     </div></header>
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Curso associado</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Curso associado</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{course.title}</h1>
-      {course.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">{course.description}</p> : null}
+      {course.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">{course.description}</p> : null}</div>
       <div className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
         <h2 className="text-lg font-semibold text-[#174638]">Adicionar módulo</h2>
         <form action={instructorSaveModule} className="mt-4 grid gap-3 md:grid-cols-2">

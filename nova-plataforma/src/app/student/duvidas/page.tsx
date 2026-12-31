@@ -30,7 +30,7 @@ export default async function StudentQuestions({searchParams}:{searchParams:Prom
   const lastPage=Math.max(1,Math.ceil((count||0)/perPage));
   return <main className="min-h-screen bg-[#071827] px-5 py-9 text-slate-100 sm:px-8"><div className="mx-auto max-w-6xl">
     <Link href="/student" className="text-sm font-semibold text-[#69f0c4]">← Área do aluno</Link>
-    <section className="mt-5 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#123c48] via-[#102c42] to-[#292647] p-6 sm:p-9">
+    <section data-rsa-page-title="group" className="mt-5 rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#123c48] via-[#102c42] to-[#292647] p-6 sm:p-9">
       <h1 className="text-3xl font-black sm:text-4xl">Minhas Dúvidas</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Envie uma pergunta sobre a matéria que está estudando. A equipe de monitores da disciplina responderá por aqui.</p>
     </section>

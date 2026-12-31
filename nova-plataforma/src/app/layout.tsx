@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "../styles/theme-contrast.css";
 import "../styles/platform-palette.css";
+import "../styles/page-titles.css";
 import {paletteCss} from "@/lib/platform-palette";
 import { Suspense } from "react";
 import WhatsAppFloat from "@/components/WhatsAppFloat";

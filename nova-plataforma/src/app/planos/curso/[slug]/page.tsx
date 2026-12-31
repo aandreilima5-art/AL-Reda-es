@@ -27,9 +27,9 @@ export default async function CoursePlansPage({ params }: { params: Promise<{ sl
     <MarketingNav active="redacao" />
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
       <Link href="/planos" className="text-sm font-semibold text-[#087F9B] hover:underline">← Todos os cursos</Link>
-      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]">Planos de redação</p>
+      <div data-rsa-page-title="cluster"><p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]">Planos de redação</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173B4A] sm:text-4xl">{course.title}</h1>
-      {course.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#58717B]">{course.description}</p> : null}
+      {course.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#58717B]">{course.description}</p> : null}</div>
 
       {products.length ? <div className="mt-6 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {products.map(product => <article key={product.id} className="flex min-w-0 flex-col rounded-2xl border border-[#D4E8ED] bg-white p-5 shadow-sm">

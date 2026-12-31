@@ -20,9 +20,9 @@ export default async function ProfessionalHome() {
 
   return <main className="min-h-screen bg-[#0b2238] px-5 py-12 text-white">
     <div className="mx-auto max-w-4xl">
-      <p className="text-xs font-bold uppercase tracking-[.2em] text-[#45dfb5]">Mentoria S.A. · Área profissional</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#45dfb5]">Mentoria S.A. · Área profissional</p>
       <h1 className="mt-3 text-3xl font-bold">Escolha seu ambiente de trabalho</h1>
-      <p className="mt-2 text-sm text-slate-300">Você pode alternar entre suas funções usando o seletor no topo, sem sair da sua conta.</p>
+      <p className="mt-2 text-sm text-slate-300">Você pode alternar entre suas funções usando o seletor no topo, sem sair da sua conta.</p></div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {available.map((key) => <Link key={key} href={areas[key].href} className="rounded-2xl border border-white/10 bg-white/[.06] p-6 transition hover:border-[#20d6a0]/60 hover:bg-white/[.09]">
           <h2 className="text-xl font-bold">{areas[key].title}</h2>

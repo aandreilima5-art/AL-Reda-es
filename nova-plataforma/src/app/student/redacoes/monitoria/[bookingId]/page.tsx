@@ -19,8 +19,8 @@ export default async function MonitoringFeedbackPage({params}:{params:Promise<{b
  const sections=[["Parecer do monitor",result.feedback],["Pontos de melhoria",result.improvements],["Orientações e próximos passos",result.next_steps]];
  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
  <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto max-w-5xl px-6 py-5"><Link href={partner?"/parceria":"/student/historico#redacoes"} className="text-sm font-semibold text-[#477763]">← Histórico de redações</Link></div></header>
- <div className="mx-auto max-w-5xl px-6 py-9"><p className="text-sm font-semibold text-[#477763]">Monitoria de redação</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{result.title||"Devolutiva da monitoria"}</h1>
- <p className="mt-2 text-sm text-[#68756d]">Disponibilizada em {new Date(result.published_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p>
+ <div className="mx-auto max-w-5xl px-6 py-9"><div data-rsa-page-title="cluster"><p className="text-sm font-semibold text-[#477763]">Monitoria de redação</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{result.title||"Devolutiva da monitoria"}</h1>
+ <p className="mt-2 text-sm text-[#68756d]">Disponibilizada em {new Date(result.published_at).toLocaleDateString("pt-BR",{timeZone:"America/Recife"})}</p></div>
  <section className="mt-6 rounded-2xl border border-[#cbdccf] bg-white p-6">
  <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-xl font-semibold text-[#174638]">Resultado da monitoria</h2>{result.score!=null?<div className="text-right"><p className="text-xs text-[#68756d]">Nota</p><p className="text-4xl font-semibold tabular-nums text-[#174638]">{Number(result.score).toLocaleString("pt-BR")} <span className="text-lg text-[#68756d]">/ {Number(result.score_max).toLocaleString("pt-BR")}</span></p></div>:<p className="text-sm text-[#68756d]">Sem nota atribuída</p>}</div>
  <MonitoringCriterionResults rubric={result.rubric_snapshot} criteria={result.criterion_scores}/>

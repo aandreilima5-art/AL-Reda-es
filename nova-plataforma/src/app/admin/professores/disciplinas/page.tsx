@@ -18,8 +18,8 @@ export default async function PrivateLessonSubjectsPage({searchParams}:{searchPa
  const activeLinks=(links||[]).filter(x=>x.is_active);
  return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]"><div className="mx-auto max-w-5xl">
  <Link href="/admin" className="text-sm font-semibold text-[#26745a]">← Administração</Link>
- <p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Aulas particulares</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Disciplinas e professores</h1>
- <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Cadastre as matérias disponíveis e relacione cada uma aos professores habilitados. O aluno verá somente os professores vinculados à matéria escolhida.</p>
+ <div data-rsa-page-title="cluster"><p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#668173]">Aulas particulares</p><h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Disciplinas e professores</h1>
+ <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Cadastre as matérias disponíveis e relacione cada uma aos professores habilitados. O aluno verá somente os professores vinculados à matéria escolhida.</p></div>
  {params.saved?<p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Alterações salvas.</p>:null}
  {params.error?<p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Não foi possível salvar. Verifique os campos e se a migration foi aplicada.</p>:null}
  {subjectError||teacherError?<p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Erro ao carregar dados: {subjectError?.message||teacherError?.message}</p>:null}

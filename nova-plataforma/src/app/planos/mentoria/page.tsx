@@ -21,9 +21,9 @@ export default async function MentorshipPlansPage() {
     <MarketingNav active="mentoria" />
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
       <Link href="/planos" className="text-sm font-semibold text-[#8065A9] hover:underline">← Voltar aos cursos</Link>
-      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#8A70B8]">Planos e serviços</p>
+      <div data-rsa-page-title="cluster"><p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#8A70B8]">Planos e serviços</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Planos de mentoria</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#756B83]">Escolha seu plano e compare as modalidades de pagamento disponíveis.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#756B83]">Escolha seu plano e compare as modalidades de pagamento disponíveis.</p></div>
 
       {products.length ? <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {products.map(product => {

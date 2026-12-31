@@ -24,8 +24,8 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   }));
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]"><div className="mx-auto max-w-5xl">
     <header className="flex items-center justify-between"><Link href="/admin" className="text-sm font-semibold text-[#477763]">← Painel administrativo</Link><Link href="/admin/pix" className="text-sm font-semibold text-[#477763]">Configurar PIX</Link></header>
-    <h1 className="mt-8 text-3xl font-semibold text-[#173f33]">Comprovantes de PIX</h1>
-    <p className="mt-2 text-sm text-[#68756d]">Confira o valor e o comprovante antes de aprovar. A aprovação libera os créditos automaticamente.</p>
+    <div data-rsa-page-title="cluster"><h1 className="mt-8 text-3xl font-semibold text-[#173f33]">Comprovantes de PIX</h1>
+    <p className="mt-2 text-sm text-[#68756d]">Confira o valor e o comprovante antes de aprovar. A aprovação libera os créditos automaticamente.</p></div>
     {params.updated ? <p className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Solicitação atualizada.</p> : null}
     {error ? <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error.message}</p> : null}
     <div className="mt-7 space-y-4">{rows.map(p => <article key={p.id} className="rounded-2xl border border-[#e1e7df] bg-white p-6">

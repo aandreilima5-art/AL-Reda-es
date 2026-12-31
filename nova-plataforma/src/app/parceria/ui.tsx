@@ -6,7 +6,7 @@ export const card="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-sur
 export const action="inline-flex items-center justify-center rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white";
 export function Portal({institution,children}:{institution:Institution;children:ReactNode}){
  return <main style={{"--partner-accent":institution.accent} as CSSProperties} className="mx-auto max-w-6xl space-y-6 p-5 sm:p-8 text-[var(--rsa-text)]">
- <header className="relative overflow-hidden rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)]">
+ <header data-rsa-page-title="partner" className="relative overflow-hidden rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)]">
  {institution.banner_url&&<div className="h-24 bg-cover bg-center sm:h-36" style={{backgroundImage:'url('+JSON.stringify(institution.banner_url)+')'}}/>}
  <div className="flex items-center gap-4 border-l-4 p-5" style={{borderColor:institution.accent}}>
  {institution.logo_url&&<img referrerPolicy="no-referrer" className="h-16 w-16 rounded-xl border border-[var(--rsa-line)] object-contain" src={institution.logo_url} alt={institution.name}/>}

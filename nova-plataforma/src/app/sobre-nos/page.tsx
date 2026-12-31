@@ -14,9 +14,9 @@ export default async function AboutPage() {
   return <main className="rsa-marketing-page rsa-about-page min-h-screen bg-[#132232] text-white">
     <MarketingNav active="geral"/>
     <section className="mx-auto max-w-6xl px-6 py-20 md:py-28">
-      <p className="text-xs font-bold uppercase tracking-[.2em] text-[#9fc0cf]">Redações S.A.</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#9fc0cf]">Redações S.A.</p>
       <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight sm:text-6xl">{config.about_title||"Por trás de cada trajetória, existe uma equipe."}</h1>
-      <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">{config.about_body||"Conheça as pessoas que constroem a Redações S.A., suas experiências, responsabilidades e o caminho que as trouxe até aqui."}</p>
+      <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">{config.about_body||"Conheça as pessoas que constroem a Redações S.A., suas experiências, responsabilidades e o caminho que as trouxe até aqui."}</p></div>
     </section>
     <section className="border-y border-white/10 bg-[#101b27]">
       <div className="mx-auto max-w-6xl px-6 py-16">

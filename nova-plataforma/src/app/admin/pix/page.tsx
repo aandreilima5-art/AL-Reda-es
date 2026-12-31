@@ -28,8 +28,8 @@ export default async function AdminPixPage({ searchParams }: { searchParams: Pro
 
   return <main className="min-h-screen bg-[#f5f6f1] px-5 py-10 text-[#20382d]"><div className="mx-auto max-w-5xl">
     <Link href="/admin" className="text-sm font-semibold text-[#477763]">← Painel administrativo</Link>
-    <h1 className="mt-8 text-3xl font-semibold text-[#173f33]">Gestão de pagamentos PIX</h1>
-    <p className="mt-2 text-sm leading-6 text-[#68756d]">Configure os dados de recebimento e acompanhe os comprovantes enviados pelos alunos nesta mesma página.</p>
+    <div data-rsa-page-title="cluster"><h1 className="mt-8 text-3xl font-semibold text-[#173f33]">Gestão de pagamentos PIX</h1>
+    <p className="mt-2 text-sm leading-6 text-[#68756d]">Configure os dados de recebimento e acompanhe os comprovantes enviados pelos alunos nesta mesma página.</p></div>
     {params.saved ? <p className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Dados PIX salvos.</p> : null}
     {params.updated ? <p className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Solicitação atualizada.</p> : null}
 

@@ -158,9 +158,9 @@ export default function LoginPage() {
             <span className="text-lg font-bold tracking-tight text-white">Mentoria <span className="text-[#28d6a6]">S.A.</span></span>
           </Link>
           <div className="rsa-login-form rounded-3xl border p-8 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#42dcb5]">Área de acesso</p>
+            <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#42dcb5]">Área de acesso</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">Bem-vindo de volta.</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-300">Entre com os dados da sua conta para acessar a plataforma.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-300">Entre com os dados da sua conta para acessar a plataforma.</p></div>
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <div>
                 <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-200">E-mail</label>

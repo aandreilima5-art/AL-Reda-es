@@ -23,7 +23,7 @@ export default async function AdminCouponsPage({ searchParams }: { searchParams:
   return <main className="min-h-screen bg-[#071827] px-5 py-9 text-slate-100 sm:px-8">
     <div className="mx-auto max-w-5xl">
       <header className="flex items-center justify-between"><Link href="/admin" className="text-sm font-semibold text-[#69f0c4]">← Painel administrativo</Link><span className="rounded-full border border-[#20d6a0]/20 bg-[#20d6a0]/10 px-3 py-1.5 text-xs font-semibold text-[#8af5d2]">Gestão comercial</span></header>
-      <section className="mt-7 rounded-3xl border border-white/10 bg-gradient-to-br from-[#12344c] to-[#282343] p-7">
+      <section data-rsa-page-title="group" className="mt-7 rounded-3xl border border-white/10 bg-gradient-to-br from-[#12344c] to-[#282343] p-7">
         <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#69f0c4]">Benefícios e bolsas</p>
         <h1 className="mt-2 text-3xl font-black text-white">Cupons de desconto</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Crie códigos promocionais ou bolsas integrais. O desconto é aplicado sobre o preço do plano e os créditos são liberados automaticamente quando a bolsa cobre 100% do valor.</p>

@@ -24,9 +24,9 @@ export default async function AdminAdministratorsPage() {
       <Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link>
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Segurança e permissões</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Segurança e permissões</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Administradores</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie quem possui acesso administrativo à Redações S.A. A busca considera todas as contas cadastradas, incluindo alunos, contas sem compra e outros perfis.</p>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie quem possui acesso administrativo à Redações S.A. A busca considera todas as contas cadastradas, incluindo alunos, contas sem compra e outros perfis.</p></div>
       <PromoteAdminForm accounts={candidates || []} />
       <section className="mt-8">
         <h2 className="mb-4 text-lg font-semibold text-[#174638]">Administradores atuais</h2>

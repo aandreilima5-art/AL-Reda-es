@@ -119,7 +119,7 @@ export default async function AccompanimentMonitorPage({searchParams}: {searchPa
 
   return <main className="min-h-screen bg-[var(--rsa-bg)] px-4 py-7 text-[var(--rsa-text)] sm:px-7 sm:py-10">
     <div className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header data-rsa-page-title="group" className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-semibold text-[var(--rsa-link)]">Monitoria de simulados</p><h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Olá, {profile?.full_name?.trim().split(/\s+/)[0] || "monitor"}.</h1><p className="mt-2 text-sm text-[var(--rsa-muted)]">Confira cartões recebidos, acompanhe atendimentos e organize seus horários.</p></div>
         <div className="flex flex-wrap gap-2"><Link href={root+"/conferencias"} className={primary}><ClipboardCheck size={17}/> Cartões para conferir{sheetCount!==null&&sheetCount>0?" ("+sheetCount+")":""}</Link><Link href={root+"/provas"} className={secondary}><FileText size={17}/> Banco de provas</Link><Link href={href({tab:"agenda"})} className={secondary}><CalendarDays size={17}/> Gerenciar agenda</Link></div>
       </header>

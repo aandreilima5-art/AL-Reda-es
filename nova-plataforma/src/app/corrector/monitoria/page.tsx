@@ -86,9 +86,9 @@ export default async function CorrectorMonitoringPage({
       <Link href="/corrector" className="text-sm font-medium text-[#547365]">Voltar à área do corretor</Link>
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Atendimento individual</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Atendimento individual</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Monitoria de redação</h1><Link href="/profissional/salas" className="mt-3 inline-block rounded-lg border px-4 py-2 text-sm font-semibold">Configurar sala do Google Meet</Link>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie seus horários, acompanhe quem reservou, confirme sua disponibilidade e cancele atendimentos quando necessário. Ao cancelar, o crédito e o limite de monitoria do aluno são devolvidos automaticamente.</p>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Gerencie seus horários, acompanhe quem reservou, confirme sua disponibilidade e cancele atendimentos quando necessário. Ao cancelar, o crédito e o limite de monitoria do aluno são devolvidos automaticamente.</p></div>
       {params.updated === "confirmed" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Disponibilidade confirmada para esse atendimento.</p> : null}
       {params.updated === "cancelled" ? <p role="status" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Reserva cancelada. Os créditos e o limite do aluno foram estornados.</p> : null}\n      {params.updated === "message" ? <p role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-sm text-green-800">Mensagem registrada. O aluno receberá o aviso por e-mail e poderá responder em Mensagens.</p> : null}
       {intakesError&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar as fichas de pré-atendimento.</p>}

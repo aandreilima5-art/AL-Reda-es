@@ -148,7 +148,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
       </header>
 
       <div className="mx-auto max-w-7xl px-6 py-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div data-rsa-page-title="group" className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Visão geral da operação</p>
             <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Olá, {name.split(" ")[0]}.</h1>

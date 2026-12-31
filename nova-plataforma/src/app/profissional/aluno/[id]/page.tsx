@@ -66,7 +66,7 @@ export default async function PedagogicalProfile({params,searchParams}:{params:P
  const link=(v:string)=>"/profissional/aluno/"+id+"?tab="+v;
  return <main className="min-h-screen bg-[var(--rsa-bg)] text-[var(--rsa-text)]"><div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
  <Link href={back} className="text-sm font-semibold underline">← Voltar à área profissional</Link>
- <header className={panel+" flex flex-wrap items-center gap-4"}>
+ <header data-rsa-page-title="group" className={panel+" flex flex-wrap items-center gap-4"}>
  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--rsa-accent-soft)] text-xl font-bold">{String(student.name||"Aluno").split(/\s+/).slice(0,2).map((p:string)=>p[0]).join("").toUpperCase()}</div>
  <div className="min-w-0 flex-1"><p className="text-xs text-[var(--rsa-muted)]">Perfil pedagógico • Acesso interno</p><h1 className="text-2xl font-bold sm:text-3xl">{student.name||"Aluno"}</h1><p className="mt-1 text-xs text-[var(--rsa-muted)]">Conta desde {date(student.created_at)} · {full?"Acompanhamento integral":scopes.map(v=>services[v]).join(" · ")}</p></div>
  <Link href={monitoringReport?"/corrector/monitoria#atendimentos-recentes":link("prontuario")} className="rounded-xl bg-[#7656a8] px-4 py-3 text-sm font-semibold text-white">{monitoringReport?"Voltar aos atendimentos":"Registrar atendimento"}</Link>

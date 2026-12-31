@@ -24,9 +24,9 @@ export default async function AdminAccountsPage() {
       <Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link>
     </div></header>
     <div className="mx-auto max-w-7xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão de usuários</p>
+      <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Gestão de usuários</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">Contas criadas</h1>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Pessoas que já criaram acesso à Redações S.A., mas ainda não tiveram uma compra confirmada. Elas não são contabilizadas como alunos.</p>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Pessoas que já criaram acesso à Redações S.A., mas ainda não tiveram uma compra confirmada. Elas não são contabilizadas como alunos.</p></div>
       <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-5">
         <p className="text-xs text-[#758278]">Contas aguardando primeira compra</p>
         <p className="mt-2 text-2xl font-semibold text-[#174638]">{accounts?.length || 0}</p>

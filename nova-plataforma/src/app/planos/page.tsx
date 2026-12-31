@@ -41,9 +41,9 @@ export default async function PublicPlansPage({ searchParams }: { searchParams: 
     <MarketingNav active="redacao" />
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 sm:py-10">
       <Link href="/" className="text-sm font-semibold text-[#087F9B] hover:underline">← Voltar ao início</Link>
-      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]"><PlansBrandName/></p>
+      <div data-rsa-page-title="cluster"><p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#087F9B]"><PlansBrandName/></p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#173B4A] sm:text-4xl">Planos e serviços</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#58717B]">Selecione a modalidade e o curso para visualizar os planos disponíveis.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#58717B]">Selecione a modalidade e o curso para visualizar os planos disponíveis.</p></div>
 
       {params.scholarship ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Bolsa integral aplicada! Seus créditos foram liberados automaticamente na sua conta.</p> : null}
       {params.submitted ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">Comprovante enviado com o desconto aplicado! Seu pedido está aguardando análise.</p> : null}

@@ -31,9 +31,9 @@ export default async function AdminInstructorsPage() {
     <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
       <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5"><Link href="/admin" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#174638] text-sm font-semibold text-[#f3f1e9]">AM</span><span className="text-sm font-semibold text-[#174638]">Painel administrativo</span></Link><Link href="/admin" className="text-sm font-medium text-[#547365]">Voltar ao painel</Link></div></header>
       <div className="mx-auto max-w-7xl px-6 py-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Equipe acadêmica</p>
+        <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Equipe acadêmica</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Instrutores</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Promova contas existentes a instrutor e associe cada instrutor aos cursos que poderá administrar. A criação de contas continua sendo feita pelo administrador em Supabase Authentication.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">Promova contas existentes a instrutor e associe cada instrutor aos cursos que poderá administrar. A criação de contas continua sendo feita pelo administrador em Supabase Authentication.</p></div>
 
         <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-[#174638]">Promover aluno a instrutor</h2>
