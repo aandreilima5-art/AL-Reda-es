@@ -6,6 +6,7 @@ import {safeHref,type BrandConfig,type Banner} from '@/lib/platform-design';
 import {initialHome,normalizeHome} from '@/lib/home-layout';
 import {getEditorAdmin} from '@/lib/platform-design-admin';
 import {uploadDesignImage as upload} from '@/lib/platform-design-upload';
+import {auraThresholds,auraColors} from '@/lib/essay-streak';
 const root='/admin/personalizacao';
 async function requireAdmin(){const user=await getRequestUser();if(!user)redirect('/login');const db=await createSupabaseServerClient();const {data}=await db.from('profiles').select('role').eq('id',user.id).single();if(data?.role!=='admin')redirect('/');return db;}
 const str=(f:FormData,key:string,max:number)=>String(f.get(key)||'').trim().slice(0,max);
@@ -28,6 +29,15 @@ export async function saveBrand(form:FormData){
    const images=Array.from({length:6},(_,i)=>config.essay_mascot_images?.[i]||null);
    for(let i=0;i<6;i++){const key='essay_mascot_'+i;if(form.get('reset_'+key)==='on')images[i]=null;const path=await upload(db,form.get(key),'brand/redacao');if(path){images[i]=path;uploads.push(path);}}
    config.essay_mascot_images=images;
+   if(form.has('essay_aura_1')){
+    const weeks=Array.from({length:5},(_,i)=>Number(form.get('essay_aura_'+(i+1))));
+    const colors=Array.from({length:5},(_,i)=>String(form.get('essay_aura_color_'+(i+1))||''));
+    if(weeks.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>520||(i>0&&n<=weeks[i-1])))throw new Error('As auras precisam ter metas crescentes, de 1 a 520 semanas.');
+    if(colors.some(c=>!/^#[0-9a-f]{6}$/i.test(c)))throw new Error('Confira as cores das auras.');
+    config.essay_aura_thresholds=auraThresholds(weeks);
+    config.essay_aura_colors=auraColors(colors);
+    config.essay_mascot_motion=form.get('essay_mascot_motion')==='on';
+   }
   }
   const {data:brandSaved,error:saveError}=await db.from('platform_brand_content').update({config}).eq('brand',brand).eq('updated_at',data?.updated_at).select('brand').maybeSingle();if(saveError||!brandSaved)throw new Error('Não foi possível publicar a identidade.');
  }catch(e){if(uploads.length)await db.storage.from('platform-design').remove(uploads);fail(e instanceof Error?e.message:'Falha ao salvar.');}
