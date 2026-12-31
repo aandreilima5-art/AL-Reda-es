@@ -3,6 +3,7 @@
 import { flushNotificationEvent } from "@/lib/notifications/delivery";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {formMedia} from "@/lib/supabase/monitoring-media";
 import { safeHttps } from "@/lib/monitoria/areas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -45,15 +46,10 @@ export async function answerInteractiveQuestion(formData: FormData) {
   const { supabase, user } = await requireInteractiveMonitor();
   const questionId = String(formData.get("question_id") || "").trim();
   const answer = String(formData.get("answer") || "").trim();
-  if (!questionId || answer.length < 2 || answer.length > 4000) {
-    redirect("/monitoria-interativa?error=answer");
-  }
-  const { data: question } = await supabase.from("interactive_monitoring_questions").select("id,interactive_monitoring_sessions!inner(created_by)").eq("id", questionId).eq("interactive_monitoring_sessions.created_by", user.id).maybeSingle();
-  if (!question) redirect("/monitoria-interativa?error=answer");
-  const { error, data: updated } = await supabase.from("interactive_monitoring_questions")
-    .update({ answer, status: "answered", answered_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq("id", questionId).eq("status", "pending").select("id").maybeSingle();
-  if (error || !updated) redirect("/monitoria-interativa?error=answer");
+  const media=formMedia(formData);
+  if(!questionId||(!media.length&&answer.length<2)||answer.length>4000)redirect("/monitoria-interativa?error=answer");
+  const {error}=await supabase.rpc("answer_monitoring_question_media",{p_kind:"interactive",p_id:questionId,p_answer:answer,p_media:media});
+  if(error)redirect("/monitoria-interativa?error=answer");
   await flushNotificationEvent("question:interactive:"+questionId);
   revalidatePath("/monitoria-interativa");
   revalidatePath("/student/monitoria-interativa");
@@ -89,8 +85,9 @@ export async function completeInteractiveSession(formData: FormData) {
 export async function answerGeneralQuestion(formData: FormData) {
   const { supabase } = await requireInteractiveMonitor();
   const id=String(formData.get("question_id")||"").trim(), answer=String(formData.get("answer")||"").trim();
-  if(!id||answer.length<2||answer.length>10000)redirect("/monitoria-interativa?general=error#minhas-duvidas");
-  const {error}=await supabase.rpc("answer_general_question",{question_id:id,answer_body:answer});
+  const media=formMedia(formData);
+  if(!id||(!media.length&&answer.length<2)||answer.length>10000)redirect("/monitoria-interativa?general=error#minhas-duvidas");
+  const {error}=await supabase.rpc("answer_monitoring_question_media",{p_kind:"general",p_id:id,p_answer:answer,p_media:media});
   if(!error) await flushNotificationEvent("question:general:"+id);
   revalidatePath("/monitoria-interativa");revalidatePath("/student/duvidas");revalidatePath("/admin/duvidas");
   redirect("/monitoria-interativa?general="+(error?"error":"answered")+"#minhas-duvidas");

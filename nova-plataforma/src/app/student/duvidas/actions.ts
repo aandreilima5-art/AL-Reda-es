@@ -16,3 +16,13 @@ export async function submitGeneralQuestion(form:FormData) {
   revalidatePath("/student/duvidas");revalidatePath("/monitoria-interativa");revalidatePath("/admin/duvidas");
   redirect("/student/duvidas?sent=1");
 }
+export async function submitGeneralQuestionWithMedia(payload:{p_subject:string;p_topic:string|null;p_title:string;p_question:string;p_media:unknown[]}):Promise<{success:true}|{error:string}>{
+ const s=await createSupabaseServerClient();
+ const {data:{user}}=await s.auth.getUser();
+ if(!user)return {error:"Faça login novamente."};
+ const {error}=await s.rpc("submit_general_question_media",payload);
+ if(error)return {error:"Não foi possível registrar a dúvida. Confira a disciplina e tente novamente."};
+ scheduleProfessionalNotificationDelivery();
+ revalidatePath("/student/duvidas");revalidatePath("/monitoria-interativa");revalidatePath("/admin/duvidas");
+ return {success:true};
+}

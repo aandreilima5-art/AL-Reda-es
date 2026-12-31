@@ -45,21 +45,21 @@ export async function sendSheetToMonitor(fd:FormData):Promise<{success:true}|{er
   refresh();return {success:true};
  }catch(e){return {error:errorMessage(e)};}
 }
-export async function finishMonitorSheet(id:string,answers:string[],feedback:string):Promise<{success:true}|{error:string}>{
+export async function finishMonitorSheet(id:string,answers:string[],feedback:string,media:unknown[]=[]):Promise<{success:true}|{error:string}>{
  try{
-  const {user,admin}=await session(true);
+  await session(true);const s=await createSupabaseServerClient();
   if(!uuid.test(id)||!Array.isArray(answers)||answers.length<1||answers.length>300||answers.some(a=>typeof a!=="string"||!/^([A-Z]|-)$/.test(a)))throw Error("Confirme todas as marcações.");
-  const {data,error}=await admin.rpc("simulado_complete_sheet",{p_request:id,p_monitor:user.id,p_answers:answers,p_feedback:String(feedback||"").trim().slice(0,2000)});
+  const {data,error}=await s.rpc("review_simulado_sheet_media",{p_request:id,p_answers:answers,p_feedback:String(feedback||"").trim().slice(0,2000),p_media:media,p_return:false});
   if(error||!data)throw Error("Não foi possível finalizar. Verifique se o cartão ainda está pendente e o gabarito completo.");
   refresh();revalidatePath("/acompanhamento-monitor/conferencias/"+id);return {success:true};
  }catch(e){return {error:errorMessage(e)};}
 }
-export async function returnMonitorSheet(id:string,feedback:string):Promise<{success:true}|{error:string}>{
+export async function returnMonitorSheet(id:string,feedback:string,media:unknown[]=[]):Promise<{success:true}|{error:string}>{
  try{
-  const {user,admin}=await session(true);
+  await session(true);const s=await createSupabaseServerClient();
   const note=String(feedback||"").trim().slice(0,2000);
-  if(!uuid.test(id)||!note)throw Error("Informe o motivo da devolução.");
-  const {data,error}=await admin.from("simulado_sheet_requests").update({status:"returned",feedback:note,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq("id",id).eq("status","pending").select("id").maybeSingle();
+  if(!uuid.test(id)||(!note&&!media.length))throw Error("Informe o motivo da devolução.");
+  const {data,error}=await s.rpc("review_simulado_sheet_media",{p_request:id,p_answers:[],p_feedback:note,p_media:media,p_return:true});
   if(error||!data)throw Error("Não foi possível devolver o cartão; ele pode já ter sido revisado.");
   refresh();revalidatePath("/acompanhamento-monitor/conferencias/"+id);return {success:true};
  }catch(e){return {error:errorMessage(e)};}

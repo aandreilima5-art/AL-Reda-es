@@ -14,13 +14,13 @@ export default function AutoSheet({exams}:{exams:AutoExam[]}){
  const exam=exams.find(e=>e.id===id);
  function choose(value:string){const e=exams.find(e=>e.id===value);setId(value);setAnswers(Array(e?.question_count||0).fill("?"));setResult(null);setMessage("");setChecked(false);setUploadMessage("");}
  async function send(fd:FormData){if(!exam||busy)return;setBusy(true);setUploadMessage("");try{fd.set("exam_id",exam.id);const r=await sendSheetToMonitor(fd);if("error" in r)setUploadMessage(r.error);else{setUploadMessage("Cartão enviado! Acompanhe a situação dos seus envios abaixo.");router.refresh();}}catch{setUploadMessage("Não foi possível enviar o arquivo. Tente novamente.");}finally{setBusy(false);}}
- async function correct(){if(!exam||busy||!checked||answers.includes("?"))return;setBusy(true);setMessage("");try{const r=await conferAnswerSheet(exam.id,answers);if("error" in r)setMessage(r.error);else{setResult(r.result);setChecked(false);}}catch{setMessage("Não foi possível salvar.");}finally{setBusy(false);}}
+ async function correct(){if(!exam||busy||!checked||answers.includes("?"))return;setBusy(true);setMessage("");try{const r=await conferAnswerSheet(exam.id,answers);if("error" in r)setMessage(r.error);else{setResult({...r.result,alternatives:exam.alternatives});setChecked(false);}}catch{setMessage("Não foi possível salvar.");}finally{setBusy(false);}}
  return <section className="space-y-4 rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-4 sm:p-6">
  <label className="block text-sm font-medium">Prova e caderno<select disabled={busy} value={id} onChange={e=>choose(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-bg)] p-3"><option value="">Selecione a prova</option>{exams.map(e=><option key={e.id} value={e.id}>{e.title} · {e.question_count} questões</option>)}</select></label>
  {exam&&<><div className="flex flex-wrap items-center gap-2"><ExamDownloads key={exam.id} id={exam.id} scope="official" cardOnly={!exam.source_key} disabled={busy}/><p className="text-xs text-[var(--rsa-muted)]">Preencha diretamente abaixo ou envie uma foto da folha.</p></div>
- <form action={send} key={exam.id} className="space-y-3 rounded-xl border border-[var(--rsa-line)] p-4">
+ <form action={send} key={exam.id} className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4">
  <h2 className="font-semibold">Enviar cartão à monitora de simulados</h2>
- <p className="text-sm text-[var(--rsa-muted)]">Sem agendamento e sem consumir crédito. A monitora confere as respostas e disponibiliza o resultado no seu histórico.</p>
+ <p className="text-sm text-[var(--rsa-muted)]">Sem agendamento e sem consumir crédito. Receba a conferência das respostas e uma devolutiva personalizada em texto ou áudio, com orientações para seus próximos estudos. Tudo fica salvo no histórico.</p>
  <label className="block text-sm font-medium">Foto ou PDF do cartão-resposta (até 3 MB)<input disabled={busy} required name="sheet" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="mt-2 block w-full text-sm"/></label>
  <button type="submit" disabled={busy} className={button+" disabled:opacity-50"}>{busy?"Aguarde…":"Enviar à monitora"}</button>
  {uploadMessage&&<p role="status" className="text-sm">{uploadMessage}</p>}

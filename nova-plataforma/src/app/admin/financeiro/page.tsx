@@ -122,6 +122,7 @@ export default async function FinancePage({searchParams}:{searchParams:Promise<{
  ]);
  const [totalResult,centerResult,peopleResult,obligationResult,fixedResult,fixedMonthResult,entryResult,transferResult,settingsResult,payrollResult,closeResult,correctorResult,activityResult,profileResult]=results;
  const failed=results.some(r=>!!r.error);
+ if(failed){const names=["totals","cash","people","obligations","expenses","expense-months","entries","transfers","settings","payroll","closing","corrections","activity","profiles"];results.forEach((r,i)=>{if(r.error)console.error("finance_query_failed",names[i],r.error.code);});}
  const t=(totalResult.data||{}) as Totals,cash=(centerResult.data||{}) as CashCenters,people=(peopleResult.data||[]) as Person[],obligations=(obligationResult.data||[]) as Payment[],fixed=(fixedResult.data||[]) as Expense[],fixedMonths=(fixedMonthResult.data||[]) as ExpenseMonth[],entries=(entryResult.data||[]) as CashEntry[],transfers=(transferResult.data||[]) as Transfer[],settings=settingsResult.data,payroll=!!payrollResult.data,closing=closeResult.data,closed=!!closing;
  const activityMap=new Map<string,Activity>((activityResult.data||[]).map((r:{person_id:string;activity:Activity})=>[r.person_id,r.activity]));
  const profiles=(profileResult.data||[]) as Profile[];

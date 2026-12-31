@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const sql=read("supabase/migrations/20261231040000_monitoring_media_and_topics.sql");
+assert.match(sql,/monitoring-media','monitoring-media',false/);
+assert.match(sql,/revoke all on function public.attach_monitoring_media\(text,uuid,text,jsonb\) from public,anon,authenticated/);
+assert.match(sql,/split_part\(p,'\/',1\)<>auth.uid\(\)::text/);
+assert.match(sql,/r:=public.submit_interactive_monitoring_question\(p_session,body\);[\s\S]*?attach_monitoring_media\('interactive',r,'question'/);
+assert.match(sql,/r:=public.simulado_complete_sheet\(p_request,a,p_answers,note\);[\s\S]*?attach_monitoring_media\('simulado'/);
+assert.match(sql,/grant select on public.mentorship_enrollments[\s\S]*?to service_role/);
+assert.match(read("src/components/monitoria/media-composer.tsx"),/MediaRecorder/);
+assert.match(read("src/components/monitoria/topic-picker.tsx"),/monitoring_topic_suggestions/);
+assert.match(read("src/components/simulado/auto-result.tsx"),/AreaPerformance/);
+assert.match(read("src/components/simulado/answer-sheet-result.tsx"),/correct:.*emerald.*wrong:.*red.*blank:.*amber.*annulled:.*slate/);
+console.log("Monitoring media privacy, existing credit transaction, simulado feedback, suggestions and answer-sheet integration verified.");
