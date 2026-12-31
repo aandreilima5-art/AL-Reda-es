@@ -6,6 +6,7 @@ import {heroDefaults,safeHref} from "@/lib/platform-design";
 import PublicBanners from "@/components/public-banners";
 import Link from "next/link";
 import MarketingNav from "@/components/marketing-nav";
+import InstallApp from "@/components/pwa-install";
 import {getPublicTestimonials} from "@/lib/public-content";
 
 const features = [
@@ -17,10 +18,11 @@ const features = [
 export default async function HomePage() {
   const [reviews,{design,banners}]=await Promise.all([getPublicTestimonials(),getPublicDesign()]);
   const config=design.redacao, hero={...heroDefaults.redacao,...config};
-  if(config.home){const home=normalizeHome(config.home,"redacao",config);return <main className="rsa-marketing-page min-h-screen"><HomeFrame layout={home}><MarketingNav active="redacao" home={home}/><HomeContent layout={home} brand="redacao" banners={banners} reviews={reviews}/></HomeFrame></main>;}
+  if(config.home){const home=normalizeHome(config.home,"redacao",config);return <main className="rsa-marketing-page min-h-screen"><HomeFrame layout={home}><MarketingNav active="redacao" home={home}/><InstallApp variant="home"/><HomeContent layout={home} brand="redacao" banners={banners} reviews={reviews}/></HomeFrame></main>;}
   return (
     <main className="rsa-marketing-page rsa-home-page min-h-screen overflow-hidden bg-[#0b2238] text-white">
       <MarketingNav active="redacao" />
+      <InstallApp variant="home"/>
       <PublicBanners brand="redacao" banners={banners} placement="top"/>
       <section className="rsa-public-hero relative isolate border-b">
         <div className="pointer-events-none absolute inset-0 -z-10 opacity-[.13]" style={{backgroundImage:"linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px)",backgroundSize:"100% 42px"}} />

@@ -1,3 +1,4 @@
+import InstallApp from "@/components/pwa-install";
 import {BrandImage} from "@/components/design-provider";
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
@@ -67,6 +68,7 @@ export default function StudentDashboardView(props:StudentDashboardProps){
     <div className="min-w-0"><h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">Olá, {name}.</h1><p className="rsa-dashboard-muted mt-1 text-sm">Acompanhe seus estudos e continue de onde parou.</p></div>
     <span className="rsa-dashboard-muted text-xs capitalize sm:text-sm">{new Date(today+"T12:00:00-03:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:"America/Recife"})}</span>
    </div>
+   <InstallApp/>
    <section aria-labelledby="student-quick-access"><h2 id="student-quick-access" className={sectionTitle+" mb-3"}>Acesso rápido</h2>
     <div className={"grid grid-cols-2 gap-2.5 sm:grid-cols-3 "+(shortcuts.length>6?"xl:grid-cols-4":"xl:grid-cols-3")}>
      {shortcuts.map(({label,href,icon:Icon,primary})=><Link key={href} href={href} prefetch={false} className={"rsa-dashboard-shortcut flex min-w-0 items-center gap-2 rounded-xl border p-3 text-sm font-semibold sm:gap-3 "+(primary?"rsa-dashboard-shortcut-primary":"")}><span className="rsa-dashboard-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Icon size={19}/></span><span className="min-w-0 flex-1 break-words leading-snug">{label}</span><ChevronRight size={15} className="hidden shrink-0 opacity-60 sm:block"/></Link>)}
