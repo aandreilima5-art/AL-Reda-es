@@ -5,6 +5,7 @@ import {normalize} from "@/lib/simulado-evolution";
 export function examArea(discipline:string){
  const d=normalize(discipline);
  if(/matematica|raciocinio logico/.test(d))return "Matemática";
+ if(/educacao fisica|historia da arte/.test(d))return "Linguagens";
  if(/historia|geografia|filosofia|sociologia|humanas/.test(d))return "Ciências humanas";
  if(/quimica|fisica|biologia|natureza|ciencias naturais/.test(d))return "Ciências da natureza";
  if(/portugues|linguagem|linguagens|literatura|ingles|espanhol|arte|educacao fisica|gramatica|interpretacao/.test(d))return "Linguagens";
