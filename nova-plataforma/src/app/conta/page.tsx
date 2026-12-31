@@ -2,12 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import MarketingNav from "@/components/marketing-nav";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
+import { getOwnCompensation } from "@/lib/own-compensation";
 import { updateAccount } from "./actions";
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ salvo?: string; erro?: string }> }) {
   const supabase = await createSupabaseServerClient();
   const [user, params] = await Promise.all([getRequestUser(), searchParams]);
   if (!user) redirect("/login");
+  const ownCompensation = await getOwnCompensation();
   const metadata = user.user_metadata || {};
   const fullName = typeof metadata.full_name === "string" ? metadata.full_name : "";
   const phone = typeof metadata.phone === "string" ? metadata.phone : "";
@@ -16,6 +18,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <MarketingNav active="geral" />
       <section className="mx-auto max-w-2xl px-5 py-12">
         <Link href="/" className="text-sm font-semibold text-[#087F9B] hover:underline">← Voltar ao início</Link>
+        {ownCompensation&&<Link href="/conta/remuneracao" className="mt-5 flex items-center justify-between rounded-2xl border border-[#D4E8ED] bg-white p-4 font-semibold text-[#087F9B]">Minha remuneração <span aria-hidden="true">→</span></Link>}
         <div className="mt-5 rounded-3xl border border-[#D4E8ED] bg-white p-6 shadow-sm sm:p-8">
           <div data-rsa-page-title="cluster"><p className="text-xs font-bold uppercase tracking-wider text-[#087F9B]">Minha conta</p>
           <h1 className="mt-2 text-2xl font-bold">Editar meus dados</h1>

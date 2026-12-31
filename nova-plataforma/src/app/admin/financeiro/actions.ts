@@ -67,8 +67,8 @@ export async function confirmFinancePayment(form:FormData){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Recife"});
   if(!id||!validDate(day)||day>today)done(form,"invalid");
   const paidAt=day===today?new Date().toISOString():new Date(day+"T12:00:00-03:00").toISOString();
-  const {data,error}=await db.from("finance_monthly_obligations").update({paid_at:paidAt,paid_by:user.id,payment_reference:String(form.get("reference")||"").trim().slice(0,160)||null}).eq("id",id).is("paid_at",null).select("id").maybeSingle();
-  done(form,error||!data?"payment":undefined);
+  const {error}=await db.rpc("finance_confirm_consolidated",{p_obligation:id,p_paid_at:paidAt,p_reference:String(form.get("reference")||"").trim().slice(0,160),p_actor:user.id});
+  done(form,error?"payment":undefined);
 }
 export async function addCashEntry(form:FormData){
   const {db,user}=await requireFinanceAccess(),month=periodOf(form),day=String(form.get("entry_date")||""),dir=String(form.get("direction")||""),description=String(form.get("description")||"").trim(),amount=money(form.get("amount")),center=centerOf(form);
@@ -116,4 +116,29 @@ export async function voidCashTransfer(form:FormData){
   const {db,user}=await requireFinanceAccess();
   const {error}=await db.rpc("finance_void_cash_transfer",{target_id:String(form.get("transfer_id")||""),actor:user.id});
   done(form,error?"transfer":undefined);
+}
+
+
+const uuid=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+export async function savePayrollSettings(form:FormData){
+  const {db,user}=await requireFinanceAccess();
+  const id=String(form.get("person_id")||""),profile=String(form.get("profile_id")||"");
+  const rates=Object.fromEntries(["mentor_rate","monitoring_rate","doubt_rate","interactive_rate","performance_rate"].map(k=>[k,money(form.get(k))]));
+  if(!uuid(id)||(profile&&!uuid(profile))||Object.values(rates).some(v=>!Number.isFinite(v)||v<0||v>1000000))done(form,"invalid");
+  const {error}=await db.rpc("finance_save_payroll_settings",{p_person:id,p_profile:profile||null,p_has_productivity:form.get("has_productivity")==="on",p_mentor:rates.mentor_rate,p_monitoring:rates.monitoring_rate,p_doubt:rates.doubt_rate,p_interactive:rates.interactive_rate,p_performance:rates.performance_rate,p_actor:user.id});
+  done(form,error?"payrollSettings":undefined);
+}
+export async function approvePayroll(form:FormData){
+  const {db,user}=await requireFinanceAccess(),id=String(form.get("person_id")||""),month=periodOf(form),variable=money(form.get("variable")),note=String(form.get("note")||"").trim();
+  let expected:unknown;
+  try{expected=JSON.parse(String(form.get("expected")||""));}catch{done(form,"invalid");}
+  if(!uuid(id)||!month||!Number.isFinite(variable)||variable<0||variable>999999999||note.length>500||!expected||form.get("reviewed")!=="on")done(form,"invalid");
+  const {error}=await db.rpc("finance_approve_payroll",{p_person:id,p_period:month+"-01",p_variable:variable,p_note:note,p_expected:expected,p_actor:user.id});
+  done(form,error?"approval":undefined);
+}
+export async function reopenPayroll(form:FormData){
+  const {db,user}=await requireFinanceAccess(),id=String(form.get("obligation_id")||"");
+  if(!uuid(id))done(form,"invalid");
+  const {error}=await db.rpc("finance_reopen_payroll",{p_obligation:id,p_actor:user.id});
+  done(form,error?"approval":undefined);
 }

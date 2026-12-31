@@ -60,7 +60,8 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ...(a.interactive?[item("Área do monitor","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica")]:[]),
    ...(a.instructor?[item("Meus cursos como instrutor","/instructor")]:[]),
    ...(a.teacher?[item("Aulas particulares como professor","/professor")]:[]),
-   ...(a.mentor?[item("Ambiente de mentoria","/mentor")]:[])
+   ...(a.mentor?[item("Ambiente de mentoria","/mentor")]:[]),
+   ...(questionStaff||a.support?[item("Minha remuneração","/conta/remuneracao","wallet")]:[])
   ];
   if(other.length)groups.push(group("other","Área profissional","briefcase",other));
  }else{
@@ -77,6 +78,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
   ].filter(i=>i.href!==dashboard);
   // The professional dashboard itself may be the same route as one service.
   if(services.length)groups.push(group("services","Meus serviços","study",services));
+  groups.push(direct("own-pay","Minha remuneração","/conta/remuneracao","wallet"));
  }
  const communication=role==="student"?[
   item("Notificações","/student/notificacoes","bell",a.unread),item("Mensagens","/mensagens"),item("Minhas dúvidas","/student/duvidas"),item("Atendimento","/atendimento")
