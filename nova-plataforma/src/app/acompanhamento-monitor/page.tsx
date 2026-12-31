@@ -1,3 +1,4 @@
+import AgendaOverview from "@/components/agenda/agenda-overview";
 import {OutcomeBar,chartPanel} from "@/components/analytics/performance";
 import Link from "next/link";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
@@ -135,7 +136,7 @@ export default async function AccompanimentMonitorPage({searchParams}: {searchPa
       <nav aria-label="Seções de monitoria" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-1">
         {([{id:"atendimentos",label:"Atendimentos",icon:ListChecks},{id:"agenda",label:"Agenda",icon:CalendarDays},{id:"historico",label:"Histórico",icon:History}] as const).map(({id,label,icon:Icon})=><Link key={id} href={href({tab:id === "atendimentos" ? undefined : id})} aria-current={tab===id?"page":undefined} className={"flex min-w-[100px] flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold "+(tab===id?"rsa-action":"text-[var(--rsa-muted)] hover:bg-[var(--rsa-accent-soft)]")}><Icon size={17}/>{label}</Link>)}
       </nav>
-      {tab==="agenda" ? <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Disponibilidade semanal</h2><p className="mt-1 text-sm text-[var(--rsa-muted)]">Selecione os horários que deseja liberar e salve todos de uma vez.</p></div><Link href="/profissional/salas" className={secondary}><Video size={17}/> Configurar sala</Link></div><AccompanimentCalendar/></section> :
+      {tab==="agenda" ? <section className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Disponibilidade semanal</h2><p className="mt-1 text-sm text-[var(--rsa-muted)]">Selecione os horários que deseja liberar e salve todos de uma vez.</p></div><Link href="/profissional/salas" className={secondary}><Video size={17}/> Configurar sala</Link></div><AgendaOverview/><AccompanimentCalendar/></section> :
       tab==="historico" ? <section className="space-y-4">
         <div><h2 className="text-xl font-semibold">Histórico de atendimentos</h2><p className="mt-1 text-sm text-[var(--rsa-muted)]">Consulte os registros concluídos ou cancelados.</p></div>
         <form action={root} method="get" className="flex flex-wrap items-end gap-2">

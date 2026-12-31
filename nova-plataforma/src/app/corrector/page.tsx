@@ -122,6 +122,7 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
   const queue=(queueRows||[]) as QueueEssay[];
   const senderNames = await loadAuthorizedEssaySenderNames([...queue.map(item=>item.essay_id), ...assignments.map(item=>item.essays!.id), ...myRequests.map(item=>item.essay_id)]);
   const queueTotal=Number(queue[0]?.total_count||0);
+  const critical=assignments.filter(a=>deadlineInfo(a.essays!.submitted_at||a.assigned_at,now,deadlineDays).tone!=="green").length;
   const slots = (rawSlots || []) as ManagedSlot[];
   const booked = slots.filter(slot => slot.status === "booked" && new Date(slot.starts_at) >= now);
   const available = slots.filter(slot => slot.status === "available" && new Date(slot.starts_at) >= now);
@@ -157,31 +158,11 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
           <p className="text-sm capitalize text-[#68756d]">{now.toLocaleDateString("pt-BR", { timeZone: "America/Recife", weekday: "long", day: "2-digit", month: "long" })}</p>
         </div>
 
-        <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-            <div className="flex items-center justify-between gap-2"><p className="text-sm text-[#68756d]">Fila geral de redações</p><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Ação</span></div>
-            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{queueError?"—":queueTotal}</p>
-            <p className="mt-1 text-xs text-[#879187]">Disponíveis para a equipe assumir.</p>
-            <a href="#fila-geral" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ver redações →</a>
-          </article>
-          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-            <p className="text-sm text-[#68756d]">Monitorias agendadas</p>
-            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{booked.length}</p>
-            <p className="mt-1 text-xs text-[#879187]">Próximos 14 dias.</p>
-            <Link href="/corrector/monitoria" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Ver agenda →</Link>
-          </article>
-          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-            <p className="text-sm text-[#68756d]">Horários livres</p>
-            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{available.length}</p>
-            <p className="mt-1 text-xs text-[#879187]">Vagas abertas para alunos.</p>
-            <Link href="/corrector/monitoria" className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Gerenciar horários →</Link>
-          </article>
-          <article className="rounded-2xl border border-[#dce5dc] bg-white p-5">
-            <p className="text-sm text-[#68756d]">Correções concluídas</p>
-            <p className="mt-3 text-4xl font-semibold tabular-nums text-[#174638]">{completedCount ?? 0}</p>
-            <p className="mt-1 text-xs text-[#879187]">Total registrado na plataforma.</p>
-            <span className="mt-4 inline-flex text-sm text-[#879187]">Seu histórico</span>
-          </article>
+        <section className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <a href="#fila-geral" className="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-4 hover:border-[var(--rsa-accent)]"><p className="text-sm text-[var(--rsa-muted)]">Fila geral</p><p className="mt-2 text-3xl font-bold tabular-nums">{queueError?"—":queueTotal}</p><p className="mt-1 text-xs text-[var(--rsa-link)]">Assumir redações →</p></a>
+          <a href="#fila-correcoes" className="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-4 hover:border-[var(--rsa-accent)]"><p className="text-sm text-[var(--rsa-muted)]">Minhas correções</p><p className="mt-2 text-3xl font-bold tabular-nums">{assignmentsError?"—":assignments.length}</p><p className="mt-1 text-xs text-[var(--rsa-link)]">{assignmentsError?"Abrir minha fila →":critical+" em prazo crítico · abrir fila →"}</p></a>
+          <Link href="/corrector/monitoria" className="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-4 hover:border-[var(--rsa-accent)]"><p className="text-sm text-[var(--rsa-muted)]">Monitorias agendadas</p><p className="mt-2 text-3xl font-bold tabular-nums">{slotsError?"—":booked.length}</p><p className="mt-1 text-xs text-[var(--rsa-link)]">Ver atendimentos →</p></Link>
+          <Link href="/profissional/agenda" className="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-4 hover:border-[var(--rsa-accent)]"><p className="text-sm text-[var(--rsa-muted)]">Agenda unificada</p><p className="mt-2 text-3xl font-bold tabular-nums">{slotsError?"—":available.length}</p><p className="mt-1 text-xs text-[var(--rsa-link)]">Horários de redação livres →</p></Link>
         </section>
 
         <section id="fila-geral" className="mt-7 scroll-mt-6 rounded-2xl border border-[#dce5dc] bg-white p-5 sm:p-6">
@@ -231,23 +212,10 @@ export default async function CorrectorDashboardPage({searchParams}:{searchParam
             <div className="mt-4 space-y-3">
               <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Monitorias para confirmar</p><p className="mt-1 text-xs text-[#68756d]">Alunos aguardando sua confirmação.</p></div><strong className="text-2xl tabular-nums text-[#174638]">{unconfirmed.length}</strong></div>
               <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Atendimentos hoje</p><p className="mt-1 text-xs text-[#68756d]">Reservas marcadas para hoje.</p></div><strong className="text-2xl tabular-nums text-[#174638]">{todayBookings.length}</strong></div>
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Correções pendentes</p><p className="mt-1 text-xs text-[#68756d]">Redações na sua fila.</p></div><strong className="text-2xl tabular-nums text-[#174638]">{assignments.length}</strong></div>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-white/80 p-4"><div><p className="text-sm font-medium text-[#315e49]">Correções pendentes</p><p className="mt-1 text-xs text-[#68756d]">{completedError?"Histórico indisponível":(completedCount??0)+" concluídas no histórico"}</p></div><strong className="text-2xl tabular-nums text-[#174638]">{assignments.length}</strong></div>
             </div>
             <Link href="/corrector/monitoria" className="mt-4 inline-flex rounded-xl bg-[#174638] px-4 py-3 text-sm font-semibold text-white">Resolver pendências →</Link>
           </article>
-        </section>
-
-        <section className="mt-8 grid gap-4 md:grid-cols-2">
-          <Link href="#fila-correcoes" className="group rounded-2xl border border-[#dce5dc] bg-white p-5 transition hover:border-[#8eae98]">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 01</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Correção de redações</h2>
-            <p className="mt-2 text-sm leading-6 text-[#68756d]">Assuma redações na fila geral e acompanhe as que estão sob sua responsabilidade.</p>
-            <span className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Minhas correções ({assignments.length}) →</span>
-          </Link>
-          <Link href="/corrector/monitoria" className="group rounded-2xl border border-[#dce5dc] bg-white p-5 transition hover:border-[#8eae98]">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668173]">Frente 02</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Monitoria de redação</h2>
-            <p className="mt-2 text-sm leading-6 text-[#68756d]">Veja alunos agendados, confirme sessões, envie mensagens e gerencie seus horários.</p>
-            <span className="mt-4 inline-flex text-sm font-semibold text-[#26745a]">Abrir central ({booked.length} agendada(s)) →</span>
-          </Link>
         </section>
 
         <section id="fila-correcoes" className="mt-9">

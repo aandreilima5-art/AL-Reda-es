@@ -1,3 +1,4 @@
+import type {EssayStreak} from "@/lib/essay-streak";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import {getWorkspaceContext} from "@/lib/workspace-context";
@@ -36,7 +37,8 @@ export default async function StudentDashboardPage() {
     {count:pendingQuestions},
     {count:answeredQuestions},
     {data:dashboardPosts,error:dashboardError},
-    {data:weeklyMaterials}
+    {data:weeklyMaterials},
+    {data:essayStreak}
   ]=await Promise.all([
     supabase.from("course_enrollments")
       .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
@@ -56,7 +58,8 @@ export default async function StudentDashboardPage() {
     supabase.from("student_general_questions").select("id",{count:"exact",head:true}).eq("student_id",user.id).eq("status","answered"),
     supabase.from("dashboard_content").select("id,content_type,title,body,pinned,starts_at,course_id")
       .eq("published",true).order("pinned",{ascending:false}).order("starts_at",{ascending:false}).order("id"),
-    supabase.rpc("list_student_weekly_essay_topic_materials")
+    supabase.rpc("list_student_weekly_essay_topic_materials"),
+    supabase.rpc("my_essay_streak")
   ]);
   const canAccessMentorship=access.mentorship||!!mentorshipEnrollment;
   const availableQuestionSubjects=(questionSubjects||[]) as {id:string;name:string}[];
@@ -86,7 +89,7 @@ export default async function StudentDashboardPage() {
   }:null;
   const latestCorrection=monitoringCorrection&&(!normalCorrection||(Date.parse(monitoringCorrection.completed_at||"")||0)>=(Date.parse(normalCorrection.completed_at||"")||0))?monitoringCorrection:normalCorrection;
   return <StudentDashboardView name={name} unreadNotifications={unreadNotifications} canAccessMentorship={canAccessMentorship}
-    monitorAccess={access.monitor}
+    monitorAccess={access.monitor} essayStreak={essayStreak as EssayStreak|null}
     essay={latestCorrection} simulation={latestSimuladoCorrection}
     goals={latestGoals} weeklyTopic={weeklyTopic||null} materials={currentMaterials||null}
     announcements={announcements} dashboardError={!!dashboardError} courses={courses}

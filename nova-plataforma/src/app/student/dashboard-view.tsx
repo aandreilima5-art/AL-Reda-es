@@ -1,3 +1,5 @@
+import EssayStreakCard from "@/components/essay-streak-card";
+import type {EssayStreak} from "@/lib/essay-streak";
 import InstallApp from "@/components/pwa-install";
 import {BrandImage} from "@/components/design-provider";
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
@@ -17,7 +19,7 @@ type Post={id:string;title:string;body:string;pinned:boolean};
 type Materials={prompt_id:string;support_pdf_name:string|null;answer_sheet_pdf_name:string|null};
 type Course={id:string;courseId:string;title:string;description:string|null;coverUrl:string|null;startsAt:string};
 export type StudentDashboardProps={
- name:string;unreadNotifications:number|null;canAccessMentorship:boolean;monitorAccess:boolean;
+ essayStreak?:EssayStreak|null;name:string;unreadNotifications:number|null;canAccessMentorship:boolean;monitorAccess:boolean;
  essay:Correction|null;simulation:Simulation|null;goals:Goal[];
  weeklyTopic:Post|null;materials?:Materials|null;announcements:Post[];dashboardError:boolean;
  courses:Course[];coursesError:string|null;
@@ -69,6 +71,7 @@ export default function StudentDashboardView(props:StudentDashboardProps){
     <span className="rsa-dashboard-muted text-xs capitalize sm:text-sm">{new Date(today+"T12:00:00-03:00").toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:"America/Recife"})}</span>
    </div>
    <InstallApp/>
+   <EssayStreakCard data={props.essayStreak||null} linked/>
    <section aria-labelledby="student-quick-access"><h2 id="student-quick-access" className={sectionTitle+" mb-3"}>Acesso rápido</h2>
     <div className={"grid grid-cols-2 gap-2.5 sm:grid-cols-3 "+(shortcuts.length>6?"xl:grid-cols-4":"xl:grid-cols-3")}>
      {shortcuts.map(({label,href,icon:Icon,primary})=><Link key={href} href={href} prefetch={false} className={"rsa-dashboard-shortcut flex min-w-0 items-center gap-2 rounded-xl border p-3 text-sm font-semibold sm:gap-3 "+(primary?"rsa-dashboard-shortcut-primary":"")}><span className="rsa-dashboard-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Icon size={19}/></span><span className="min-w-0 flex-1 break-words leading-snug">{label}</span><ChevronRight size={15} className="hidden shrink-0 opacity-60 sm:block"/></Link>)}

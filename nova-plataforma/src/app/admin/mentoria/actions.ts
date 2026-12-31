@@ -39,3 +39,11 @@ export async function assignMentorshipMentor(fd:FormData){
  scheduleProfessionalNotificationDelivery();
  revalidatePath("/admin/mentoria");revalidatePath("/mentor");revalidatePath("/mentor/agenda");revalidatePath("/student/mentoria");
 }
+
+export async function saveMentorshipCardNotice(fd:FormData){
+ const {supabase,user}=await adminClient(),id=String(fd.get("enrollment_id")||"").trim(),notice=String(fd.get("notice")||"").trim();
+ if(!/^[0-9a-f-]{36}$/i.test(id)||notice.length>500)redirect("/admin/mentoria?notice_error=1");
+ const {error}=notice?await supabase.from("mentorship_card_notices").upsert({enrollment_id:id,notice,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"enrollment_id"}):await supabase.from("mentorship_card_notices").delete().eq("enrollment_id",id);
+ if(error)redirect("/admin/mentoria?notice_error=1");
+ revalidatePath("/admin/mentoria");revalidatePath("/mentor");redirect("/admin/mentoria?notice_saved=1");
+}

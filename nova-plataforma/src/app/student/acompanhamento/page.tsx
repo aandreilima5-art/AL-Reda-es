@@ -18,11 +18,12 @@ export default async function StudentAccompanimentPage({searchParams}:{searchPar
   const profile=await getRequestRoleProfile(user.id);
   if(profile?.role!=="student") redirect("/");
   const params=await searchParams, now=new Date().toISOString();
-  const [{data:slots,error:slotsError},{data:wallet,error:walletError},{data:bookings,error:bookingsError}] = await Promise.all([
-    supabase.from("accompaniment_availability_slots").select("id,starts_at,ends_at,monitor_id").eq("status","available").gte("starts_at",now).order("starts_at").limit(100),
+  const [{data:slotRows,error:slotsError},{data:wallet,error:walletError},{data:bookings,error:bookingsError}] = await Promise.all([
+    supabase.rpc("list_available_unified_simulado_slots"),
     supabase.from("accompaniment_wallet_transactions").select("amount_delta,transaction_type,description,created_at").eq("student_id",user.id).order("created_at",{ascending:false}),
     supabase.from("accompaniment_bookings").select("id,monitor_id,status,monitor_feedback,corrected_file_path,simulado_path,accompaniment_availability_slots(starts_at),accompaniment_monitor_profiles(profiles!accompaniment_monitor_profiles_profile_id_fkey(full_name))").eq("student_id",user.id).order("created_at",{ascending:false})
   ]);
+  const slots=(slotRows||[]) as {id:string;starts_at:string;ends_at:string;monitor_id:string}[];
   const balance=(wallet||[]).reduce((sum:any,t:any)=>sum+Number(t.amount_delta),0);
   const {data:autoResults}=await supabase.from("simulado_auto_submissions").select("id,exam_title,created_at,question_count,correct_count,annulled_count").eq("student_id",user.id).order("created_at",{ascending:false}).limit(30);
   const {data:diagnostics}=await supabase.from("simulado_diagnostics").select("*").eq("student_id",user.id);

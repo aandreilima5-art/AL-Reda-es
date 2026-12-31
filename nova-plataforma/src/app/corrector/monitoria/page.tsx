@@ -1,3 +1,4 @@
+import AgendaOverview from "@/components/agenda/agenda-overview";
 import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import MonitoringIntakeSummary from "@/components/pedagogy/monitoring-intake-summary";
@@ -152,7 +153,7 @@ export default async function CorrectorMonitoringPage({
 
       {cancelled.length ? <section className="mt-10"><h2 className="text-xl font-semibold text-[#174638]">Histórico de cancelamentos</h2><div className="mt-4 space-y-2">{cancelled.map(slot=><article key={slot.id} className="rounded-xl border border-[#e1e7df] bg-white p-4"><p className="font-medium capitalize text-[#174638]">{dateLabel(slot.starts_at)}</p><p className="mt-1 text-sm text-[#68756d]">Aluno: {slot.student_name || "Não identificado"} · {slot.cancellation_reason || "Cancelada"}</p></article>)}</div></section> : null}
 
-      <section className="mt-12 border-t border-[#dce5dc] pt-9"><h2 className="text-xl font-semibold text-[#174638]">Disponibilidade da agenda</h2><p className="mt-1 text-sm text-[#68756d]">Clique nos blocos para abrir ou retirar horários de 30 minutos. Horários reservados são gerenciados na seção de alunos acima.</p><MonitoringCalendar /></section>
+      <section className="mt-12 border-t border-[#dce5dc] pt-9"><h2 className="text-xl font-semibold text-[#174638]">Disponibilidade da agenda</h2><p className="mt-1 text-sm text-[#68756d]">Clique nos blocos para abrir ou retirar horários de 30 minutos. Horários reservados são gerenciados na seção de alunos acima.</p><AgendaOverview/><MonitoringCalendar /></section>
     </div>
   </main>;
 }

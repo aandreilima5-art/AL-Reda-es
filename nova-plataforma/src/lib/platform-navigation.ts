@@ -27,7 +27,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ]),
    group("services","Serviços","study",[
     item("Redações","/admin/redacoes"),item("Monitoria de redação","/admin/monitoria"),item("Monitoria de simulados","/admin/acompanhamento"),
-    item("Central de dúvidas","/admin/duvidas"),item("Mentoria","/admin/mentoria"),item("Modelos de correção","/admin/modelos-correcao"),
+    item("Central de dúvidas","/admin/duvidas"),item("Mentoria","/admin/mentoria"),item("Modelos de correção","/admin/modelos-correcao"),item("Agenda profissional unificada","/profissional/agenda","calendar"),
     ...(a.interactive?[item("Minha área do monitor","/monitoria-interativa")]:[])
    ]),
    group("people","Pessoas e equipe","people",[
@@ -59,10 +59,11 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ...(a.monitor?[item("Monitoria de simulados","/acompanhamento-monitor")]:[]),
    ...(a.interactive?[item("Área do monitor","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica"),item("Agenda individual","/monitoria-interativa/individual"),item("Listas de exercícios","/profissional/listas")]:[]),
    ...(a.instructor?[item("Meus cursos como instrutor","/instructor")]:[]),
-   ...(a.teacher?[item("Aulas particulares como professor","/professor"),item("Listas de exercícios","/profissional/listas")]:[]),
+   ...(a.teacher?[item("Aulas particulares como professor","/professor"),...(!a.interactive?[item("Listas de exercícios","/profissional/listas")]:[])]:[]),
    ...(a.mentor?[item("Ambiente de mentoria","/mentor")]:[]),
    ...(questionStaff||a.support?[item("Minha remuneração","/conta/remuneracao","wallet")]:[])
   ];
+  if(a.corrector||a.monitor||a.interactive||a.teacher||a.mentor)other.unshift(item("Agenda profissional unificada","/profissional/agenda","calendar"));
   if(other.length)groups.push(group("other","Área profissional","briefcase",other));
  }else{
   const dashboard=a.interactive?"/profissional":role==="corrector"?"/corrector":role==="instructor"?"/instructor":role==="mentor"?"/mentor":"/profissional";
@@ -73,11 +74,12 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ...(a.monitor?[item("Monitoria de simulados","/acompanhamento-monitor")]:[]),
    ...(a.interactive?[item("Monitoria interativa","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica","chart"),item("Agenda individual","/monitoria-interativa/individual"),item("Listas de exercícios","/profissional/listas")]:[]),
    ...(a.instructor?[item("Meus cursos","/instructor")]:[]),
-   ...(a.teacher?[item("Aulas particulares","/professor"),item("Listas de exercícios","/profissional/listas")]:[]),
+   ...(a.teacher?[item("Aulas particulares","/professor"),...(!a.interactive?[item("Listas de exercícios","/profissional/listas")]:[])]:[]),
    ...(a.mentor||role==="mentor"?[item("Mentoria","/mentor"),item("Agenda da mentoria","/mentor/agenda")]:[])
   ].filter(i=>i.href!==dashboard);
   // The professional dashboard itself may be the same route as one service.
   if(services.length)groups.push(group("services","Meus serviços","study",services));
+  if(a.corrector||a.monitor||a.interactive||a.teacher||a.mentor||role==="mentor")groups.push(direct("professional-agenda","Agenda unificada","/profissional/agenda","calendar"));
   groups.push(direct("own-pay","Minha remuneração","/conta/remuneracao","wallet"));
  }
  const communication=role==="student"?[

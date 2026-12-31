@@ -1,3 +1,4 @@
+import AgendaOverview from "@/components/agenda/agenda-overview";
 import MediaDisplay from "@/components/monitoria/media-display";
 import {loadMonitoringMedia} from "@/lib/supabase/monitoring-media";
 import MediaComposer from "@/components/monitoria/media-composer";
@@ -110,7 +111,7 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{days.map((day,i)=>{const slots=weekly.filter(w=>w.is_active&&w.weekday===i+1&&subjects.some(d=>d.id===w.subject_id));return <div key={day} className={"min-h-24 rounded-xl border p-3 "+(slots.length?"border-[#20d6a0]/50 bg-[#20d6a0]/10":"border-white/10 bg-[#0b2033]")}><p className="text-xs font-semibold text-slate-400">{day.split("-")[0]}</p>{slots.length?slots.map(w=><div key={w.subject_id} className="mt-2"><p className="text-sm font-bold text-[#69f0c4]">{String(w.starts_local).slice(0,5)}</p><p className="text-xs text-slate-200">{subjects.find(d=>d.id===w.subject_id)?.name} · {w.duration_minutes} min</p></div>):<p className="mt-2 text-xs text-slate-500">Livre</p>}</div>})}</div>
         {independent&&subjects.length?<><WeeklySchedules subjects={subjects} schedules={weekly} action={saveWeeklySchedule}/><p className="mt-3 text-xs text-slate-400">Sessões com perguntas enviadas preservam os horários já publicados. Você pode atualizar o link de uma sessão individualmente.</p></>:<p className="mt-3 text-xs text-slate-400">A administração precisa habilitar seu acesso e vincular as disciplinas.</p>}
       </section>
-      <section id="sessoes" className="mt-7 scroll-mt-24">
+      <AgendaOverview/><section id="sessoes" className="mt-7 scroll-mt-24">
         <h2 className="text-xl font-bold">Próximas sessões <span className="ml-2 text-sm text-[#69f0c4]">{upcoming.length}</span></h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">{upcoming.map(s=><article key={s.id} className="rounded-2xl border border-white/10 bg-[#10283d] p-5"><p className="text-sm font-bold text-[#69f0c4]">{dateLabel(s.starts_at)} – {timeLabel(s.ends_at)}</p><p className="mt-1 text-xs text-violet-200">{monitoriaAreaLabel(s.monitoring_area)} · {s.subject_label||"Disciplina não definida"}</p><h3 className="mt-2 font-bold">{s.title}</h3>{s.description?<p className="mt-1 text-sm text-slate-300">{s.description}</p>:null}<p className="mt-4 text-xs text-slate-400">{(s.interactive_monitoring_questions||[]).length} pergunta(s) recebida(s)</p>{independent?<SessionLinks session={s} subjects={subjects}/>:null}</article>)}</div>
         {!upcoming.length?<p className="mt-3 rounded-xl border border-dashed border-white/15 p-5 text-sm text-slate-400">Nenhuma sessão agendada.</p>:null}
@@ -135,4 +136,3 @@ export default async function MonitorWorkspace({searchParams}:{searchParams:Prom
     </div>
   </main>;
 }
-

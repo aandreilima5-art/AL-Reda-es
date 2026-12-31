@@ -21,6 +21,14 @@ export async function saveBrand(form:FormData){
   for(const [key,max] of [['hero_kicker',100],['hero_title',180],['hero_body',1000],['hero_cta',60],['hero_cta_href',500],['footer_text',180],...(brand==='redacao'?([['about_title',180],['about_body',1000],['about_mission_title',180],['about_mission_body',1000]] as const):[])] as const){if(!form.has(key))continue;const value=str(form,key,max);if(value)config[key]=value;else delete config[key];}
   if(form.has('hero_title'))config.show_features=form.get('show_features')==='on';if(brand==='redacao'){if(form.has('hero_title'))config.show_testimonials=form.get('show_testimonials')==='on';const accent=form.get('accent');config.accent=accent==='violet'||accent==='green'?accent:'default';const days=Number(form.get('correction_business_days'));if(!Number.isInteger(days)||days<1||days>30)throw new Error('Prazo de correção: informe de 1 a 30 dias úteis.');config.correction_business_days=days;}
   for(const key of ['logo_light','logo_dark',...(brand==='redacao'?['favicon','app_icon']:[])] as ('logo_light'|'logo_dark'|'favicon'|'app_icon')[]){if(form.get('reset_'+key)==='on')delete config[key];const path=await upload(db,form.get(key),'brand/'+brand);if(path){config[key]=path;uploads.push(path);}}
+   if(brand==='redacao'&&form.has('essay_evolution_1')){
+   const levels=Array.from({length:5},(_,i)=>Number(form.get('essay_evolution_'+(i+1))));
+   if(levels.some((n,i)=>!Number.isSafeInteger(n)||n<1||n>10000||(i>0&&n<=levels[i-1])))throw new Error('As evoluções precisam ter números de redações crescentes, de 1 a 10.000.');
+   config.essay_evolution_thresholds=levels;
+   const images=Array.from({length:6},(_,i)=>config.essay_mascot_images?.[i]||null);
+   for(let i=0;i<6;i++){const key='essay_mascot_'+i;if(form.get('reset_'+key)==='on')images[i]=null;const path=await upload(db,form.get(key),'brand/redacao');if(path){images[i]=path;uploads.push(path);}}
+   config.essay_mascot_images=images;
+  }
   const {data:brandSaved,error:saveError}=await db.from('platform_brand_content').update({config}).eq('brand',brand).eq('updated_at',data?.updated_at).select('brand').maybeSingle();if(saveError||!brandSaved)throw new Error('Não foi possível publicar a identidade.');
  }catch(e){if(uploads.length)await db.storage.from('platform-design').remove(uploads);fail(e instanceof Error?e.message:'Falha ao salvar.');}
  done();
