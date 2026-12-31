@@ -1,3 +1,4 @@
+import {ResourceSubject,type CourseSubject} from "@/components/course/subject-manager";
 import { createCourseMaterial, updateCourseMaterial } from "./materials-actions";
 
 type LessonOption = { id: string; title: string };
@@ -5,7 +6,7 @@ type Material = {
   id: string;
   title: string;
   description: string | null;
-  lesson_id: string | null;
+  lesson_id: string | null; subject_id:string|null;
   storage_path: string | null;
   external_url: string | null;
   mime_type: string | null;
@@ -23,11 +24,11 @@ function formatSize(bytes: number | null) {
 }
 
 export function MaterialsSection({
-  courseId,
+  courseId, subjects,
   lessons,
   materials
 }: {
-  courseId: string;
+  courseId: string; subjects:CourseSubject[];
   lessons: LessonOption[];
   materials: Material[];
 }) {
@@ -41,7 +42,7 @@ export function MaterialsSection({
 
       <div className="rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
         <h3 className="text-base font-semibold text-[#174638]">Adicionar material</h3>
-        <form action={createCourseMaterial} encType="multipart/form-data" className="mt-5 grid gap-4 md:grid-cols-2">
+        <form action={createCourseMaterial} encType="multipart/form-data" className="mt-5 grid gap-4 md:grid-cols-2"><ResourceSubject subjects={subjects}/>
           <input type="hidden" name="course_id" value={courseId} />
           <div>
             <label htmlFor="material-title" className="mb-1.5 block text-sm font-medium">Título do material</label>
@@ -103,7 +104,7 @@ export function MaterialsSection({
                 </div>
                 <details className="mt-4 border-t border-[#edf0eb] pt-3">
                   <summary className="cursor-pointer text-xs font-semibold text-[#477763]">Editar informações</summary>
-                  <form action={updateCourseMaterial} className="mt-4 grid gap-3 md:grid-cols-2">
+                  <form action={updateCourseMaterial} className="mt-4 grid gap-3 md:grid-cols-2"><ResourceSubject subjects={subjects} value={material.subject_id}/>
                     <input type="hidden" name="course_id" value={courseId} />
                     <input type="hidden" name="material_id" value={material.id} />
                     <div>

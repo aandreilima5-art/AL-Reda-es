@@ -61,7 +61,7 @@ export default async function InstructorDashboardPage() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">Olá, {displayName}.</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#68756d]">
           Aqui estão os cursos aos quais você foi associado. Você poderá organizar e publicar conteúdos dentro desses cursos.
-        </p></div>
+        </p><Link href="/profissional/listas" className="rsa-action mt-4 inline-block rounded-xl px-4 py-3 text-sm font-semibold">Listas de exercícios</Link></div>
 
         {error ? (
           <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">

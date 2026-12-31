@@ -1,3 +1,4 @@
+import {BookOpen,Layers,ArrowRight} from "lucide-react";
 import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -5,9 +6,9 @@ import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/serve
 import { markLessonCompleted } from "./actions";
 import StudentCourseModule from "./StudentCourseModule";
 
-type Module = { id: string; title: string; description: string | null; sort_order: number };
+type Module = { subject_id:string|null;content_category:string; id: string; title: string; description: string | null; sort_order: number };
 type Lesson = { id: string; module_id: string; title: string; description: string | null; kind: string; content: string | null; external_url: string | null; duration_seconds: number | null; sort_order: number };
-type Material = { id: string; title: string; description: string | null; lesson_id: string | null; storage_path: string | null; external_url: string | null; mime_type: string | null; file_size_bytes: number | null };
+type Material = { id: string; title: string; description: string | null; lesson_id: string | null;subject_id:string|null; storage_path: string | null; external_url: string | null; mime_type: string | null; file_size_bytes: number | null };
 
 function googleEmbedUrl(raw: string | null) {
   if (!raw) return null;
@@ -26,9 +27,10 @@ function googleEmbedUrl(raw: string | null) {
   } catch { return null; }
 }
 
-type LiveClass = { id: string; title: string; description: string | null; lesson_id: string | null; meeting_url: string; starts_at: string; ends_at: string | null };
+type LiveClass = { id: string; title: string; description: string | null; lesson_id: string | null;subject_id:string|null; meeting_url: string; starts_at: string; ends_at: string | null };
 
-export default async function StudentCoursePage({ params }: { params: Promise<{ courseId: string }> }) {
+export default async function StudentCoursePage({ params,searchParams }: { params: Promise<{ courseId: string }>;searchParams:Promise<{disciplina?:string;secao?:string}> }) {
+ const query=await searchParams;
   const { courseId } = await params;
   const supabase = await createSupabaseServerClient();
   const user=await getRequestUser();
@@ -43,17 +45,23 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
   const { data: course, error: courseError } = await supabase.from("courses")
     .select("id,title,description,cover_path").eq("id", courseId).single();
   if (courseError || !course) notFound();
+  const {data:subjectRows,error:subjectError}=await supabase.from("course_subjects").select("id,title,area,description,color,sort_order").eq("course_id",courseId).eq("status","published").order("sort_order");
+  const subjects=(subjectRows||[]) as {id:string;title:string;area:string;description:string;color:string;sort_order:number}[];
+  const selected=subjects.find(s=>s.id===query.disciplina);
+  const general=query.disciplina==="geral";
+  const categories=[["lessons","Aulas e gravações"],["materials","Materiais"],["questions","Principais dúvidas"],["announcements","Avisos"],["activities","Atividades e exercícios"]];
+  const section=categories.find(([id])=>id===query.secao)?.[0];
   const { data: moduleRows, error: moduleError } = await supabase.from("course_modules")
-    .select("id,title,description,sort_order").eq("course_id", courseId).eq("status", "published").order("sort_order");
+    .select("id,title,description,sort_order,subject_id,content_category").eq("course_id", courseId).eq("status", "published").order("sort_order");
   const modules = (moduleRows || []) as Module[];
   const moduleIds = modules.map(item => item.id);
   const [{ data: lessonRows, error: lessonError }, { data: materialRows, error: materialError },
     { data: liveRows, error: liveError }, { data: progressRows, error: progressError }] = await Promise.all([
       moduleIds.length ? supabase.from("course_lessons").select("id,module_id,title,description,kind,content,external_url,duration_seconds,sort_order")
         .in("module_id", moduleIds).eq("status", "published").order("sort_order") : Promise.resolve({ data: [], error: null }),
-      supabase.from("course_materials").select("id,title,description,lesson_id,storage_path,external_url,mime_type,file_size_bytes")
+      supabase.from("course_materials").select("id,title,description,lesson_id,subject_id,storage_path,external_url,mime_type,file_size_bytes")
         .eq("course_id", courseId).eq("status", "published").order("created_at"),
-      supabase.from("live_classes").select("id,title,description,lesson_id,meeting_url,starts_at,ends_at")
+      supabase.from("live_classes").select("id,title,description,lesson_id,subject_id,meeting_url,starts_at,ends_at")
         .eq("course_id", courseId).eq("status", "published").gte("starts_at", new Date(Date.now() - 86400000).toISOString()).order("starts_at"),
       supabase.from("lesson_progress").select("lesson_id,completed_at").eq("student_id", user.id)
     ]);
@@ -70,8 +78,15 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
   const totalLessons = lessons.length;
   const completedLessons = lessons.filter(item => completed.has(item.id)).length;
   const progressPercent = totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0;
-  const errors = [moduleError, lessonError, materialError, liveError, progressError].filter(Boolean);
-  return <main className="min-h-screen bg-[#f5f6f1] text-[#20382d]">
+  const visibleModules=modules.filter(m=>(selected?m.subject_id===selected.id:general||subjects.length>0?!m.subject_id:true)&&(!section||m.content_category===section));
+  const belongs=(subject:string|null,lessonId:string|null)=>{
+   const actual=lessonId?modules.find(m=>m.id===lessons.find(l=>l.id===lessonId)?.module_id)?.subject_id:subject;
+   return selected?actual===selected.id:general||subjects.length>0?!actual:true;
+  };
+  const visibleMaterials=signedMaterials.filter(m=>belongs(m.subject_id,m.lesson_id));
+  const visibleLiveClasses=liveClasses.filter(m=>belongs(m.subject_id,m.lesson_id));
+  const errors = [subjectError,moduleError, lessonError, materialError, liveError, progressError].filter(Boolean);
+  return <main className="min-h-screen bg-[var(--rsa-bg)] text-[var(--rsa-text)]">
     <header className="border-b border-[#e1e7df] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
       <Link href="/student" className="text-sm font-semibold text-[#174638]">← Meus cursos</Link><span className="text-sm text-[#68756d]">Área do aluno</span>
     </div></header>
@@ -86,10 +101,14 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
         </div>
       </section>
       {errors.length ? <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Algumas informações não puderam ser carregadas. Atualize a página ou contate o suporte.</p> : null}
-      <section className="rsa-course-curriculum mt-10 space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#a78bfa]">Trilha de aprendizagem</p><h2 className="mt-2 text-2xl font-bold text-[#20382d]">Conteúdo do curso</h2></div><span className="text-xs text-slate-400">{completedLessons} de {totalLessons} aulas finalizadas</span></div>
-        {modules.length === 0 ? <p className="rounded-xl border border-dashed border-[#cbd8cd] p-8 text-sm text-[#68756d]">Ainda não há conteúdo publicado neste curso.</p> : modules.map(module => {
+      {subjects.length>0&&<section className="mt-8"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">Disciplinas</h2>{selected&&<Link className="text-sm font-semibold text-[var(--rsa-link)]" href={"?disciplina=geral"}>Ver conteúdo geral</Link>}</div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{subjects.map(s=>{const ids=modules.filter(m=>m.subject_id===s.id).map(m=>m.id);const ls=lessons.filter(l=>ids.includes(l.module_id));const done=ls.filter(l=>completed.has(l.id)).length;const pc=ls.length?Math.round(done/ls.length*100):0;return <Link key={s.id} href={"?disciplina="+s.id+"#conteudo"} aria-current={selected?.id===s.id?"page":undefined} className={"rounded-2xl border p-5 bg-[var(--rsa-surface)] transition hover:border-[var(--rsa-link)] "+(selected?.id===s.id?"ring-2 ring-[var(--rsa-link)]":"border-[var(--rsa-line)]")}><div className="flex justify-between items-start"><span className="rounded-xl p-3 text-white" style={{background:s.color}}><BookOpen size={22}/></span><ArrowRight size={18}/></div><p className="mt-3 text-xs opacity-65">{s.area}</p><h3 className="text-lg font-bold">{s.title}</h3>{s.description&&<p className="mt-1 text-sm opacity-75 line-clamp-2">{s.description}</p>}<p className="mt-3 text-xs opacity-75">{ids.length} módulo(s) · {done}/{ls.length} aulas</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--rsa-line)]"><div className="h-full rounded-full" style={{width:pc+"%",background:s.color}}/></div></Link>})}
+        <Link href="?disciplina=geral#conteudo" className="rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] p-5"><Layers size={24}/><h3 className="mt-3 text-lg font-bold">Conteúdo geral</h3><p className="mt-2 text-sm opacity-75">Módulos e materiais sem disciplina.</p></Link></div></section>}
+      <section id="conteudo" className="rsa-course-curriculum mt-10 space-y-5 scroll-mt-20"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#a78bfa]">Trilha de aprendizagem</p><h2 className="mt-2 text-2xl font-bold text-[#20382d]">{selected?.title||"Conteúdo geral"}</h2></div><span className="text-xs text-slate-400">{completedLessons} de {totalLessons} aulas finalizadas</span></div>
+        <nav className="flex flex-wrap gap-2"><Link href={"?disciplina="+(selected?.id||"geral")+"#conteudo"} className="rounded-full border border-[var(--rsa-line)] px-3 py-2 text-sm">Todos</Link>{categories.map(([key,label])=><Link key={key} href={"?disciplina="+(selected?.id||"geral")+"&secao="+key+"#conteudo"} className={"rounded-full border border-[var(--rsa-line)] px-3 py-2 text-sm "+(section===key?"rsa-action":"")}>{label}</Link>)}</nav>
+        {visibleModules.length === 0 ? <p className="rounded-xl border border-dashed border-[#cbd8cd] p-8 text-sm text-[#68756d]">Ainda não há conteúdo publicado neste curso.</p> : visibleModules.map(module => {
           const moduleLessons = lessons.filter(item => item.module_id === module.id);
-          return <StudentCourseModule key={module.id} title={module.title} description={module.description} count={moduleLessons.length} initiallyOpen={modules[0]?.id === module.id}>
+          return <StudentCourseModule key={module.id} title={module.title} description={module.description} count={moduleLessons.length} initiallyOpen={visibleModules[0]?.id === module.id}>
             {moduleLessons.map(lesson => <details key={lesson.id} className="rsa-course-lesson group overflow-hidden rounded-xl border border-[#a78bfa]/25 bg-[#211f3b] transition open:border-[#a78bfa]/45">
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-4 text-white marker:hidden [&::-webkit-details-marker]:hidden">
                 <span aria-hidden="true" className="text-lg text-[#c4b5fd]">▣</span>
@@ -108,11 +127,11 @@ export default async function StudentCoursePage({ params }: { params: Promise<{ 
           </StudentCourseModule>;
         })}
       </section>
-      {signedMaterials.some(m => !m.lesson_id) ? <section className="mt-8 rounded-[1.5rem] border border-[#20d6a0]/20 bg-[linear-gradient(130deg,#102f49,#10253d)] p-6"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20d6a0]/10 text-lg text-[#69f0c4]">▤</span><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#69f0c4]">Biblioteca de apoio</p><h2 className="text-lg font-bold text-white">Materiais gerais</h2></div></div>
-        {signedMaterials.filter(m => !m.lesson_id).map(m => { const embed = googleEmbedUrl(m.external_url); const fileUrl = m.signedUrl || m.external_url; return <div key={m.id} className="mt-4 rounded-xl border border-white/10 bg-[#081f33]/80 p-4"><p className="text-sm font-semibold text-white">{m.title}</p>{m.description ? <p className="mt-1 text-xs text-slate-400">{m.description}</p> : null}{embed ? <><iframe src={embed} title={m.title} className="mt-3 aspect-video w-full rounded-lg" allow="autoplay" allowFullScreen/><a href={m.external_url!} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#69f0c4] underline">Abrir no Google Drive</a></> : fileUrl ? <a href={fileUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#69f0c4] underline">Abrir material</a> : <p className="text-xs text-amber-400">Arquivo temporariamente indisponível.</p>}</div>})}
+      {visibleMaterials.some(m => !m.lesson_id) ? <section className="mt-8 rounded-[1.5rem] border border-[#20d6a0]/20 bg-[linear-gradient(130deg,#102f49,#10253d)] p-6"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20d6a0]/10 text-lg text-[#69f0c4]">▤</span><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#69f0c4]">Biblioteca de apoio</p><h2 className="text-lg font-bold text-white">Materiais gerais</h2></div></div>
+        {visibleMaterials.filter(m => !m.lesson_id).map(m => { const embed = googleEmbedUrl(m.external_url); const fileUrl = m.signedUrl || m.external_url; return <div key={m.id} className="mt-4 rounded-xl border border-white/10 bg-[#081f33]/80 p-4"><p className="text-sm font-semibold text-white">{m.title}</p>{m.description ? <p className="mt-1 text-xs text-slate-400">{m.description}</p> : null}{embed ? <><iframe src={embed} title={m.title} className="mt-3 aspect-video w-full rounded-lg" allow="autoplay" allowFullScreen/><a href={m.external_url!} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#69f0c4] underline">Abrir no Google Drive</a></> : fileUrl ? <a href={fileUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#69f0c4] underline">Abrir material</a> : <p className="text-xs text-amber-400">Arquivo temporariamente indisponível.</p>}</div>})}
       </section> : null}
-      {liveClasses.length ? <section className="mt-8 rounded-[1.5rem] border border-[#a78bfa]/25 bg-[linear-gradient(130deg,#172c49,#252347)] p-6"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a78bfa]/15 text-lg text-[#c4b5fd]">◷</span><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c4b5fd]">Encontros programados</p><h2 className="text-lg font-bold text-white">Próximas aulas ao vivo</h2></div></div>
-        {liveClasses.map(item => <div key={item.id} className="mt-4 border-t border-[#edf0eb] pt-4"><h3 className="font-medium">{item.title}</h3><p className="mt-1 text-xs text-[#68756d]">{new Date(item.starts_at).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short", timeZone: "America/Recife" })}</p>{item.description ? <p className="mt-1 text-sm text-[#68756d]">{item.description}</p> : null}<a href={item.meeting_url} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-lg bg-[#174638] px-4 py-2 text-xs font-semibold text-white">Entrar na aula</a></div>)}
+      {visibleLiveClasses.length ? <section className="mt-8 rounded-[1.5rem] border border-[#a78bfa]/25 bg-[linear-gradient(130deg,#172c49,#252347)] p-6"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#a78bfa]/15 text-lg text-[#c4b5fd]">◷</span><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c4b5fd]">Encontros programados</p><h2 className="text-lg font-bold text-white">Próximas aulas ao vivo</h2></div></div>
+        {visibleLiveClasses.map(item => <div key={item.id} className="mt-4 border-t border-[#edf0eb] pt-4"><h3 className="font-medium">{item.title}</h3><p className="mt-1 text-xs text-[#68756d]">{new Date(item.starts_at).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "short", timeZone: "America/Recife" })}</p>{item.description ? <p className="mt-1 text-sm text-[#68756d]">{item.description}</p> : null}<a href={item.meeting_url} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-lg bg-[#174638] px-4 py-2 text-xs font-semibold text-white">Entrar na aula</a></div>)}
       </section> : null}
     </div>
   </main>;

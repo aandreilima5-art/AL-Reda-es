@@ -4,7 +4,7 @@ import {redirect} from "next/navigation";
 import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/server";
 import PrintContractButton from "../mentoria/print-contract-button";
 import {cancelMonthlyMentorshipSubscription} from "../mentoria/actions";
-const names:Record<string,string>={essay:"Correção de redação",monitoring:"Monitoria de redação",mentorship:"Mentoria",simulado:"Correção de simulado",lesson:"Aula particular",interactive:"Monitoria interativa"};
+const names:Record<string,string>={essay:"Correção de redação",monitoring:"Monitoria de redação",mentorship:"Mentoria",simulado:"Correção de simulado",lesson:"Aula particular",interactive:"Monitoria interativa",individual:"Monitoria individual"};
 const format=(d:string)=>new Date(d).toLocaleString("pt-BR",{timeZone:"America/Recife",dateStyle:"short",timeStyle:"short"});
 export default async function PlansAndCredits({searchParams}:{searchParams:Promise<{pagina?:string}>}){
  const query=await searchParams;

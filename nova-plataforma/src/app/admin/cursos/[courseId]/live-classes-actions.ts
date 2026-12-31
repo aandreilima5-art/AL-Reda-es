@@ -64,7 +64,7 @@ export async function createLiveClass(formData: FormData) {
 
   const { error } = await supabase.from("live_classes").insert({
     course_id: courseId,
-    lesson_id: lessonId,
+    lesson_id: lessonId, subject_id: lessonId?null:(String(formData.get("subject_id")||"").trim()||null),
     title,
     description: description || null,
     meeting_url: meetingUrl,
@@ -108,7 +108,7 @@ export async function updateLiveClass(formData: FormData) {
   const {data:previous,error:previousError}=await supabase.from("live_classes").select("status").eq("id",id).eq("course_id",courseId).single();
   if(previousError) throw new Error(previousError.message);
   const { error } = await supabase.from("live_classes").update({
-    lesson_id: lessonId,
+    lesson_id: lessonId, subject_id: lessonId?null:(String(formData.get("subject_id")||"").trim()||null),
     title,
     description: description || null,
     meeting_url: meetingUrl,

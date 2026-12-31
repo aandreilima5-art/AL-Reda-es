@@ -9,7 +9,7 @@ type PaymentOption = { id: string; product_id: string; code: string; title: stri
 type Product = {
   id: string; course_id: string | null; title: string; description: string | null;
   product_type: string; price: number | string; original_price: number | string | null; is_on_sale: boolean; essay_credits: number; monitoring_credits: number;
-  mentorship_credits: number; accompaniment_credits: number; private_lesson_credits: number; interactive_monitoring_credits: number; interval_unit: string | null;
+  mentorship_credits: number; accompaniment_credits: number; private_lesson_credits: number; interactive_monitoring_credits: number; individual_monitoring_credits:number; interval_unit: string | null;
   interval_count: number; display_location: "redacao" | "mentoria" | "both"; featured_payment_option_code?: string | null;
 };
 
@@ -73,6 +73,7 @@ export default function PlansCatalog({ courses, products, paymentOptions }: { co
                 {product.mentorship_credits > 0 ? <p><strong>{product.mentorship_credits}</strong> {product.mentorship_credits === 1 ? "crédito de mentoria" : "créditos de mentoria"}</p> : null}
                 {product.accompaniment_credits > 0 ? <p><strong>{product.accompaniment_credits}</strong> créditos de correção simulada</p> : null}
                 {product.private_lesson_credits > 0 ? <p><strong>{product.private_lesson_credits}</strong> créditos de aula particular</p> : null}
+                {product.individual_monitoring_credits>0?<p><strong>{product.individual_monitoring_credits}</strong> monitorias individuais de 30 min</p>:null}
                 {product.interactive_monitoring_credits > 0 ? <p><strong>{product.interactive_monitoring_credits}</strong> créditos de monitoria interativa</p> : null}
                 {product.product_type === "essay_credit_pack" ? <p>Sem renovação automática.</p> : <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p>}
               </div>

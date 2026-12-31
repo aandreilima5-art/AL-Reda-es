@@ -1,3 +1,4 @@
+import SubjectManager, {ModuleOrganization,type CourseSubject} from "@/components/course/subject-manager";
 import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,7 +7,7 @@ import { saveLesson, saveModule } from "./actions";
 import { MaterialsSection } from "./materials-section";
 import { LiveClassesSection } from "./live-classes-section";
 
-type Module = {
+type Module = { subject_id:string|null;content_category:string;
   id: string;
   course_id: string;
   title: string;
@@ -50,10 +51,19 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
 
   const { data: moduleData, error: moduleError } = await supabase
     .from("course_modules")
-    .select("id,course_id,title,description,sort_order,status")
+    .select("id,course_id,title,description,sort_order,status,subject_id,content_category,subject_id,content_category")
     .eq("course_id", courseId)
     .order("sort_order", { ascending: true });
 
+  const {data:subjectRows,error:subjectError}=await supabase.from("course_subjects").select("id,title,area,description,color,sort_order,status,bank_subject_id").eq("course_id",courseId).order("sort_order");
+  const subjects=(subjectRows||[]) as CourseSubject[];
+  const [{data:catalog},{data:instructorRows},{data:scopeRows}]=await Promise.all([
+   supabase.from("private_lesson_subjects").select("id,name").eq("is_active",true).order("name"),
+   supabase.from("course_instructors").select("instructor_id,subject_only").eq("course_id",courseId).eq("active",true),
+   supabase.from("course_subject_instructors").select("instructor_id,subject_id").eq("course_id",courseId)
+  ]);
+  const {data:names}=instructorRows?.length?await supabase.from("profiles").select("id,full_name").in("id",instructorRows.map(x=>x.instructor_id)):{data:[]};
+  const instructors=(instructorRows||[]).map(i=>({...i,name:(names||[]).find(x=>x.id===i.instructor_id)?.full_name||"Instrutor",subject_ids:(scopeRows||[]).filter(x=>x.instructor_id===i.instructor_id).map(x=>x.subject_id)}));
   const modules = (moduleData || []) as Module[];
   const { data: lessonData, error: lessonError } = modules.length
     ? await supabase.from("course_lessons")
@@ -66,7 +76,7 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
 
   const { data: materialData, error: materialError } = await supabase
     .from("course_materials")
-    .select("id,title,description,lesson_id,storage_path,external_url,mime_type,file_size_bytes,status")
+    .select("id,title,description,lesson_id,subject_id,storage_path,external_url,mime_type,file_size_bytes,status")
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });
 
@@ -74,7 +84,7 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
 
   const { data: liveClassData, error: liveClassError } = await supabase
     .from("live_classes")
-    .select("id,title,description,lesson_id,meeting_url,starts_at,ends_at,status")
+    .select("id,title,description,lesson_id,subject_id,meeting_url,starts_at,ends_at,status")
     .eq("course_id", courseId)
     .order("starts_at", { ascending: true });
 
@@ -97,9 +107,10 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">{course.title}</h1>
         <p className="mt-2 text-sm text-[#68756d]">Organize a estrutura didática em módulos e aulas. Instrutores associados também poderão publicar conteúdos dentro das permissões definidas.</p></div>
 
+        {subjectError?<p role="alert">Não foi possível carregar disciplinas.</p>:<SubjectManager courseId={courseId} subjects={subjects} catalog={catalog||[]} instructors={instructors}/>}
         <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-[#174638]">Adicionar módulo</h2>
-          <form action={saveModule} className="mt-5 grid gap-4 md:grid-cols-2">
+          <form action={saveModule} className="mt-5 grid gap-4 md:grid-cols-2"><ModuleOrganization subjects={subjects}/>
             <input type="hidden" name="course_id" value={courseId} />
             <div>
               <label htmlFor="module-title" className="mb-2 block text-sm font-medium">Título do módulo</label>
@@ -149,7 +160,7 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
                       <span className="rounded-full bg-[#edf2ed] px-3 py-1 text-xs font-semibold text-[#547365]">{publicationLabels[module.status]}</span>
                     </div>
 
-                    <form action={saveModule} className="grid gap-3 border-y border-[#edf0eb] py-5 md:grid-cols-2">
+                    <form action={saveModule} className="grid gap-3 border-y border-[#edf0eb] py-5 md:grid-cols-2"><ModuleOrganization subjects={subjects} module={module}/>
                       <input type="hidden" name="course_id" value={courseId} />
                       <input type="hidden" name="id" value={module.id} />
                       <div>
@@ -260,13 +271,13 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
         {materialError ? (
           <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os materiais: {materialError.message}</p>
         ) : (
-          <MaterialsSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />
+          <MaterialsSection courseId={courseId} subjects={subjects} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />
         )}
 
         {liveClassError ? (
           <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os encontros: {liveClassError.message}</p>
         ) : (
-          <LiveClassesSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} liveClasses={liveClasses} />
+          <LiveClassesSection courseId={courseId} subjects={subjects} lessons={lessons.map(({ id, title }) => ({ id, title }))} liveClasses={liveClasses} />
         )}
       </div>
     </main>

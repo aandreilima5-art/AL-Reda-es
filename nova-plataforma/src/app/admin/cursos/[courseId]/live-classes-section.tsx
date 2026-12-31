@@ -1,4 +1,6 @@
 "use client";
+import {ResourceSubject,type CourseSubject} from "@/components/course/subject-manager";
+
 
 import { useEffect, useState } from "react";
 import { createLiveClass, updateLiveClass } from "./live-classes-actions";
@@ -8,7 +10,7 @@ type LiveClass = {
   id: string;
   title: string;
   description: string | null;
-  lesson_id: string | null;
+  lesson_id: string | null; subject_id:string|null;
   meeting_url: string;
   starts_at: string;
   ends_at: string | null;
@@ -30,9 +32,9 @@ function DateTimeWithOffset({ name, defaultValue, required = false }: { name: st
   return <><input type="hidden" name={`${name}_timezone_offset`} value={offset} /><input type="datetime-local" name={name} required={required} defaultValue={defaultValue} className="w-full rounded-xl border border-[#dce4dc] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#477763]" /></>;
 }
 
-function LiveClassFields({ courseId, lessons, item }: { courseId: string; lessons: LessonOption[]; item?: LiveClass }) {
+function LiveClassFields({ courseId, lessons, subjects, item }: { courseId: string; subjects:CourseSubject[]; lessons: LessonOption[]; item?: LiveClass }) {
   return (
-    <>
+    <><ResourceSubject subjects={subjects} value={item?.subject_id}/>
       <input type="hidden" name="course_id" value={courseId} />
       {item ? <input type="hidden" name="live_class_id" value={item.id} /> : null}
       <div><label className="mb-1.5 block text-xs font-semibold text-[#53645a]">Título do encontro</label><input name="title" required maxLength={160} defaultValue={item?.title || ""} className="w-full rounded-xl border border-[#dce4dc] px-3 py-2.5 text-sm" /></div>
@@ -47,13 +49,13 @@ function LiveClassFields({ courseId, lessons, item }: { courseId: string; lesson
   );
 }
 
-export function LiveClassesSection({ courseId, lessons, liveClasses }: { courseId: string; lessons: LessonOption[]; liveClasses: LiveClass[] }) {
+export function LiveClassesSection({ courseId, lessons, subjects, liveClasses }: { courseId: string; subjects:CourseSubject[]; lessons: LessonOption[]; liveClasses: LiveClass[] }) {
   return (
     <section className="mt-10">
       <div className="mb-4"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Agenda do curso</p><h2 className="mt-2 text-xl font-semibold text-[#174638]">Aulas ao vivo</h2><p className="mt-1 text-sm text-[#68756d]">Agende encontros, associe-os a aulas e publique os links de acesso para alunos matriculados.</p></div>
       <div className="rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
         <h3 className="text-base font-semibold text-[#174638]">Novo encontro</h3>
-        <form action={createLiveClass} className="mt-5 grid gap-4 md:grid-cols-2"><LiveClassFields courseId={courseId} lessons={lessons} /></form>
+        <form action={createLiveClass} className="mt-5 grid gap-4 md:grid-cols-2"><LiveClassFields courseId={courseId} subjects={subjects} lessons={lessons} /></form>
         <p className="mt-3 text-xs text-[#7b887f]">Os horários são interpretados conforme o fuso horário do dispositivo que preencher o formulário.</p>
       </div>
       <div className="mt-5">
@@ -61,7 +63,7 @@ export function LiveClassesSection({ courseId, lessons, liveClasses }: { courseI
         {liveClasses.length === 0 ? <div className="rounded-2xl border border-dashed border-[#cbd8cd] bg-white/70 p-8 text-center text-sm text-[#68756d]">Nenhum encontro cadastrado neste curso.</div> : <div className="space-y-3">
           {liveClasses.map((item) => <article key={item.id} className="rounded-2xl border border-[#e1e7df] bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h4 className="font-semibold text-[#174638]">{item.title}</h4><p className="mt-1 text-xs text-[#7b887f]">{new Date(item.starts_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{item.ends_at ? ` – ${new Date(item.ends_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}</p><p className="mt-1 text-xs text-[#7b887f]">{item.lesson_id ? lessons.find((lesson) => lesson.id === item.lesson_id)?.title || "Aula vinculada" : "Encontro geral do curso"}</p></div><span className="rounded-full bg-[#edf2ed] px-3 py-1 text-xs font-semibold text-[#547365]">{labels[item.status]}</span></div>
-            <details className="mt-4 border-t border-[#edf0eb] pt-3"><summary className="cursor-pointer text-xs font-semibold text-[#477763]">Editar encontro</summary><form action={updateLiveClass} className="mt-4 grid gap-3 md:grid-cols-2"><LiveClassFields courseId={courseId} lessons={lessons} item={item} /></form></details>
+            <details className="mt-4 border-t border-[#edf0eb] pt-3"><summary className="cursor-pointer text-xs font-semibold text-[#477763]">Editar encontro</summary><form action={updateLiveClass} className="mt-4 grid gap-3 md:grid-cols-2"><LiveClassFields courseId={courseId} subjects={subjects} lessons={lessons} item={item} /></form></details>
           </article>)}
         </div>}
       </div>

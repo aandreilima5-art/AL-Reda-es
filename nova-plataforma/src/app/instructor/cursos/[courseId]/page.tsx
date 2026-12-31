@@ -1,3 +1,4 @@
+import {ModuleOrganization,type CourseSubject} from "@/components/course/subject-manager";
 import { getRequestRoleProfile } from "@/lib/workspace-context";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,10 +7,10 @@ import { instructorSaveLesson, instructorSaveModule } from "./actions";
 import { InstructorMaterialsSection } from "./materials-section";
 import { InstructorLiveClassesSection } from "./live-classes-section";
 
-type Module = { id: string; title: string; description: string | null; sort_order: number; status: "draft" | "published" | "archived" };
+type Module = { subject_id:string|null;content_category:string; id: string; title: string; description: string | null; sort_order: number; status: "draft" | "published" | "archived" };
 type Lesson = { id: string; module_id: string; title: string; description: string | null; kind: "video" | "text" | "live" | "external"; content: string | null; external_url: string | null; duration_seconds: number | null; sort_order: number; status: "draft" | "published" | "archived" };
-type Material = { id: string; title: string; description: string | null; lesson_id: string | null; storage_path: string | null; external_url: string | null; mime_type: string | null; file_size_bytes: number | null; status: "draft" | "published" | "archived" };
-type LiveClass = { id: string; title: string; description: string | null; lesson_id: string | null; meeting_url: string; starts_at: string; ends_at: string | null; status: "draft" | "published" | "archived" };
+type Material = { id: string; title: string; description: string | null; lesson_id: string | null; subject_id:string|null; storage_path: string | null; external_url: string | null; mime_type: string | null; file_size_bytes: number | null; status: "draft" | "published" | "archived" };
+type LiveClass = { id: string; title: string; description: string | null; lesson_id: string | null; subject_id:string|null; meeting_url: string; starts_at: string; ends_at: string | null; status: "draft" | "published" | "archived" };
 
 const statusLabel = { draft: "Rascunho", published: "Publicado", archived: "Arquivado" };
 const kindLabel = { video: "Vídeo", text: "Texto", live: "Aula ao vivo", external: "Conteúdo externo" };
@@ -31,7 +32,12 @@ export default async function InstructorCoursePage({ params }: { params: Promise
   if (courseError || !course) notFound();
 
   const { data: moduleRows, error: moduleError } = await supabase.from("course_modules")
-    .select("id,title,description,sort_order,status").eq("course_id", courseId).order("sort_order");
+    .select("id,title,description,sort_order,status,subject_id,content_category").eq("course_id", courseId).order("sort_order");
+  const {data:subjectRows,error:subjectError}=await supabase.from("course_subjects").select("id,title,area,description,color,sort_order,status,bank_subject_id").eq("course_id",courseId).order("sort_order");
+  const subjects=(subjectRows||[]) as CourseSubject[];
+  const {data:scope}=await supabase.from("course_instructors").select("subject_only").eq("course_id",courseId).eq("instructor_id",user.id).maybeSingle();
+  const {data:mySubjects}=await supabase.from("course_subject_instructors").select("subject_id").eq("course_id",courseId).eq("instructor_id",user.id);
+  const allowedSubjects=scope?.subject_only?subjects.filter(s=>mySubjects?.some(x=>x.subject_id===s.id)):subjects;
   const modules = (moduleRows || []) as Module[];
   const { data: lessonRows, error: lessonError } = modules.length
     ? await supabase.from("course_lessons").select("id,module_id,title,description,kind,content,external_url,duration_seconds,sort_order,status")
@@ -39,9 +45,9 @@ export default async function InstructorCoursePage({ params }: { params: Promise
     : { data: [], error: null };
   const lessons = (lessonRows || []) as Lesson[];
   const [{ data: materialRows, error: materialError }, { data: liveRows, error: liveError }] = await Promise.all([
-    supabase.from("course_materials").select("id,title,description,lesson_id,storage_path,external_url,mime_type,file_size_bytes,status")
+    supabase.from("course_materials").select("id,title,description,lesson_id,subject_id,storage_path,external_url,mime_type,file_size_bytes,status")
       .eq("course_id", courseId).order("created_at", { ascending: false }),
-    supabase.from("live_classes").select("id,title,description,lesson_id,meeting_url,starts_at,ends_at,status")
+    supabase.from("live_classes").select("id,title,description,lesson_id,subject_id,meeting_url,starts_at,ends_at,status")
       .eq("course_id", courseId).order("starts_at", { ascending: true })
   ]);
   const materials = (materialRows || []) as Material[];
@@ -56,9 +62,10 @@ export default async function InstructorCoursePage({ params }: { params: Promise
       <div data-rsa-page-title="cluster"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#668173]">Curso associado</p>
       <h1 className="mt-2 text-3xl font-semibold text-[#173f33]">{course.title}</h1>
       {course.description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-[#68756d]">{course.description}</p> : null}</div>
+      {subjectError&&<p role="alert">Não foi possível carregar disciplinas.</p>}<div className="mt-6 flex flex-wrap gap-2">{allowedSubjects.map(s=><span key={s.id} className="rsa-work-panel rounded-xl border px-4 py-2 text-sm font-semibold">{s.area?s.area+" · ":""}{s.title}</span>)}</div>
       <div className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6">
         <h2 className="text-lg font-semibold text-[#174638]">Adicionar módulo</h2>
-        <form action={instructorSaveModule} className="mt-4 grid gap-3 md:grid-cols-2">
+        <form action={instructorSaveModule} className="mt-4 grid gap-3 md:grid-cols-2"><ModuleOrganization subjects={allowedSubjects}/>
           <input type="hidden" name="course_id" value={courseId}/>
           <input name="title" required maxLength={160} placeholder="Título do módulo" className="rounded-xl border border-[#dce4dc] px-4 py-3 text-sm"/>
           <input name="sort_order" type="number" min="0" defaultValue={modules.length} aria-label="Ordem" className="rounded-xl border border-[#dce4dc] px-4 py-3 text-sm"/>
@@ -73,8 +80,8 @@ export default async function InstructorCoursePage({ params }: { params: Promise
         {modules.map(module => {
           const moduleLessons = lessons.filter(lesson => lesson.module_id === module.id);
           return <article key={module.id} className="rounded-2xl border border-[#e1e7df] bg-white p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-[#174638]">{module.sort_order + 1}. {module.title}</h2>{module.description ? <p className="mt-1 text-sm text-[#68756d]">{module.description}</p> : null}</div><span className="rounded-full bg-[#edf2ed] px-3 py-1 text-xs font-semibold text-[#547365]">{statusLabel[module.status]}</span></div>
-            <form action={instructorSaveModule} className="mt-4 grid gap-3 border-y border-[#edf0eb] py-4 md:grid-cols-2">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-[#174638]">{module.sort_order + 1}. {module.title}</h2><p className="text-xs opacity-70">{subjects.find(s=>s.id===module.subject_id)?.title||"Conteúdo geral"}</p>{module.description ? <p className="mt-1 text-sm text-[#68756d]">{module.description}</p> : null}</div><span className="rounded-full bg-[#edf2ed] px-3 py-1 text-xs font-semibold text-[#547365]">{statusLabel[module.status]}</span></div>
+            <form action={instructorSaveModule} className="mt-4 grid gap-3 border-y border-[#edf0eb] py-4 md:grid-cols-2"><ModuleOrganization subjects={allowedSubjects} module={module}/>
               <input type="hidden" name="course_id" value={courseId}/><input type="hidden" name="id" value={module.id}/>
               <input name="title" required defaultValue={module.title} aria-label="Título" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/>
               <input name="sort_order" type="number" min="0" defaultValue={module.sort_order} aria-label="Ordem" className="rounded-lg border border-[#dce4dc] px-3 py-2 text-sm"/>
@@ -119,9 +126,9 @@ export default async function InstructorCoursePage({ params }: { params: Promise
         })}
       </section>}
       {materialError ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os materiais: {materialError.message}</p> :
-        <InstructorMaterialsSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />}
+        <InstructorMaterialsSection courseId={courseId} subjects={allowedSubjects} lessons={lessons.map(({ id, title }) => ({ id, title }))} materials={materials} />}
       {liveError ? <p className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os encontros: {liveError.message}</p> :
-        <InstructorLiveClassesSection courseId={courseId} lessons={lessons.map(({ id, title }) => ({ id, title }))} liveClasses={liveClasses} />}
+        <InstructorLiveClassesSection courseId={courseId} subjects={allowedSubjects} lessons={lessons.map(({ id, title }) => ({ id, title }))} liveClasses={liveClasses} />}
       <p className="mt-8 text-xs text-[#7b887f]">Instrutores podem criar, editar e publicar conteúdo apenas nos cursos associados. Exclusões permanecem restritas ao administrador.</p>
     </div>
   </main>;

@@ -11,6 +11,7 @@ const ADJUSTMENT_RPCS = {
   monitoring: "admin_adjust_monitoring_credits",
   mentorship: "admin_adjust_mentorship_credits",
   privateLesson: "admin_adjust_private_lesson_credits",
+  individual: "admin_adjust_individual_monitoring_credits",
   interactive: "admin_adjust_interactive_monitoring_credits",
   accompaniment: "admin_adjust_accompaniment_credits",
   monitoringLimit: "admin_set_monitoring_limit",

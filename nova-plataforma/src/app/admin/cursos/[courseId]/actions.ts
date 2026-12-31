@@ -47,7 +47,9 @@ export async function saveModule(formData: FormData) {
   if (!title || title.length > 160) throw new Error("Informe o título do módulo (até 160 caracteres).");
   if (!Number.isInteger(sortOrder) || sortOrder < 0) throw new Error("A ordem deve ser um número inteiro não negativo.");
 
-  const payload = { title, description: description || null, sort_order: sortOrder, status };
+  const subject=String(formData.get("subject_id")||"").trim()||null;
+  const content_category=String(formData.get("content_category")||"lessons");
+  const payload = { title, description: description || null, sort_order: sortOrder, status, subject_id:subject,content_category };
   let previousStatus: string | null = null;
 
   if (id) {
@@ -84,6 +86,7 @@ export async function saveModule(formData: FormData) {
   if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "módulo" });
   revalidatePath(`/admin/cursos/${courseId}`);
   revalidatePath("/admin/cursos");
+  revalidatePath(`/student/cursos/${courseId}`);
 }
 
 export async function saveLesson(formData: FormData) {
@@ -164,4 +167,5 @@ export async function saveLesson(formData: FormData) {
   if (status === "published" && previousStatus !== "published") await sendCoursePublicationNotice({ courseId, title, description, kind: "aula" });
   revalidatePath(`/admin/cursos/${courseId}`);
   revalidatePath("/admin/cursos");
+  revalidatePath(`/student/cursos/${courseId}`);
 }

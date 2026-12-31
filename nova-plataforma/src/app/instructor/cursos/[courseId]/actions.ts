@@ -39,6 +39,7 @@ function orderValue(formData: FormData) {
 function revalidate(courseId: string) {
   revalidatePath(`/instructor/cursos/${courseId}`);
   revalidatePath("/instructor");
+  revalidatePath(`/student/cursos/${courseId}`);
 }
 
 export async function instructorSaveModule(formData: FormData) {
@@ -50,7 +51,7 @@ export async function instructorSaveModule(formData: FormData) {
   const description = field(formData, "description");
   if (!title || title.length > 160) throw new Error("Informe um título de até 160 caracteres.");
   const selectedStatus = publicationStatus(formData);
-  const payload = { title, description: description || null, sort_order: orderValue(formData), status: selectedStatus };
+  const payload = { title, description: description || null, sort_order: orderValue(formData), status: selectedStatus,subject_id:field(formData,"subject_id")||null,content_category:field(formData,"content_category")||"lessons" };
 
   let previousStatus: string | null = null;
   if (id) {

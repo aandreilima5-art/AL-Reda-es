@@ -10,7 +10,7 @@ type PaymentOption = { id: string; product_id: string; code: string; title: stri
 type Product = {
   id: string; course_id: string | null; title: string; description: string | null;
   product_type: string; price: number | string; original_price: number | string | null; is_on_sale: boolean; essay_credits: number; monitoring_credits: number;
-  mentorship_credits: number; accompaniment_credits: number; private_lesson_credits: number; interactive_monitoring_credits: number; interval_unit: string | null;
+  mentorship_credits: number; accompaniment_credits: number; private_lesson_credits: number; interactive_monitoring_credits: number; individual_monitoring_credits:number; interval_unit: string | null;
   interval_count: number; display_location: "redacao" | "mentoria" | "both";
 };
 

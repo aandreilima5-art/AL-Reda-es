@@ -65,7 +65,7 @@ export async function instructorCreateMaterial(formData: FormData) {
   }
   const selectedStatus = status(formData);
   const { error } = await supabase.from("course_materials").insert({
-    course_id: courseId, lesson_id: lessonId, title, description: field(formData, "description") || null,
+    course_id: courseId, lesson_id: lessonId, subject_id: lessonId?null:(String(formData.get("subject_id")||"").trim()||null), title, description: field(formData, "description") || null,
     storage_path: storagePath, external_url: externalUrl || null, mime_type: file?.type || null,
     file_size_bytes: file?.size || null, status: selectedStatus, created_by: user.id
   });
@@ -87,7 +87,7 @@ export async function instructorUpdateMaterial(formData: FormData) {
   const nextStatus = status(formData);
   const { data: previous } = await supabase.from("course_materials").select("status").eq("id", materialId).eq("course_id", courseId).maybeSingle();
   const { error } = await supabase.from("course_materials").update({
-    title, description: field(formData, "description") || null, lesson_id: lessonId, status: nextStatus
+    title, description: field(formData, "description") || null, lesson_id: lessonId, subject_id: lessonId?null:(String(formData.get("subject_id")||"").trim()||null), status: nextStatus
   }).eq("id", materialId).eq("course_id", courseId);
   if (error) throw new Error(error.message);
   if (nextStatus === "published" && previous?.status !== "published") await sendCoursePublicationNotice({ courseId, title, description: field(formData, "description"), kind: "material" });

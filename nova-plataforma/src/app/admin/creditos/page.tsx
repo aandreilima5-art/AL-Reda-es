@@ -16,7 +16,7 @@ const panel = "rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)
 const secondary = "rounded-lg border border-[var(--rsa-line)] px-3 py-2 text-sm font-medium hover:bg-[var(--rsa-accent-soft)]";
 const icons = {
   essay: FilePenLine, monitoring: Headphones, mentorship: GraduationCap, privateLesson: Users,
-  interactive: MessageCircleQuestion, accompaniment: ClipboardCheck, monitoringLimit: CalendarDays,
+  individual: CalendarDays, interactive: MessageCircleQuestion, accompaniment: ClipboardCheck, monitoringLimit: CalendarDays,
 };
 const transactionLabels: Record<string, string> = {
   purchase: "Compra", debit: "Consumo", adjustment: "Ajuste manual", refund: "Estorno",

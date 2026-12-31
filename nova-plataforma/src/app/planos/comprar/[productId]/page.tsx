@@ -12,7 +12,7 @@ export default async function PixPurchasePage({ params, searchParams }: { params
   const supabase = await createSupabaseServerClient();
   const user=await getRequestUser();
   const { data: product } = await supabase.from("billing_products")
-    .select("id,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,product_type,interval_unit,interval_count")
+    .select("id,title,description,price,original_price,is_on_sale,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,individual_monitoring_credits,product_type,interval_unit,interval_count")
     .eq("id", productId).eq("is_active", true).single();
   if (!product) notFound();
 
@@ -53,7 +53,7 @@ export default async function PixPurchasePage({ params, searchParams }: { params
       </div> : availableOptions.length ? null : <div className="mt-5"><p className="text-3xl font-extrabold text-[#174638]">{money(Number(product.price))}</p></div>}
       {!option && !availableOptions.length ? <div className="mt-3 space-y-2 text-sm text-[#53645a]">
         {product.essay_credits > 0 ? <p className="font-semibold text-[#174638]">{product.essay_credits} correções de redação</p> : null}
-        {product.monitoring_credits > 0 ? <p>{product.monitoring_credits} créditos de monitoria incluídos</p> : null}
+        {product.individual_monitoring_credits>0?<p>{product.individual_monitoring_credits} monitorias individuais de 30 minutos</p>:null}{product.monitoring_credits > 0 ? <p>{product.monitoring_credits} créditos de monitoria incluídos</p> : null}
         {product.mentorship_credits > 0 ? <p>{product.mentorship_credits} créditos de mentoria</p> : null}
         {product.accompaniment_credits > 0 ? <p>{product.accompaniment_credits} créditos de acompanhamento de simulados</p> : null}
       </div> : null}

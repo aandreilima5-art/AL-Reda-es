@@ -10,7 +10,7 @@ import QuestionStats from "@/components/question-bank/stats";
 import {type Question,type Filters,type Exam,type Stats,type FilterOptionRow,panel,secondary} from "@/lib/question-bank/types";
 
 export const dynamic="force-dynamic";
-const tabs=[["resolver","Resolver questões"],["erros","Caderno de erros"],["favoritas","Favoritas"],["simulados","Simulados"],["provas","Provas anteriores"],["listas","Listas do mentor"],["desempenho","Desempenho"]];
+const tabs=[["resolver","Resolver questões"],["erros","Caderno de erros"],["favoritas","Favoritas"],["simulados","Simulados"],["provas","Provas anteriores"],["listas","Minhas listas"],["desempenho","Desempenho"]];
 type Query=Filters&{tab?:string;page?:string};
 export default async function QuestionBankPage({searchParams}:{searchParams:Promise<Query>}){
  const q=await searchParams;

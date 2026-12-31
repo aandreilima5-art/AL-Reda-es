@@ -1,0 +1,30 @@
+import { saveCourseSubject,saveInstructorSubjectScope } from "@/lib/courses/subject-actions";
+export type CourseSubject={id:string;title:string;area:string;description:string;color:string;sort_order:number;status:string;bank_subject_id:string|null};
+type Catalog={id:string;name:string};
+type Instructor={instructor_id:string;subject_only:boolean;name:string;subject_ids:string[]};
+const field="w-full rounded-xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)] px-3 py-2.5 text-sm";
+const action="rsa-action rounded-xl px-4 py-2.5 text-sm font-semibold";
+export const categories=[["lessons","Aulas e gravações"],["materials","Materiais"],["questions","Principais dúvidas"],["announcements","Avisos"],["activities","Atividades e exercícios"]] as const;
+export function ModuleOrganization({subjects,module}:{subjects:CourseSubject[];module?:{subject_id:string|null;content_category:string}}){
+ return <><label className="block text-sm font-medium">Disciplina<select name="subject_id" defaultValue={module?.subject_id||""} className={field}><option value="">Conteúdo geral (sem disciplina)</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.area?s.area+" · ":""}{s.title}</option>)}</select></label><label className="block text-sm font-medium">Seção<select name="content_category" defaultValue={module?.content_category||"lessons"} className={field}>{categories.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label></>;
+}
+function SubjectForm({courseId,catalog,subject}:{courseId:string;catalog:Catalog[];subject?:CourseSubject}){
+ return <form action={saveCourseSubject} className="grid gap-3 md:grid-cols-2">
+ <input type="hidden" name="course_id" value={courseId}/>{subject&&<input type="hidden" name="subject_id" value={subject.id}/>}
+ <label className="text-sm font-medium">Nome<input name="title" className={field} required maxLength={160} defaultValue={subject?.title} placeholder="Ex.: Física"/></label>
+ <label className="text-sm font-medium">Área (opcional)<input name="area" className={field} maxLength={100} defaultValue={subject?.area} placeholder="Ex.: Ciências da Natureza"/></label>
+ <label className="text-sm font-medium md:col-span-2">Descrição<textarea name="description" className={field} rows={2} maxLength={2000} defaultValue={subject?.description}/></label>
+ <label className="text-sm font-medium">Disciplina do banco de questões<select name="bank_subject_id" className={field} defaultValue={subject?.bank_subject_id||""}><option value="">Sem vínculo</option>{catalog.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
+ <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">Cor de destaque<input type="color" name="color" className={field+" h-11"} defaultValue={subject?.color||"#367A84"}/></label><label className="text-sm font-medium">Ordem<input name="sort_order" type="number" min="0" className={field} defaultValue={subject?.sort_order||0}/></label></div>
+ <label className="text-sm font-medium">Visibilidade<select name="status" className={field} defaultValue={subject?.status||"published"}><option value="published">Publicada</option><option value="draft">Rascunho</option><option value="archived">Arquivada</option></select></label><button className={action+" self-end"}>{subject?"Salvar alterações":"Criar disciplina"}</button>
+ </form>;
+}
+export default function SubjectManager({courseId,subjects,catalog,instructors}:{courseId:string;subjects:CourseSubject[];catalog:Catalog[];instructors:Instructor[]}){
+ return <section className="rsa-work-panel mt-8 rounded-2xl border border-[var(--rsa-line)] p-5 sm:p-7" id="disciplinas"><h2 className="text-xl font-bold">Disciplinas do curso</h2><p className="mt-1 text-sm opacity-75">Organize as matérias, áreas e permissões. Módulos atuais permanecem no conteúdo geral até serem classificados.</p>
+ <div className="mt-4 grid gap-3 sm:grid-cols-2">{subjects.map(s=><details key={s.id} className="rounded-xl border border-[var(--rsa-line)] p-4"><summary className="cursor-pointer font-semibold"><span className="inline-block size-3 rounded-full mr-2" style={{backgroundColor:s.color}}/>{s.title} <span className="text-xs opacity-60">{s.area}</span></summary><div className="mt-4"><SubjectForm courseId={courseId} subject={s} catalog={catalog}/></div></details>)}</div>
+ <details open={!subjects.length} className="mt-4 rounded-xl border border-[var(--rsa-line)] p-4"><summary className="cursor-pointer font-bold">+ Adicionar disciplina</summary><div className="mt-4"><SubjectForm courseId={courseId} catalog={catalog}/></div></details>
+ {instructors.length>0&&<details className="mt-4 rounded-xl border border-[var(--rsa-line)] p-4"><summary className="cursor-pointer font-bold">Permissões dos instrutores</summary>{instructors.map(i=><form key={i.instructor_id} action={saveInstructorSubjectScope} className="mt-4 space-y-2 border-t border-[var(--rsa-line)] pt-4"><input type="hidden" name="course_id" value={courseId}/><input type="hidden" name="instructor_id" value={i.instructor_id}/><p className="font-semibold">{i.name}</p><label className="flex gap-2 text-sm"><input type="checkbox" name="subject_only" defaultChecked={i.subject_only}/>Restringir edição às disciplinas selecionadas</label><div className="flex flex-wrap gap-3">{subjects.map(s=><label key={s.id} className="flex gap-1 text-sm"><input type="checkbox" name="scope_subject" value={s.id} defaultChecked={i.subject_ids.includes(s.id)}/>{s.title}</label>)}</div><button className={action}>Salvar permissões</button></form>)}</details>}</section>;
+}
+export function ResourceSubject({subjects,value}:{subjects:CourseSubject[];value?:string|null}){
+ return <label className="block text-sm font-medium">Disciplina do material/encontro<select name="subject_id" className={field} defaultValue={value||""}><option value="">Conteúdo geral</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><span className="text-xs opacity-70">Quando há aula vinculada, vale a disciplina da aula.</span></label>;
+}

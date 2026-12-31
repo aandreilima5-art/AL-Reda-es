@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type Product = {
   id: string; title: string; description: string | null; product_type: string; price: number | string;
-  essay_credits: number; monitoring_credits: number; mentorship_credits: number; accompaniment_credits: number;
+  essay_credits: number; monitoring_credits: number; mentorship_credits: number; accompaniment_credits: number;individual_monitoring_credits:number;
   interval_unit: string | null; interval_count: number;
 };
 
@@ -19,7 +19,7 @@ export default async function CoursePlansPage({ params }: { params: Promise<{ sl
   if (!course) notFound();
 
   const { data } = await supabase.from("billing_products")
-    .select("id,title,description,product_type,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,interval_unit,interval_count")
+    .select("id,title,description,product_type,price,essay_credits,monitoring_credits,mentorship_credits,accompaniment_credits,individual_monitoring_credits,interval_unit,interval_count")
     .eq("course_id", course.id).eq("is_active", true).order("price", { ascending: true });
   const products = (data || []) as Product[];
 
@@ -39,7 +39,7 @@ export default async function CoursePlansPage({ params }: { params: Promise<{ sl
           <p className="mt-4 text-2xl font-semibold text-[#173B4A]">{money(Number(product.price))}</p>
           <div className="mt-3 flex-1 space-y-2 text-sm text-[#58717B]">
             {product.essay_credits > 0 ? <p><strong className="text-[#087F9B]">{product.essay_credits}</strong> {product.essay_credits === 1 ? "correção de redação" : "correções de redação"}</p> : null}
-            {product.monitoring_credits > 0 ? <p><strong className="text-[#075B46]">{product.monitoring_credits}</strong> {product.monitoring_credits === 1 ? "crédito" : "créditos"} de monitoria</p> : null}
+            {product.individual_monitoring_credits>0?<p>{product.individual_monitoring_credits} monitorias individuais de 30 min</p>:null}{product.monitoring_credits > 0 ? <p><strong className="text-[#075B46]">{product.monitoring_credits}</strong> {product.monitoring_credits === 1 ? "crédito" : "créditos"} de monitoria</p> : null}
             {product.mentorship_credits > 0 ? <p><strong>{product.mentorship_credits}</strong> créditos de mentoria</p> : null}
             {product.accompaniment_credits > 0 ? <p><strong>{product.accompaniment_credits}</strong> créditos de acompanhamento de simulados</p> : null}
             {product.product_type === "essay_credit_pack" ? <p>Pacote sem renovação automática.</p> : <p>Periodicidade: {product.interval_count > 1 ? product.interval_count + " " : ""}{intervals[product.interval_unit || "month"]}</p>}

@@ -32,7 +32,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ]),
    group("people","Pessoas e equipe","people",[
     item("Alunos","/admin/alunos"),item("Contas criadas","/admin/contas"),item("Instrutores","/admin/instrutores"),item("Corretores","/admin/corretores"),
-    item("Gestão de monitores","/admin/monitores"),item("Acessos de professores","/admin/professores/acessos"),item("Disciplinas dos professores","/admin/professores/disciplinas"),
+    item("Gestão de monitores","/admin/monitores"),item("Regras de monitoria","/admin/monitores/configuracao"),item("Acessos de professores","/admin/professores/acessos"),item("Disciplinas dos professores","/admin/professores/disciplinas"),
     item("Nossa equipe","/admin/equipe"),item("Depoimentos","/admin/depoimentos"),item("Administradores","/admin/administradores"),item("Redefinir senhas","/admin/senhas")
    ]),
    group("finance","Financeiro","wallet",[
@@ -48,7 +48,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    direct("questions","Banco de questões","/student/questoes","questions"),
    group("study","Acompanhamento","study",[
     ...(a.mentorship?[item("Minha mentoria","/student/mentoria")]:[]),
-    item("Monitoria de redação","/student/monitoria"),item("Monitoria interativa","/student/monitoria-interativa"),
+    item("Monitoria de redação","/student/monitoria"),item("Monitoria interativa","/student/monitoria-interativa"),item("Monitoria individual","/student/monitoria-individual"),
     item("Aulas particulares","/student/aulas"),item("Correção de simulados","/student/acompanhamento"),item("Meus agendamentos","/student/agendamentos"),item("Histórico","/student/historico")
    ]),
    direct("credits","Planos e créditos","/student/planos-creditos","wallet"),
@@ -57,9 +57,9 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    ...(questionStaff?[item("Gerenciar questões","/profissional/questoes")]:[]),
    ...(a.corrector?[item("Correção de redações","/corrector")]:[]),
    ...(a.monitor?[item("Monitoria de simulados","/acompanhamento-monitor")]:[]),
-   ...(a.interactive?[item("Área do monitor","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica")]:[]),
+   ...(a.interactive?[item("Área do monitor","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica"),item("Agenda individual","/monitoria-interativa/individual"),item("Listas de exercícios","/profissional/listas")]:[]),
    ...(a.instructor?[item("Meus cursos como instrutor","/instructor")]:[]),
-   ...(a.teacher?[item("Aulas particulares como professor","/professor")]:[]),
+   ...(a.teacher?[item("Aulas particulares como professor","/professor"),item("Listas de exercícios","/profissional/listas")]:[]),
    ...(a.mentor?[item("Ambiente de mentoria","/mentor")]:[]),
    ...(questionStaff||a.support?[item("Minha remuneração","/conta/remuneracao","wallet")]:[])
   ];
@@ -71,9 +71,9 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
   const services=[
    ...(a.corrector?[item("Correção de redações","/corrector")]:[]),
    ...(a.monitor?[item("Monitoria de simulados","/acompanhamento-monitor")]:[]),
-   ...(a.interactive?[item("Monitoria interativa","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica","chart")]:[]),
+   ...(a.interactive?[item("Monitoria interativa","/monitoria-interativa"),item("Inteligência pedagógica","/monitoria-interativa/inteligencia-pedagogica","chart"),item("Agenda individual","/monitoria-interativa/individual"),item("Listas de exercícios","/profissional/listas")]:[]),
    ...(a.instructor?[item("Meus cursos","/instructor")]:[]),
-   ...(a.teacher?[item("Aulas particulares","/professor")]:[]),
+   ...(a.teacher?[item("Aulas particulares","/professor"),item("Listas de exercícios","/profissional/listas")]:[]),
    ...(a.mentor||role==="mentor"?[item("Mentoria","/mentor"),item("Agenda da mentoria","/mentor/agenda")]:[])
   ].filter(i=>i.href!==dashboard);
   // The professional dashboard itself may be the same route as one service.

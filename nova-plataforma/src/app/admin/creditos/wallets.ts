@@ -3,6 +3,7 @@ export const WALLETS = [
   { key: "monitoring", label: "Monitoria de redação", table: "monitoring_wallet_transactions" },
   { key: "mentorship", label: "Mentoria", table: "mentorship_credit_transactions" },
   { key: "privateLesson", label: "Aula particular", table: "private_lesson_wallet_transactions" },
+  { key: "individual", label: "Monitoria individual", table: "individual_monitoring_wallet_transactions" },
   { key: "interactive", label: "Monitoria interativa", table: "interactive_monitoring_wallet_transactions" },
   { key: "accompaniment", label: "Correção de simulado", table: "accompaniment_wallet_transactions" },
   { key: "monitoringLimit", label: "Limite de agendamentos", table: "monitoring_credit_transactions" },

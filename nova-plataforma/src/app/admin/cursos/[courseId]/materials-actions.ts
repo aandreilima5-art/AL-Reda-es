@@ -112,7 +112,7 @@ export async function createCourseMaterial(formData: FormData) {
     .from("course_materials")
     .insert({
       course_id: courseId,
-      lesson_id: validatedLessonId,
+      lesson_id: validatedLessonId, subject_id: validatedLessonId?null:(String(formData.get("subject_id")||"").trim()||null),
       title,
       description: description || null,
       storage_path: storagePath,
@@ -157,7 +157,7 @@ export async function updateCourseMaterial(formData: FormData) {
     .update({
       title,
       description: description || null,
-      lesson_id: validatedLessonId,
+      lesson_id: validatedLessonId, subject_id: validatedLessonId?null:(String(formData.get("subject_id")||"").trim()||null),
       status
     })
     .eq("id", materialId)

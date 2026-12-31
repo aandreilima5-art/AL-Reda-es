@@ -56,7 +56,7 @@ export async function instructorCreateLiveClass(formData: FormData) {
   if (!["draft", "published", "archived"].includes(status)) throw new Error("Status inválido.");
   const lessonId = await validateLesson(supabase, courseId, field(formData, "lesson_id"));
   const { error } = await supabase.from("live_classes").insert({
-    course_id: courseId, lesson_id: lessonId, title, description: field(formData, "description") || null,
+    course_id: courseId, lesson_id: lessonId, subject_id: lessonId?null:(String(formData.get("subject_id")||"").trim()||null), title, description: field(formData, "description") || null,
     meeting_url: meetingUrl(field(formData, "meeting_url")), starts_at: startsAt, ends_at: endsAt,
     status, created_by: user.id
   });
@@ -80,7 +80,7 @@ export async function instructorUpdateLiveClass(formData: FormData) {
   const lessonId = await validateLesson(supabase, courseId, field(formData, "lesson_id"));
   const { data: previous } = await supabase.from("live_classes").select("status").eq("id", id).eq("course_id", courseId).maybeSingle();
   const { error } = await supabase.from("live_classes").update({
-    lesson_id: lessonId, title, description: field(formData, "description") || null,
+    lesson_id: lessonId, subject_id: lessonId?null:(String(formData.get("subject_id")||"").trim()||null), title, description: field(formData, "description") || null,
     meeting_url: meetingUrl(field(formData, "meeting_url")), starts_at: startsAt, ends_at: endsAt, status
   }).eq("id", id).eq("course_id", courseId);
   if (error) throw new Error(error.message);
