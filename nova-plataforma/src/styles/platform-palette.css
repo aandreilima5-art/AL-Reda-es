@@ -105,6 +105,11 @@ html[data-theme][data-accent] body main :is(.rsa-student-performance-card,.rsa-s
 html[data-theme][data-accent] body main :is(.rsa-student-performance-card,.rsa-student-essay-card,.rsa-student-goals-card,.rsa-student-simulado-card,.rsa-dashboard-course-cover,.rsa-partner-hero) :is(h1,h2,h3,h4,p,span,strong,small,svg):not(:where(.rsa-action *,button *,a *)) {
  color:var(--rsa-highlight-text)!important;
 }
+/* Scores and feedback use the validated highlight ink, not the page's text color.
+   The scoped selector also wins over legacy light-theme text-white overrides. */
+html[data-theme][data-accent] body main.rsa-student-dashboard article.rsa-student-performance-card :is(span.text-white,summary) {
+ color:var(--rsa-highlight-text)!important;
+}
 /* The institutional hero's title and description always use their own chosen
    background/foreground pair, including when the partner has a photograph. */
 html[data-theme][data-accent] body main.rsa-partner-entry .rsa-partner-hero {box-shadow:none!important;}
