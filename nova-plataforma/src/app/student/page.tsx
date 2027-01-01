@@ -4,9 +4,7 @@ import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/serve
 import {getWorkspaceContext} from "@/lib/workspace-context";
 import {addDays,dateKey,weekStart} from "@/lib/student-calendar/dates";
 import {loadStudentCalendar} from "@/lib/student-calendar/load";
-import {loadOwnEssayPerformance,loadOwnSimulationPerformance,pointsFromRuns} from "@/lib/academic-performance-server";
-import type {Stats} from "@/lib/question-bank/types";
-import StudentDashboardView,{type StudentDashboardProps} from "./dashboard-view";
+import StudentDashboardView from "./dashboard-view";
 
 type Enrollment = {
   id: string; course_id: string; status: string; starts_at: string; ends_at: string | null;
@@ -20,7 +18,6 @@ export default async function StudentDashboardPage() {
   const access=await getWorkspaceContext(user.id);
   if(!access.hasProfile||access.role!=="student")redirect("/");
   const today=dateKey(),week=weekStart(today);
-  const performancePromise=Promise.all([loadOwnEssayPerformance(supabase,user.id,18),loadOwnSimulationPerformance(supabase,user.id,null,18),supabase.rpc("qb_stats")]);
   const goalExpiry=access.mentorship?Promise.resolve(supabase.rpc("expire_overdue_mentorship_goals")):Promise.resolve();
   const calendarPromise=goalExpiry.then(()=>loadStudentCalendar(supabase,user.id,week,addDays(week,7),{dashboard:true}));
   const unreadNotifications=access.unread;
@@ -32,10 +29,7 @@ export default async function StudentDashboardPage() {
   })():Promise.resolve({data:null});
   const [
     {data:rows,error},
-    {data:latestEssayCorrection},
-    {data:latestSimuladoCorrection},
     {data:mentorshipEnrollment},
-    {data:latestMonitoringFeedback},
     {data:questionSubjects,error:questionSubjectsError},
     {count:pendingQuestions},
     {count:answeredQuestions},
@@ -46,16 +40,7 @@ export default async function StudentDashboardPage() {
     supabase.from("course_enrollments")
       .select("id,course_id,status,starts_at,ends_at,courses(id,title,slug,description,cover_path)")
       .eq("student_id",user.id).eq("status","active").order("created_at",{ascending:false}),
-    supabase.from("essay_corrections")
-      .select("id,score,general_feedback,completed_at,rubric_snapshot,essays!inner(id,title,student_id)")
-      .eq("status","completed").eq("essays.student_id",user.id).not("score","is",null)
-      .order("completed_at",{ascending:false}).limit(1).maybeSingle(),
-    supabase.from("accompaniment_bookings").select("id,status,monitor_feedback,score,corrected_file_path,created_at")
-      .eq("student_id",user.id).eq("status","completed").not("monitor_feedback","is",null)
-      .order("created_at",{ascending:false}).limit(1).maybeSingle(),
     mentorshipPromise,
-    supabase.from("essay_monitoring_feedback").select("booking_id,title,score,score_max,feedback,improvements,next_steps,published_at,rubric_snapshot,criterion_scores")
-      .eq("student_id",user.id).eq("published",true).not("score","is",null).order("published_at",{ascending:false}).limit(1).maybeSingle(),
     supabase.rpc("list_general_question_subjects"),
     supabase.from("student_general_questions").select("id",{count:"exact",head:true}).eq("student_id",user.id).eq("status","pending"),
     supabase.from("student_general_questions").select("id",{count:"exact",head:true}).eq("student_id",user.id).eq("status","answered"),
@@ -77,23 +62,14 @@ export default async function StudentDashboardPage() {
     new Date(item.starts_at).getTime() <= now && (!item.ends_at || new Date(item.ends_at).getTime() > now)
   );
   const name = access.name?.trim() || "Estudante";
-  const [calendar,[essayPerformance,simPerformance,questionStats]]=await Promise.all([calendarPromise,performancePromise]);
+  const calendar=await calendarPromise;
   const courses=enrollments.filter(item=>!!item.courses).map(item=>({
     id:item.id,courseId:item.course_id,title:item.courses!.title,description:item.courses!.description,
     coverUrl:item.courses!.cover_path?supabase.storage.from("platform-visuals").getPublicUrl(item.courses!.cover_path).data.publicUrl:null,
     startsAt:item.starts_at
   }));
-  const normalCorrection=latestEssayCorrection as StudentDashboardProps["essay"];
-  const monitoringCorrection:StudentDashboardProps["essay"]=latestMonitoringFeedback?{
-    source:"monitoring",score:latestMonitoringFeedback.score,score_max:latestMonitoringFeedback.score_max,rubric_snapshot:latestMonitoringFeedback.rubric_snapshot,criterion_scores:latestMonitoringFeedback.criterion_scores,
-    general_feedback:latestMonitoringFeedback.feedback,improvements:latestMonitoringFeedback.improvements,next_steps:latestMonitoringFeedback.next_steps,
-    completed_at:latestMonitoringFeedback.published_at,essays:{title:latestMonitoringFeedback.title||"Monitoria de redação"},
-    href:"/student/redacoes/monitoria/"+latestMonitoringFeedback.booking_id
-  }:null;
-  const latestCorrection=monitoringCorrection&&(!normalCorrection||(Date.parse(monitoringCorrection.completed_at||"")||0)>=(Date.parse(normalCorrection.completed_at||"")||0))?monitoringCorrection:normalCorrection;
   return <StudentDashboardView name={name} unreadNotifications={unreadNotifications} canAccessMentorship={canAccessMentorship}
     monitorAccess={access.monitor} essayStreak={essayStreak as EssayStreak|null}
-    essay={latestCorrection} simulation={latestSimuladoCorrection} performance={[{label:"Redações",points:essayPerformance.points},{label:"Conferências de gabarito",points:simPerformance.cards},{label:"Simulados e listas digitais",points:pointsFromRuns(questionStats.error?null:questionStats.data as Stats|null,18)},{label:"Diagnósticos do monitor",points:simPerformance.meetings}]} performanceError={essayPerformance.error||simPerformance.error||!!questionStats.error}
     goals={latestGoals} weeklyTopic={weeklyTopic||null} materials={currentMaterials||null}
     announcements={announcements} dashboardError={!!dashboardError} courses={courses}
     coursesError={error?.message||null} calendar={calendar} today={today}

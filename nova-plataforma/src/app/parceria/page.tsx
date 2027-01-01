@@ -4,41 +4,38 @@ import {requirePartner,getScopedStudents,getScopedClasses} from "@/lib/partnersh
 import {loadResults,summarize,loadCredits} from "@/lib/partnerships/results";
 import {loadPartnerWeeklyTopics} from "@/lib/partnerships/weekly-topics";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
-import {AcademicTrend,PerformanceShortcut} from "@/components/analytics/academic-performance";
+import {PerformanceShortcut} from "@/components/analytics/academic-performance";
 import {RankedBars,OutcomeBar,chartPanel} from "@/components/analytics/performance";
-import {partnerPerformance} from "@/lib/partnerships/performance";
 import {currentMonth,inMonth} from "@/lib/partnerships/analytics";
 import {Portal,Suspended,Metric,card,action} from "./ui";
 export default async function PartnerHome(){
  const ctx=await requirePartner();const {member,institution,active,db}=ctx;if(!active)return <Suspended institution={institution}/>;
  const classes=await getScopedClasses(ctx);
  if(member.role==="student"){
-  const [wallet,plan,results,themes,teachers,weekly,simulationThemes]=await Promise.all([
+  const [wallet,plan,pendingEssays,themes,teachers,weekly]=await Promise.all([
    loadCredits(db,[member.user_id]),
    db.from("partner_plans").select("name,essay_credits,monitoring_credits,active").eq("institution_id",institution.id).eq("id",member.plan_id).single(),
-   loadResults(db,[member.user_id],false),
+   db.from("essays").select("id,title,status",{count:"exact"}).eq("student_id",member.user_id).in("status",["submitted","assigned","in_review"]).order("created_at",{ascending:false}).limit(3),
    db.from("partner_themes").select("id,title,description,due_date,kind").eq("institution_id",institution.id).eq("active",true).or("class_id.is.null,class_id.eq."+member.class_id).order("created_at",{ascending:false}).limit(5),
    db.from("partner_class_teachers").select("teacher_id").eq("institution_id",institution.id).eq("class_id",member.class_id),
-   loadPartnerWeeklyTopics(),
-   db.from("partner_themes").select("id").eq("institution_id",institution.id).eq("kind","simulation")
+   loadPartnerWeeklyTopics()
   ]);
-  if([plan,themes,teachers,simulationThemes].some(r=>r.error))throw Error("Falha ao carregar seu painel.");
+  if([plan,themes,teachers,pendingEssays].some(r=>r.error))throw Error("Falha ao carregar seu painel.");
   const teacherIds=(teachers.data||[]).map(t=>t.teacher_id);
   const {data:staff}=teacherIds.length?await db.from("partner_members").select("profiles!partner_members_user_id_fkey(full_name)").eq("institution_id",institution.id).eq("active",true).eq("role","teacher").in("user_id",teacherIds):{data:[]};
-  const last=summarize(results.results).latest.get(member.user_id);
-  const split=partnerPerformance(results.results,results.submissions,new Set((simulationThemes.data||[]).map(t=>t.id)));
-  const pending=results.submissions.filter(s=>["submitted","assigned","in_review"].includes(s.status));
+  const pending=pendingEssays.data||[];
+  const pendingCount=pendingEssays.count??pending.length;
   const canStudy=!!classes[0]?.active&&!!plan.data?.active;
   return <Portal institution={institution} home><div data-rsa-page-title="cluster"><h2 className="text-2xl font-bold">Meu painel</h2></div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-[var(--rsa-line)] px-3 py-1 text-xs">{classes[0]?.name||"Turma"}</span><span className="rounded-full border border-[var(--rsa-line)] px-3 py-1 text-xs">{plan.data?.name||"Plano institucional"}</span><span className="text-sm opacity-70">{(staff||[]).map(t=>(Array.isArray(t.profiles)?t.profiles[0]:t.profiles)?.full_name).filter(Boolean).join(" · ")||"Professor a definir"}</span></div>
   {!canStudy&&<p className="rounded-lg border border-amber-300 p-3 text-sm">Sua turma ou plano está temporariamente inativo. Consulte a coordenação.</p>}
-  <div className="grid gap-3 sm:grid-cols-3"><Metric label="Correções disponíveis" value={wallet.essays.reduce((s,r)=>s+r.amount_delta,0)}/><Metric label="Monitorias disponíveis" value={wallet.monitoring.reduce((s,r)=>s+r.amount_delta,0)}/><Metric label="Última nota" value={last?last.score+"/"+last.maximum:"—"}/></div>
-  {canStudy&&<div className="grid gap-3 sm:grid-cols-3"><Link href="/parceria/redacoes" className={card+" flex items-center gap-3 hover:border-[#174638]"}><PenLine size={26}/><div><strong>Enviar redação</strong><p className="text-sm opacity-70">Acompanhar os envios</p></div></Link><Link href="/parceria/monitoria" className={card+" flex items-center gap-3 hover:border-[#174638]"}><Video size={26}/><div><strong>Monitoria de redação</strong><p className="text-sm opacity-70">Agendar e acompanhar encontros</p></div></Link><PerformanceShortcut href="/parceria/desempenho"/></div>}
-  <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"><AcademicTrend title="Minha evolução" series={[{label:"Redações",points:split.essays},{label:"Simulados de redação",points:split.simulations}]} compact/><section className={card}><div className="flex items-center gap-2"><CalendarDays size={19}/><h2 className="font-bold">O que fazer agora</h2></div><p className="mt-3 text-sm">{pending.length?pending.length+" redação(ões) em andamento na fila de correção.":"Não há redações aguardando correção."}</p>{pending.slice(0,3).map(p=><div key={p.id} className="mt-2 flex justify-between gap-2 border-b border-[var(--rsa-line)] py-2 text-xs"><span>{p.title}</span><strong className="shrink-0">{p.status==="submitted"?"Na fila":p.status==="assigned"?"Atribuída":"Em correção"}</strong></div>)}{canStudy&&<Link href="/parceria/redacoes" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[var(--rsa-link)]">Acompanhar redações <ArrowRight size={15}/></Link>}</section></div>
+  <div className="grid gap-3 sm:grid-cols-2"><Metric label="Correções disponíveis" value={wallet.essays.reduce((s,r)=>s+r.amount_delta,0)}/><Metric label="Monitorias disponíveis" value={wallet.monitoring.reduce((s,r)=>s+r.amount_delta,0)}/></div>
+  <section aria-labelledby="partner-quick-access"><h2 id="partner-quick-access" className="mb-3 text-lg font-semibold">Acesso rápido</h2><div className="grid gap-3 sm:grid-cols-3">{canStudy&&<><Link href="/parceria/redacoes" className={card+" flex items-center gap-3 hover:border-[#174638]"}><PenLine size={26}/><div><strong>Enviar redação</strong><p className="text-sm opacity-70">Acompanhar os envios</p></div></Link><Link href="/parceria/monitoria" className={card+" flex items-center gap-3 hover:border-[#174638]"}><Video size={26}/><div><strong>Monitoria de redação</strong><p className="text-sm opacity-70">Agendar e acompanhar encontros</p></div></Link></>}<PerformanceShortcut href="/parceria/desempenho"/></div></section>
+  <section className={card}><div className="flex items-center gap-2"><CalendarDays size={19}/><h2 className="font-bold">O que fazer agora</h2></div><p className="mt-3 text-sm">{pendingCount?pendingCount+" redação(ões) em andamento na fila de correção.":"Não há redações aguardando correção."}</p>{pending.slice(0,3).map(p=><div key={p.id} className="mt-2 flex justify-between gap-2 border-b border-[var(--rsa-line)] py-2 text-xs"><span>{p.title}</span><strong className="shrink-0">{p.status==="submitted"?"Na fila":p.status==="assigned"?"Atribuída":"Em correção"}</strong></div>)}{canStudy&&<Link href="/parceria/redacoes" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[var(--rsa-link)]">Acompanhar redações <ArrowRight size={15}/></Link>}</section>
   {canStudy&&<section className={card}><h2 className="text-lg font-semibold">Temas semanais da Redações S.A.</h2><p className="mt-1 text-sm opacity-70">As mesmas propostas gerais da plataforma, disponíveis no seu ambiente institucional.</p>
   {weekly.topicsError?<p className="mt-3 text-sm opacity-70">Não foi possível carregar os temas semanais. Atualize a página.</p>:!weekly.topics.length?<p className="mt-3 text-sm opacity-70">Ainda não há temas semanais publicados.</p>:weekly.topics.map(t=><details key={t.id} open={t.is_current} className="border-b border-[var(--rsa-line)] py-3 last:border-0"><summary className="cursor-pointer font-medium">{t.is_current&&<span className="mr-2 rounded-full bg-[#174638] px-2 py-1 text-xs text-white">Tema da semana</span>}{t.title}</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm opacity-80">{t.body}</p>{t.materials&&<EssayThemeDownloads themeId={t.materials.prompt_id} supportName={t.materials.support_pdf_name} sheetName={t.materials.answer_sheet_pdf_name}/>}<Link href={"/parceria/redacoes?weekly="+t.id} className="mt-3 inline-block text-sm font-semibold text-[var(--rsa-link)]">Enviar redação deste tema →</Link></details>)}
   {weekly.materialsError&&<p className="mt-2 text-xs opacity-70">Os PDFs dos temas estão temporariamente indisponíveis.</p>}</section>}
   <section className={card}><h2 className="mb-3 text-lg font-semibold">Temas da instituição</h2>{!themes.data?.length&&<p className="text-sm opacity-70">Ainda não há temas publicados.</p>}{(themes.data||[]).map(t=><details key={t.id} className="border-b border-[var(--rsa-line)] py-3"><summary className="cursor-pointer font-medium">{t.kind==="simulation"?"Simulado · ":""}{t.title} {t.due_date&&<span className="text-xs opacity-70"> · Até {t.due_date.split("-").reverse().join("/")}</span>}</summary><p className="mt-2 whitespace-pre-wrap text-sm opacity-80">{t.description}</p>{canStudy&&<Link className="mt-3 inline-block text-sm font-semibold text-[var(--rsa-link)]" href={"/parceria/redacoes?theme="+t.id}>Enviar redação deste tema →</Link>}</details>)}</section>
-  <div className="flex flex-wrap gap-3"><Link href="/parceria/desempenho" className={action}>Ver desempenho completo</Link><Link href="/parceria/creditos" className="rounded-xl border border-[var(--rsa-line)] px-4 py-3 text-sm font-semibold">Extrato de créditos</Link></div>
+  <div className="flex flex-wrap gap-3"><Link href="/parceria/creditos" className="rounded-xl border border-[var(--rsa-line)] px-4 py-3 text-sm font-semibold">Extrato de créditos</Link></div>
   </Portal>;
  }
  const students=await getScopedStudents(ctx);const {results,submissions}=await loadResults(db,students.map(s=>s.user_id),false);
