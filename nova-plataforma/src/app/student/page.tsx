@@ -4,6 +4,8 @@ import { createSupabaseServerClient, getRequestUser } from "@/lib/supabase/serve
 import {getWorkspaceContext} from "@/lib/workspace-context";
 import {addDays,dateKey,weekStart} from "@/lib/student-calendar/dates";
 import {loadStudentCalendar} from "@/lib/student-calendar/load";
+import {loadOwnEssayPerformance,loadOwnSimulationPerformance,pointsFromRuns} from "@/lib/academic-performance-server";
+import type {Stats} from "@/lib/question-bank/types";
 import StudentDashboardView,{type StudentDashboardProps} from "./dashboard-view";
 
 type Enrollment = {
@@ -18,6 +20,7 @@ export default async function StudentDashboardPage() {
   const access=await getWorkspaceContext(user.id);
   if(!access.hasProfile||access.role!=="student")redirect("/");
   const today=dateKey(),week=weekStart(today);
+  const performancePromise=Promise.all([loadOwnEssayPerformance(supabase,user.id,18),loadOwnSimulationPerformance(supabase,user.id,null,18),supabase.rpc("qb_stats")]);
   const goalExpiry=access.mentorship?Promise.resolve(supabase.rpc("expire_overdue_mentorship_goals")):Promise.resolve();
   const calendarPromise=goalExpiry.then(()=>loadStudentCalendar(supabase,user.id,week,addDays(week,7),{dashboard:true}));
   const unreadNotifications=access.unread;
@@ -74,7 +77,7 @@ export default async function StudentDashboardPage() {
     new Date(item.starts_at).getTime() <= now && (!item.ends_at || new Date(item.ends_at).getTime() > now)
   );
   const name = access.name?.trim() || "Estudante";
-  const calendar=await calendarPromise;
+  const [calendar,[essayPerformance,simPerformance,questionStats]]=await Promise.all([calendarPromise,performancePromise]);
   const courses=enrollments.filter(item=>!!item.courses).map(item=>({
     id:item.id,courseId:item.course_id,title:item.courses!.title,description:item.courses!.description,
     coverUrl:item.courses!.cover_path?supabase.storage.from("platform-visuals").getPublicUrl(item.courses!.cover_path).data.publicUrl:null,
@@ -90,7 +93,7 @@ export default async function StudentDashboardPage() {
   const latestCorrection=monitoringCorrection&&(!normalCorrection||(Date.parse(monitoringCorrection.completed_at||"")||0)>=(Date.parse(normalCorrection.completed_at||"")||0))?monitoringCorrection:normalCorrection;
   return <StudentDashboardView name={name} unreadNotifications={unreadNotifications} canAccessMentorship={canAccessMentorship}
     monitorAccess={access.monitor} essayStreak={essayStreak as EssayStreak|null}
-    essay={latestCorrection} simulation={latestSimuladoCorrection}
+    essay={latestCorrection} simulation={latestSimuladoCorrection} performance={[{label:"Redações",points:essayPerformance.points},{label:"Conferências de gabarito",points:simPerformance.cards},{label:"Simulados e listas digitais",points:pointsFromRuns(questionStats.error?null:questionStats.data as Stats|null,18)},{label:"Diagnósticos do monitor",points:simPerformance.meetings}]} performanceError={essayPerformance.error||simPerformance.error||!!questionStats.error}
     goals={latestGoals} weeklyTopic={weeklyTopic||null} materials={currentMaterials||null}
     announcements={announcements} dashboardError={!!dashboardError} courses={courses}
     coursesError={error?.message||null} calendar={calendar} today={today}

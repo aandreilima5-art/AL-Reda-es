@@ -8,7 +8,7 @@ for(const href of ["/admin","/admin/parcerias","/admin/cursos","/admin/questoes"
 assert.equal(activeNavHref(admin,"/admin/questoes/123"),"/admin/questoes");
 assert.equal(activeNavHref(admin,"/admin/professores/disciplinas"),"/admin/professores/disciplinas");
 const student=buildNavigation({...access,role:"student",unread:12});
-for(const href of ["/student","/student/calendario","/student/redacoes","/student/questoes","/student/historico","/student/aulas","/student/monitoria","/student/monitoria-interativa","/student/duvidas","/student/acompanhamento","/student/notificacoes","/mensagens","/atendimento","/student/planos-creditos"])assert.ok(flatten(student).includes(href),href);
+for(const href of ["/student","/student/calendario","/student/redacoes","/student/desempenho","/student/questoes","/student/historico","/student/aulas","/student/monitoria","/student/monitoria-interativa","/student/duvidas","/student/acompanhamento","/student/notificacoes","/mensagens","/atendimento","/student/planos-creditos"])assert.ok(flatten(student).includes(href),href);
 assert.ok(!flatten(student).includes("/student/mentoria"));
 assert.ok(!flatten(student).includes("/admin"));
 assert.ok(flatten(buildNavigation({...access,role:"student",mentorship:true})).includes("/student/mentoria"));

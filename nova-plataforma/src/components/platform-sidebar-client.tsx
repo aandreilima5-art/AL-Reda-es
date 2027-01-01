@@ -12,7 +12,7 @@ import { activeNavHref, workspaceForPath, workspaceHome, type NavGroup, type Nav
 const icons:Record<NavIcon,LucideIcon>={
  home:House,book:BookOpen,questions:LayoutList,write:PenLine,calendar:CalendarDays,students:GraduationCap,people:UsersRound,study:GraduationCap,wallet:Wallet,chat:MessageCircle,bell:Bell,support:LifeBuoy,settings:Settings,"sign-in":LogIn,"user-plus":UserRoundPlus,history:History,chart:ChartNoAxesCombined,clipboard:ClipboardList,briefcase:BriefcaseBusiness,layers:Layers,
 };
-const roleNames:Record<string,string>={admin:"Administração",student:"Área do aluno",corrector:"Corretor de redações",instructor:"Instrutor",mentor:"Mentor",guest:"Visitante",partner_student:"Aluno da parceria",partner_staff:"Equipe da instituição"};
+const roleNames:Record<string,string>={admin:"Administração",student:"Área do aluno",corrector:"Corretor de redações",instructor:"Instrutor",mentor:"Mentor",guest:"Visitante",partner_student:"Aluno da parceria",partner_staff:"Equipe da instituição",partner_manager:"Gestor da instituição",partner_teacher:"Professor da instituição"};
 const countLabel=(n:number)=>n>99?"99+":String(n);
 function Icon({name,size=18}:{name:NavIcon;size?:number}){const C=icons[name];return <C size={size} strokeWidth={1.8} aria-hidden/>;}
 function LogoutButton({switchAccount=false}:{switchAccount?:boolean}){

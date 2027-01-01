@@ -45,6 +45,7 @@ export function buildNavigation(a:NavigationAccess):NavGroup[]{
    direct("dashboard","Início e meus cursos","/student","home"),
    direct("calendar","Calendário","/student/calendario","calendar"),
    direct("essays","Minhas redações","/student/redacoes","write"),
+   direct("performance","Desempenho","/student/desempenho","chart"),
    direct("questions","Banco de questões","/student/questoes","questions"),
    group("study","Acompanhamento","study",[
     ...(a.mentorship?[item("Minha mentoria","/student/mentoria")]:[]),

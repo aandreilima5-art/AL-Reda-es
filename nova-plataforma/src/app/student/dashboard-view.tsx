@@ -5,11 +5,13 @@ import {BrandImage} from "@/components/design-provider";
 import {APPLICATION_BRANDS} from "@/lib/application-brand";
 import Link from "next/link";
 import MonitoringCriterionResults from "@/components/pedagogy/monitoring-criterion-results";
-import {ArrowRight,Bell,BookOpen,CalendarClock,ClipboardCheck,FilePenLine,GraduationCap,MessagesSquare,WalletCards,ChevronRight,Check,LibraryBig} from "lucide-react";
+import {ArrowRight,Bell,BookOpen,CalendarClock,ClipboardCheck,FilePenLine,GraduationCap,MessagesSquare,WalletCards,ChevronRight,Check,LibraryBig,BarChart3} from "lucide-react";
 import EssayThemeDownloads from "@/components/essay-theme-downloads";
 import DashboardQuestionCard from "./dashboard-question-card";
 import WeekSummary from "./calendario/week-summary";
 import {updateStudentGoalStatus} from "./mentoria/actions";
+import {AcademicTrend} from "@/components/analytics/academic-performance";
+import type {Series} from "@/lib/academic-performance";
 import type {CalendarData} from "@/lib/student-calendar/types";
 
 type Correction={source?:"monitoring"|"correction";score_max?:number|string|null;rubric_snapshot?:{title?:string;max_score?:number|string};criterion_scores?:{criterion_id:string;title:string;score:number|string|null;max_score:number|string;feedback?:string|null}[];href?:string;improvements?:string|null;next_steps?:string|null;score:number|string|null;general_feedback:string|null;completed_at:string|null;essays:{title?:string}|{title?:string}[]|null};
@@ -20,7 +22,7 @@ type Materials={prompt_id:string;support_pdf_name:string|null;answer_sheet_pdf_n
 type Course={id:string;courseId:string;title:string;description:string|null;coverUrl:string|null;startsAt:string};
 export type StudentDashboardProps={
  essayStreak?:EssayStreak|null;name:string;unreadNotifications:number|null;canAccessMentorship:boolean;monitorAccess:boolean;
- essay:Correction|null;simulation:Simulation|null;goals:Goal[];
+ essay:Correction|null;simulation:Simulation|null;goals:Goal[];performance?:Series[];performanceError?:boolean;
  weeklyTopic:Post|null;materials?:Materials|null;announcements:Post[];dashboardError:boolean;
  courses:Course[];coursesError:string|null;
  calendar:CalendarData;today:string;
@@ -54,6 +56,7 @@ export default function StudentDashboardView(props:StudentDashboardProps){
  const {name,unreadNotifications,canAccessMentorship,monitorAccess,essay,simulation,goals,weeklyTopic,materials,announcements,dashboardError,courses,coursesError,calendar,today,subjects,subjectsError,pendingQuestions,answeredQuestions}=props;
  const shortcuts=[
   {label:"Minhas redações",href:"/student/redacoes",icon:FilePenLine,primary:true},
+  {label:"Desempenho",href:"/student/desempenho",icon:BarChart3},
   ...(canAccessMentorship?[{label:"Minha mentoria",href:"/student/mentoria",icon:GraduationCap}]:[]),
   {label:"Monitoria interativa",href:"/student/monitoria-interativa",icon:MessagesSquare},
   {label:"Simulados",href:"/student/acompanhamento",icon:ClipboardCheck},
@@ -79,7 +82,9 @@ export default function StudentDashboardView(props:StudentDashboardProps){
      {shortcuts.map(({label,href,icon:Icon,primary})=><Link key={href} href={href} prefetch={false} className={"rsa-dashboard-shortcut flex min-w-0 items-center gap-2 rounded-xl border p-3 text-sm font-semibold sm:gap-3 "+(primary?"rsa-dashboard-shortcut-primary":"")}><span className="rsa-dashboard-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Icon size={19}/></span><span className="min-w-0 flex-1 break-words leading-snug">{label}</span><ChevronRight size={15} className="hidden shrink-0 opacity-60 sm:block"/></Link>)}
     </div>
    </section>
-   <section aria-labelledby="student-performance"><h2 id="student-performance" className={sectionTitle+" mb-3"}>Meu desempenho</h2>
+   <section aria-labelledby="student-performance"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="student-performance" className={sectionTitle}>Meu desempenho</h2><Link href="/student/desempenho" className="rsa-dashboard-link inline-flex items-center gap-1 text-sm font-semibold">Ver análise completa <ArrowRight size={15}/></Link></div>
+    {props.performanceError&&<p className="mb-2 text-xs text-[var(--rsa-muted)]">Parte dos indicadores recentes está indisponível.</p>}
+    {!!props.performance?.length&&<div className="mb-3"><AcademicTrend title="Minha evolução recente" series={props.performance} compact/></div>}
     <div className={"grid items-stretch gap-3 md:grid-cols-2 "+(canAccessMentorship?"xl:grid-cols-3":"")}>
      <article className={performanceCard+" rsa-student-essay-card"}>
       <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Última redação corrigida</h3><FilePenLine size={19} className="shrink-0 opacity-75"/></div>

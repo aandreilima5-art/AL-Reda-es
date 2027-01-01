@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {point,percentage,monthly,filterPoints,combineGroups,monthKey} from "../src/lib/academic-performance.ts";
+const p=(id,date,score,max)=>point(id,id,date,score,max,"test");
+assert.equal(p("missing","2026-12-02",null,1000),null);
+assert.equal(p("scale","2026-12-02",800,null),null);
+assert.equal(p("invalid","2026-12-02",110,100),null);
+assert.equal(p("date","invalid date",10,10),null);
+assert.equal(percentage(p("zero","2026-12-02",0,40)),0);
+assert.equal(percentage(p("one","2026-12-02",32,40)),80);
+const points=[p("a","2026-10-15T10:00:00Z",700,1000),p("b","2026-12-15T10:00:00Z",30,40),p("c","2026-12-20T10:00:00Z",900,1000),p("d","2027-01-01T02:00:00Z",0,100)];
+assert.equal(monthKey("2027-01-01T02:00:00Z"),"2026-12");
+assert.deepEqual([...monthly(points)],[["2026-10",{value:70,count:1}],["2026-12",{value:55,count:3}]]);
+assert.deepEqual(filterPoints(points,"3",new Date("2027-01-01T12:00:00Z")).map(p=>p.id),["b","c","d"]);
+assert.deepEqual(combineGroups([{label:"Matemática",correct:1,total:2},{label:"Matemática",correct:8,total:8},{label:"Natureza",correct:0,total:1},{label:"Anulada",correct:0,total:0}]),[{label:"Natureza",correct:0,total:1},{label:"Matemática",correct:9,total:10}]);
+console.log("PASS: academic performance normalization, missing scale, true zero, Recife month, monthly averages, weighted subject groups, date filters.");

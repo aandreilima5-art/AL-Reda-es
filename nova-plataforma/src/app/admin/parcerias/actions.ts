@@ -15,7 +15,7 @@ export async function savePartnership(form:FormData){
  const db=await requireAdmin();
  const operation=str(form,"operation",40);
  let institutionId=id(form,"institution_id",true), target=institutionId?"/admin/parcerias/"+institutionId:"/admin/parcerias";
- const tabByOperation:Record<string,string>={entry:"entry",plan:"plans",class:"classes",teacher:"classes",remove_teacher:"classes",member:"people",link:"people",invite:"people",bulk_invite:"people",revoke_invite:"people",theme:"themes",invoice:"finance",release:"finance",allocate:"finance",preset:"plans"};
+ const tabByOperation:Record<string,string>={entry:"entry",appearance:"entry",plan:"plans",class:"classes",teacher:"classes",remove_teacher:"classes",member:"people",link:"people",invite:"people",bulk_invite:"people",revoke_invite:"people",theme:"themes",invoice:"finance",release:"finance",allocate:"finance",preset:"plans"};
  let success="Alterações salvas.";
  try{
   if(operation==="institution"){
@@ -31,7 +31,18 @@ export async function savePartnership(form:FormData){
   }else{
    if(!institutionId)throw Error("Selecione uma instituição.");
    const {data:institution,error}=await db.from("partner_institutions").select("id,maximum_students").eq("id",institutionId).single();if(error||!institution)throw Error("Instituição não encontrada.");
-   if(operation==="entry"){
+   if(operation==="appearance"){
+    const accent=str(form,"accent",7);
+    if(!/^#[0-9a-f]{6}$/i.test(accent))throw Error("Selecione uma cor válida.");
+    const values={logo_url:url(form,"logo_url"),banner_url:url(form,"banner_url"),accent,welcome_title:str(form,"welcome_title",180),welcome_text:str(form,"welcome_text",2500),contact_email:str(form,"contact_email",254)};
+    const storage=await createSupabaseServerClient();
+    for(const key of ["logo","banner"] as const){
+     const path=await uploadDesignImage(storage,form.get(key+"_image"),"partners");
+     if(path)values[key==="logo"?"logo_url":"banner_url"]=storage.storage.from("platform-design").getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await db.from("partner_institutions").update(values).eq("id",institutionId).select("id").single();
+    if(error)throw Error(error.message);success="Identidade visual atualizada.";
+   }else if(operation==="entry"){
     const {error}=await db.from("partner_institutions").update({entry_enabled:flag(form,"entry_enabled"),entry_title:str(form,"entry_title",180),entry_description:str(form,"entry_description",2000),entry_cta:str(form,"entry_cta",80)||"Entrar no portal"}).eq("id",institutionId).select("id").single();
     if(error)throw Error(error.message);success="Página de entrada atualizada.";
    }else if(operation==="plan"||operation==="class"||operation==="theme"||operation==="invoice"){

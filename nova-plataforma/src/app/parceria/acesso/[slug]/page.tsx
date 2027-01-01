@@ -19,16 +19,16 @@ export default async function PartnerEntry({params}:{params:Promise<{slug:string
  return <main className="rsa-partner-entry min-h-screen bg-[var(--rsa-surface)] text-[var(--rsa-text)]">
   <div style={{backgroundColor:accent}} className="h-1.5"/>
   <div className="mx-auto flex min-h-[calc(100vh-6px)] max-w-[1440px] flex-col px-5 py-7 sm:px-9 lg:px-14">
-   <header className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-[var(--rsa-line)] pb-6">
-    <div className="flex items-center gap-3"><BrandImage brand="redacao" alt="" className="h-12 w-12 object-contain sm:h-14 sm:w-14"/><span className="text-lg font-extrabold tracking-tight">Redações S.A.</span></div>
-    <span aria-hidden className="text-xl font-light opacity-40">×</span>
+   <header className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-[24px] border border-[var(--rsa-line)] px-4 py-3 sm:gap-x-5 sm:px-5">
+    <div className="flex min-w-0 items-center gap-3"><BrandImage brand="redacao" alt="" className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14"/><span className="text-lg font-extrabold tracking-tight">Redações S.A.</span></div>
     <div className="flex min-w-0 items-center gap-3">
-     {partner.logo_url?<img src={partner.logo_url} alt="" referrerPolicy="no-referrer" className="h-12 w-auto max-w-[128px] object-contain sm:h-14"/>:<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--rsa-line)]"><InstitutionIcon size={24}/></span>}
+     <span aria-hidden className="shrink-0 text-xl font-light opacity-40">×</span>
+     {partner.logo_url?<img src={partner.logo_url} alt="" referrerPolicy="no-referrer" className="h-12 w-auto max-w-[128px] shrink-0 object-contain sm:h-14"/>:<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--rsa-line)]"><InstitutionIcon size={24}/></span>}
      <span className="max-w-[260px] break-words text-sm font-semibold leading-snug sm:text-base">{partner.name}</span>
     </div>
    </header>
    <div className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-12">
-    <section className="rsa-partner-hero relative flex min-h-[320px] flex-col justify-end overflow-hidden rounded-[28px] p-7 sm:p-10 lg:min-h-[550px] lg:p-12">
+    <section className="rsa-partner-hero relative order-2 flex lg:order-1 min-h-[320px] flex-col justify-end overflow-hidden rounded-[28px] p-7 sm:p-10 lg:min-h-[550px] lg:p-12">
      {partner.banner_url&&<img src={partner.banner_url} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover"/>}
      {partner.banner_url&&<div className="rsa-partner-hero-overlay absolute inset-0"/>}
      <div className="rsa-partner-hero-copy relative z-10 max-w-xl">
@@ -37,7 +37,7 @@ export default async function PartnerEntry({params}:{params:Promise<{slug:string
       <p className="mt-5 whitespace-pre-line break-words text-base leading-7 sm:text-lg">{partner.description||"Um ambiente exclusivo para acompanhar suas atividades de redação, com os recursos da sua instituição e da Redações S.A."}</p>
      </div>
     </section>
-    <section className="flex justify-center py-4 lg:py-10"><EntryLogin institutionId={partner.id} cta={partner.cta||"Entrar no portal"} session={session}/></section>
+    <section className="order-1 flex justify-center py-4 lg:order-2 lg:py-10"><EntryLogin institutionId={partner.id} cta={partner.cta||"Entrar no portal"} session={session}/></section>
    </div>
    <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rsa-line)] pt-5 text-xs opacity-70"><span>Redações S.A. · {partner.name}</span><span>Acesso exclusivo aos membros da parceria</span></footer>
   </div>
