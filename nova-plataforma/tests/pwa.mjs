@@ -35,4 +35,7 @@ assert.equal(intercepted({...nav,method:'POST'}),undefined);
 assert.equal(intercepted({...nav,mode:'cors',url:'https://redacaosa.com.br/api/anything'}),undefined);
 assert.equal(intercepted({...nav,url:'https://another.example'}),undefined);
 assert.doesNotMatch(readFileSync('public/sw.js','utf8'),/caches\.(open|put|match)/);
-console.log('PWA manifest, branding and private-data-safe service worker passed');
+const studentHome=readFileSync('src/app/student/dashboard-view.tsx','utf8');
+assert.equal((studentHome.match(/<InstallApp\/>/g)||[]).length,1);
+assert.match(studentHome,/<InstallApp\/>\s*<\/div>\s*<\/main>/);
+console.log('PWA manifest, branding, safe service worker and student dashboard install placement passed');
