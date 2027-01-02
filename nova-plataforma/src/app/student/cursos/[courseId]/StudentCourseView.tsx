@@ -1,11 +1,12 @@
 import Link from "next/link";
 import {ArrowLeft,ArrowRight,BookOpen,CalendarClock,Check,CheckCircle2,ChevronRight,Clock,ExternalLink,FileText,FolderOpen,Layers,Play,Video,NotebookPen,Calculator,FlaskConical,Globe,Languages,BookMarked} from "lucide-react";
-import {courseHref,courseProgress,courseEmbed,safeCourseUrl,groupCourseData,resolveCourseNavigation,resolveSection,type CourseModule,type CourseLesson,type CourseMaterial,type CourseLive,type CourseSubject,type CourseSection} from "@/lib/courses/student-navigation";
+import {courseHref,courseProgress,courseEmbed,matchQuestionSubject,safeCourseUrl,groupCourseData,resolveCourseNavigation,resolveSection,type CourseModule,type CourseLesson,type CourseMaterial,type CourseLive,type CourseSubject,type CourseSection} from "@/lib/courses/student-navigation";
 import {markLessonCompleted} from "./actions";
+import CourseLessonSidebar from "./CourseLessonSidebar";
 
 type Course={id:string;title:string;description:string|null;coverUrl:string|null};
 type SignedMaterial=CourseMaterial&{signedUrl:string|null};
-type Props={course:Course;data:ReturnType<typeof groupCourseData>;navigation:ReturnType<typeof resolveCourseNavigation>;section:ReturnType<typeof resolveSection>;scopedLessons:CourseLesson[];materials:SignedMaterial[];live:CourseLive[];completed:Set<string>;errors:boolean;subjectsError:boolean};
+type Props={course:Course;data:ReturnType<typeof groupCourseData>;navigation:ReturnType<typeof resolveCourseNavigation>;section:ReturnType<typeof resolveSection>;scopedLessons:CourseLesson[];materials:SignedMaterial[];live:CourseLive[];completed:Set<string>;errors:boolean;subjectsError:boolean;questionSubjects:{id:string;name:string}[];questionSubjectsError:boolean};
 const panel="rsa-work-panel rounded-2xl border border-[var(--rsa-line)] bg-[var(--rsa-surface)]";
 const action="rsa-action inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold";
 const outline="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--rsa-line)] px-3 py-2 text-sm font-semibold hover:bg-[var(--rsa-accent-soft)]";
@@ -57,7 +58,7 @@ function LiveClasses({live,lessonLink,lessons}:{live:CourseLive[];lessonLink?:(l
   return <article key={item.id} className="flex flex-wrap items-start gap-3 p-4 sm:p-5"><div className="min-w-[120px] flex-1"><h3 className="text-sm font-bold">{item.title}</h3><p className={"mt-1 flex items-center gap-1 text-xs "+muted}><CalendarClock size={14}/>{new Date(item.starts_at).toLocaleString("pt-BR",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Recife"})}</p>{item.description&&<p className={"mt-2 whitespace-pre-wrap text-sm "+muted}>{item.description}</p>}{lesson&&lessonLink&&<Link href={lessonLink(lesson)} prefetch={false} className="mt-1 inline-block text-xs font-semibold text-[var(--rsa-link)] underline">{lesson.title}</Link>}</div>{url?<a href={url} target="_blank" rel="noreferrer" className={action}>Entrar na aula <ExternalLink size={15}/></a>:<p className={"text-xs "+muted}>Link indisponível</p>}</article>;
  })}</div></section>;
 }
-export default function StudentCourseView({course,data,navigation,section,scopedLessons,materials,live,completed,errors,subjectsError}:Props){
+export default function StudentCourseView({course,data,navigation,section,scopedLessons,materials,live,completed,errors,subjectsError,questionSubjects,questionSubjectsError}:Props){
  const {scope,subject,selection}=navigation;
  const root=courseHref(course.id);
  const title=selection||data.subjects.length===0?course.title:subject?.title||"Conteúdo geral";
@@ -89,9 +90,10 @@ export default function StudentCourseView({course,data,navigation,section,scoped
    {data.common&&<Link href={courseHref(course.id,"geral")} prefetch={false} className={panel+" mt-5 flex items-center gap-3 p-4 transition hover:border-[var(--rsa-link)]"}><Layers size={24}/><div className="min-w-0 flex-1"><h3 className="font-semibold">Conteúdo geral do curso</h3><p className={"mt-1 text-xs "+muted}>Aulas e materiais compartilhados, sem disciplina específica.</p></div><ChevronRight size={18}/></Link>}
   </section>:<>
    <div className="flex flex-wrap items-center justify-between gap-3">{data.subjects.length>1&&<Link href={root} prefetch={false} className={outline}><Layers size={17}/> Trocar matéria</Link>}<nav aria-label="Seções da matéria" className="rsa-study-tabs flex min-w-0 flex-wrap gap-2">{section.tabs.map(([key,label])=><Link href={href(key)} key={key} prefetch={false} aria-current={section.section===key?"page":undefined} className={section.section===key?action:outline}>{label}</Link>)}</nav></div>
-   {activeLesson?<div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(235px,300px)]">
+   {activeLesson?<div className="rsa-lesson-workspace">
+    <Link href={href(section.section,{module:activeModule?.id})} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-[var(--rsa-link)]" prefetch={false}><ArrowLeft size={16}/> Todas as aulas do módulo</Link>
+    <div className="rsa-lesson-workspace-grid">
     <div className="min-w-0 space-y-4">
-     <Link href={href(section.section,{module:activeModule?.id})} className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--rsa-link)]" prefetch={false}><ArrowLeft size={16}/> Todas as aulas do módulo</Link>
      <section className={panel+" space-y-4 p-4 sm:p-5"}>
       <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><p className={"text-xs font-semibold "+muted}>{activeModule?.title}</p><h2 className="mt-1 break-words text-xl font-bold sm:text-2xl">{activeLesson.title}</h2><p className={"mt-2 text-xs "+muted}>{kinds[activeLesson.kind]||"Aula"}{activeLesson.duration_seconds?" · "+Math.ceil(activeLesson.duration_seconds/60)+" min":""}</p></div>
        {completed.has(activeLesson.id)?<span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rsa-line)] px-3 py-2 text-sm font-semibold"><CheckCircle2 size={17}/> Concluída</span>:<form action={markLessonCompleted}><input type="hidden" name="course_id" value={course.id}/><input type="hidden" name="lesson_id" value={activeLesson.id}/><button className={action}><Check size={17}/> Marcar como concluída</button></form>}
@@ -105,7 +107,8 @@ export default function StudentCourseView({course,data,navigation,section,scoped
      <Materials materials={materials}/>
      <LiveClasses live={live.filter(l=>l.lesson_id===activeLesson.id)}/>
     </div>
-    <aside className={panel+" min-w-0 overflow-hidden lg:sticky lg:top-20"}><div className="border-b border-[var(--rsa-line)] p-4"><h2 className="font-bold">Aulas do módulo</h2><p className={"mt-1 break-words text-xs "+muted}>{activeModule?.title}</p><div className="mt-3"><Progress lessons={activeModule?data.lessonsFor([activeModule]):[]} completed={completed} compact/></div></div><div className="divide-y divide-[var(--rsa-line)]">{(activeModule?data.lessonsFor([activeModule]):[]).map(l=><LessonRow lesson={l} href={lessonLink(l)} done={completed.has(l.id)} active={l.id===activeLesson.id} key={l.id}/>)}</div></aside>
+    <CourseLessonSidebar key={activeLesson.id} moduleTitle={activeModule?.title||"Aulas"} activeId={activeLesson.id} lessons={(activeModule?data.lessonsFor([activeModule]):[]).map(l=>({id:l.id,title:l.title,kind:l.kind,duration_seconds:l.duration_seconds,href:lessonLink(l),done:completed.has(l.id)}))} modulesHref={href(section.section)} faqHref={section.tabs.some(([key])=>key==="questions")?href("questions"):undefined} questionSubjects={questionSubjects} questionSubjectsError={questionSubjectsError} initialSubject={matchQuestionSubject(subject?.title,questionSubjects)} lessonContext={`Curso: ${course.title}\nAula: ${activeLesson.title}`}/>
+    </div>
    </div>:<>
     {section.sectionModules.length>0&&<div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(190px,230px)_minmax(0,1fr)]">
      <aside className={panel+" min-w-0 p-3 xl:sticky xl:top-20"}><div className="flex items-center gap-2 px-2 pb-3"><BookMarked size={19}/><h2 className="text-base font-bold">Módulos</h2></div><nav aria-label="Módulos da matéria" className="flex flex-wrap gap-1.5 xl:flex-col"><Link prefetch={false} href={href(section.section)} aria-current={!section.selectedModule?"page":undefined} className={"rounded-lg px-3 py-2 text-sm font-semibold "+(!section.selectedModule?"rsa-action":"hover:bg-[var(--rsa-surface-2)]")}>Todos os módulos</Link>{section.sectionModules.map((m,i)=><Link prefetch={false} key={m.id} href={href(section.section,{module:m.id})} aria-current={section.selectedModule?.id===m.id?"page":undefined} className={"flex min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-sm "+(section.selectedModule?.id===m.id?"rsa-action font-semibold":"hover:bg-[var(--rsa-surface-2)]")}><span className="tabular-nums opacity-80">{i+1}.</span><span className="min-w-0 break-words">{m.title}</span></Link>)}</nav></aside>

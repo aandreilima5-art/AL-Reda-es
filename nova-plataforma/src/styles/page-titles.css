@@ -161,3 +161,34 @@ html[data-theme][data-accent] body [data-rsa-page-title="course"].rsa-study-head
 .rsa-study-lesson-row:hover,.rsa-study-lesson-active {background:var(--rsa-surface-2)!important;}
 .rsa-study-lesson-active {box-shadow:inset 3px 0 var(--rsa-link);}
 .rsa-study-lesson-row:focus-visible,.rsa-course-subject-card:focus-visible {outline:2px solid var(--rsa-link);outline-offset:-2px;}
+
+/* Lesson rail: respond to actual player width, not the viewport/sidebar width. */
+.rsa-lesson-workspace {container-type:inline-size;min-width:0;}
+.rsa-lesson-workspace-grid {display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:1rem;}
+@container (min-width:800px) {
+ .rsa-lesson-workspace-grid {grid-template-columns:minmax(0,1fr) minmax(260px,31%);}
+ .rsa-lesson-sidebar {position:sticky;top:5rem;max-height:calc(100dvh - 6rem);overflow-y:auto;scrollbar-width:thin;}
+}
+.rsa-lesson-rail-icon,.rsa-lesson-rail-row-icon {
+ background:var(--rsa-surface-2);color:var(--rsa-link);
+ border:1px solid var(--rsa-line);
+}
+.rsa-lesson-rail-progress {background:var(--rsa-surface-2);}
+.rsa-lesson-progress-track {background:color-mix(in srgb,var(--rsa-card-text,var(--rsa-text)) 16%,var(--rsa-surface-2));}
+.rsa-lesson-progress-fill {background:var(--rsa-card-link,var(--rsa-link));}
+.rsa-lesson-rail-list {max-height:clamp(190px,40vh,440px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rsa-line) transparent;overscroll-behavior:contain;}
+.rsa-lesson-rail-row {border-color:var(--rsa-line);transition:background .15s,border-color .15s;text-decoration:none;}
+.rsa-lesson-rail-row:hover {background:var(--rsa-surface-2);}
+.rsa-lesson-rail-row.is-current {
+ border-color:var(--rsa-link)!important;
+ background:color-mix(in srgb,var(--rsa-link) 12%,var(--rsa-surface))!important;
+ box-shadow:inset 3px 0 var(--rsa-link);
+}
+.rsa-lesson-rail-row.is-current .rsa-lesson-rail-row-icon {background:var(--rsa-action);color:var(--rsa-action-text);border-color:var(--rsa-action);}
+.rsa-lesson-current-label,.rsa-lesson-done-label {color:var(--rsa-link)!important;}
+.rsa-lesson-rail-row:focus-visible,.rsa-lesson-rail-footer:focus-visible {outline:2px solid var(--rsa-link);outline-offset:-2px;}
+.rsa-lesson-rail-footer {color:var(--rsa-link)!important;}
+.rsa-lesson-rail-footer:hover {background:var(--rsa-surface-2);}
+.rsa-lesson-question-dialog {background:var(--rsa-surface)!important;color:var(--rsa-card-text,var(--rsa-text))!important;}
+.rsa-lesson-question-dialog::backdrop {background:rgba(7,17,27,.72);}
+.rsa-lesson-question-dialog:not([open]) {display:none;}

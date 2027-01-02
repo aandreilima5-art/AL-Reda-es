@@ -45,9 +45,12 @@ export default async function StudentCoursePage({params,searchParams}:{params:Pr
  const section=resolveSection(scopedModules,scopedMaterials,scopedLive,query,scopedLessons);
  // Fetch the lesson body/player URL only for the actual, validated selection.
  let selectedError=false;
+ let questionSubjects:{id:string;name:string}[]=[],questionSubjectsError=false;
  if(section.lesson){
-  const {data:detail,error}=await supabase.from("course_lessons").select("description,content,external_url")
-   .eq("id",section.lesson.id).eq("module_id",section.lesson.module_id).eq("status","published").or(`available_at.is.null,available_at.lte.${now}`).maybeSingle();
+  const [{data:detail,error},{data:questionRows,error:questionError}]=await Promise.all([supabase.from("course_lessons").select("description,content,external_url")
+   .eq("id",section.lesson.id).eq("module_id",section.lesson.module_id).eq("status","published").or(`available_at.is.null,available_at.lte.${now}`).maybeSingle(),supabase.rpc("list_general_question_subjects")]);
+  questionSubjects=(questionRows||[]) as {id:string;name:string}[];
+  questionSubjectsError=!!questionError;
   if(error||!detail)selectedError=true;
   else section.lesson={...section.lesson,...detail};
  }
@@ -60,5 +63,5 @@ export default async function StudentCoursePage({params,searchParams}:{params:Pr
   return {...material,signedUrl:signed?.signedUrl||null};
  }));
  const coverUrl=course.cover_path?supabase.storage.from("platform-visuals").getPublicUrl(course.cover_path).data.publicUrl:null;
- return <StudentCourseView course={{id:courseId,title:course.title,description:course.description,coverUrl}} data={data} navigation={navigation} section={section} scopedLessons={scopedLessons} materials={signedMaterials} live={scopedLive} completed={completed} errors={!!(subjectError||moduleError||lessonError||materialError||liveError||progressError||selectedError)} subjectsError={!!subjectError}/>;
+ return <StudentCourseView course={{id:courseId,title:course.title,description:course.description,coverUrl}} data={data} navigation={navigation} section={section} scopedLessons={scopedLessons} materials={signedMaterials} live={scopedLive} completed={completed} errors={!!(subjectError||moduleError||lessonError||materialError||liveError||progressError||selectedError)} subjectsError={!!subjectError} questionSubjects={questionSubjects} questionSubjectsError={questionSubjectsError}/>;
 }

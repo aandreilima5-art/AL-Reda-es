@@ -103,3 +103,11 @@ export function courseEmbed(raw:string|null|undefined){
  }
  return null;
 }
+
+// Only preselect an available monitor discipline on an unambiguous name match.
+export function matchQuestionSubject(title:string|undefined,subjects:{id:string;name:string}[]){
+ const normalize=(value:string)=>value.normalize("NFD").replace(/\p{M}/gu,"").trim().toLowerCase().replace(/\s+/g," ");
+ if(!title?.trim())return "";
+ const matches=subjects.filter(s=>normalize(s.name)===normalize(title));
+ return matches.length===1?matches[0].id:"";
+}
