@@ -26,3 +26,23 @@ export async function saveInstructorSubjectScope(fd:FormData){
  if(error)throw new Error(error.message);
  revalidatePath("/admin/cursos/"+course);revalidatePath("/instructor/cursos/"+course);
 }
+
+// Explicit administrative classification; never infer the subject of legacy
+// content. Linked lesson resources continue to follow their module.
+export async function assignGeneralCourseModules(fd:FormData){
+ const s=await createSupabaseServerClient(),user=await getRequestUser();
+ if(!user)redirect("/login");
+ const {data:profile}=await s.from("profiles").select("role").eq("id",user.id).maybeSingle();
+ if(profile?.role!=="admin")throw new Error("Ação exclusiva da administração.");
+ const course=String(fd.get("course_id")||""),subject=String(fd.get("subject_id")||"");
+ const ids=[...new Set(fd.getAll("module_id").map(String))];
+ if(!idPattern.test(course)||!idPattern.test(subject)||!ids.length||ids.length>200||ids.some(id=>!idPattern.test(id)))throw new Error("Selecione uma disciplina e os módulos que deseja mover.");
+ const {data:target,error:targetError}=await s.from("course_subjects").select("id").eq("course_id",course).eq("id",subject).eq("status","published").maybeSingle();
+ if(targetError||!target)throw new Error("A disciplina precisa estar publicada neste curso.");
+ const {data:rows,error:readError}=await s.from("course_modules").select("id").eq("course_id",course).is("subject_id",null).in("id",ids);
+ if(readError||rows?.length!==ids.length)throw new Error("Um módulo não pertence ao conteúdo geral deste curso. Atualize a página.");
+ const {data:updated,error}=await s.from("course_modules").update({subject_id:subject}).eq("course_id",course).is("subject_id",null).in("id",ids).select("id");
+ if(error)throw new Error("Não foi possível classificar os módulos: "+error.message);
+ revalidatePath("/admin/cursos/"+course);revalidatePath("/instructor/cursos/"+course);revalidatePath("/student/cursos/"+course);
+ if(updated?.length!==ids.length)throw new Error("Alguns módulos foram alterados simultaneamente. Atualize a página e confira a classificação.");
+}

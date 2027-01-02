@@ -107,7 +107,7 @@ export default async function CourseContentPage({ params }: { params: Promise<{ 
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173f33]">{course.title}</h1>
         <p className="mt-2 text-sm text-[#68756d]">Organize a estrutura didática em módulos e aulas. Instrutores associados também poderão publicar conteúdos dentro das permissões definidas.</p></div>
 
-        {subjectError?<p role="alert">Não foi possível carregar disciplinas.</p>:<SubjectManager courseId={courseId} subjects={subjects} catalog={catalog||[]} instructors={instructors}/>}
+        {subjectError?<p role="alert">Não foi possível carregar disciplinas.</p>:<SubjectManager courseId={courseId} subjects={subjects} catalog={catalog||[]} instructors={instructors} generalModules={modules.filter(m=>m.subject_id===null)}/>}
         <section className="mt-8 rounded-2xl border border-[#e1e7df] bg-white p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-[#174638]">Adicionar módulo</h2>
           <form action={saveModule} className="mt-5 grid gap-4 md:grid-cols-2"><ModuleOrganization subjects={subjects}/>

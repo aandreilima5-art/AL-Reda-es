@@ -150,3 +150,14 @@ html[data-theme][data-accent] body [data-rsa-page-title="student-streak"][data-r
 .rsa-student-streak-link {border-radius:18px;}
 .rsa-student-streak-link:focus-visible {outline:2px solid var(--rsa-link);outline-offset:3px;}
 .rsa-student-streak-link:hover .rsa-student-streak-level {text-decoration:underline;}
+
+/* Course study view: use the same editable palette, with a compact title and
+   a dedicated, accessible lesson workspace instead of nested accordions. */
+html[data-theme][data-accent] body [data-rsa-page-title="course"].rsa-study-header {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem 2rem;
+}
+.rsa-study-header-progress {width:min(100%,260px);flex:none;}
+.rsa-course-subject-card:hover,.rsa-course-subject-card:focus-visible {border-color:var(--rsa-link)!important;box-shadow:0 4px 18px color-mix(in srgb,var(--rsa-link) 15%,transparent);}
+.rsa-study-lesson-row:hover,.rsa-study-lesson-active {background:var(--rsa-surface-2)!important;}
+.rsa-study-lesson-active {box-shadow:inset 3px 0 var(--rsa-link);}
+.rsa-study-lesson-row:focus-visible,.rsa-course-subject-card:focus-visible {outline:2px solid var(--rsa-link);outline-offset:-2px;}
