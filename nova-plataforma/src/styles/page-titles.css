@@ -123,3 +123,30 @@ html[data-theme][data-accent] body .rsa-palette-preview .rsa-preview-title-islan
  html[data-theme][data-accent] body [data-rsa-page-title="partner"][data-rsa-page-title] {padding:0!important;}
  html[data-theme][data-accent] body [data-rsa-page-title][data-rsa-page-title] :is(h1,h2) {font-size:1.45rem!important;}
 }
+
+/* The two student welcome tiles intentionally use the same editable title
+   palette and boundary. The layout responds to available content width,
+   not to screen width (the sidebar can take part of the viewport). */
+.rsa-student-welcome-layout {container-type:inline-size;min-width:0;}
+.rsa-student-welcome-grid {display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:.75rem;min-width:0;}
+@container (min-width:600px) {
+ .rsa-student-welcome-grid.has-streak {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);}
+}
+html[data-theme][data-accent] body [data-rsa-page-title="student-welcome"] {
+ display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:.6rem;
+}
+html[data-theme][data-accent] body [data-rsa-page-title="student-streak"] {
+ display:flex;align-items:center;justify-content:flex-start;gap:clamp(.75rem,1.5vw,1.1rem);height:100%;text-align:left;
+ --rsa-surface-2:color-mix(in srgb,var(--rsa-title-ink) 11%,var(--rsa-title-bg));
+}
+.rsa-student-streak-details {min-width:0;flex:1;overflow-wrap:anywhere;}
+html[data-theme][data-accent] body [data-rsa-page-title="student-streak"][data-rsa-page-title] p {
+ font-size:.75rem!important;line-height:1.35!important;
+}
+html[data-theme][data-accent] body [data-rsa-page-title="student-streak"][data-rsa-page-title] .rsa-student-streak-level {
+ font-size:1rem!important;font-weight:750!important;line-height:1.25!important;
+}
+.rsa-student-streak-progress {background:color-mix(in srgb,var(--rsa-title-ink) 24%,var(--rsa-title-bg));}
+.rsa-student-streak-link {border-radius:18px;}
+.rsa-student-streak-link:focus-visible {outline:2px solid var(--rsa-link);outline-offset:3px;}
+.rsa-student-streak-link:hover .rsa-student-streak-level {text-decoration:underline;}

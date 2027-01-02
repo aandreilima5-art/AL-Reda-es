@@ -15,6 +15,16 @@ for(let i=0;i<6;i++){
 }
 const dashboard=readFileSync(new URL("../src/app/student/dashboard-view.tsx",import.meta.url),"utf8");
 assert.match(dashboard,/<EssayStreakCard data=\{props\.essayStreak\|\|null\} compact linked\/>/);
+assert.match(dashboard,/data-rsa-page-title="student-welcome"/);
+assert.match(dashboard,/rsa-student-welcome-grid/);
+const streakCard=readFileSync(new URL("../src/components/essay-streak-card.tsx",import.meta.url),"utf8");
+assert.match(streakCard,/data-rsa-page-title=\{compact\?"student-streak":undefined\}/);
+assert.match(streakCard,/href="\/student\/redacoes"/);
+const tiles=readFileSync(new URL("../src/styles/page-titles.css",import.meta.url),"utf8");
+assert.match(tiles,/\.rsa-student-welcome-grid\s*\{[^}]*align-items:stretch/);
+assert.match(tiles,/@container \(min-width:600px\)/);
+assert.match(tiles,/\[data-rsa-page-title="student-streak"\]\s*\{[^}]*height:100%/);
+
 const art=readFileSync(new URL("../src/components/essay-mascot.tsx",import.meta.url),"utf8");
 const css=readFileSync(new URL("../src/components/essay-mascot.module.css",import.meta.url),"utf8");
 assert.match(art,/IntersectionObserver/);assert.match(art,/visibilitychange/);
